@@ -13,15 +13,24 @@ public sealed class MateriaPrima : Entidade
     public decimal EstoqueMinimo { get; private set; }
     public bool Ativo { get; private set; } = true;
     public int Versao { get; private set; }
+    /// <summary>Nome normalizado (TextoBusca). Recalculado ao criar/alterar.</summary>
+    public string BuscaNormalizada { get; private set; } = string.Empty;
 
     private MateriaPrima() { }
-    public static MateriaPrima Criar(string nome, string unidade, decimal quantidade, decimal minimo) => new()
-    { Nome = nome.Trim(), Unidade = "un", QuantidadeDisponivel = quantidade, EstoqueMinimo = minimo };
+    public static MateriaPrima Criar(string nome, string unidade, decimal quantidade, decimal minimo)
+    {
+        var materia = new MateriaPrima { Nome = nome.Trim(), Unidade = "un", QuantidadeDisponivel = quantidade, EstoqueMinimo = minimo };
+        materia.AtualizarBusca();
+        return materia;
+    }
     public void Atualizar(string nome, string unidade, decimal quantidade, decimal minimo)
     {
         GarantirSaldo(quantidade);
         Nome = nome.Trim(); Unidade = "un"; QuantidadeDisponivel = quantidade; EstoqueMinimo = minimo; Versao++;
+        AtualizarBusca();
     }
+    /// <summary>Mesma composição do backfill SQL da migration BuscaNormalizadaProdutosMateriasItens (paridade testada).</summary>
+    private void AtualizarBusca() => BuscaNormalizada = TextoBusca.Juntar(Nome);
     public void AlterarQuantidade(decimal variacao)
     {
         GarantirSaldo(QuantidadeDisponivel + variacao);

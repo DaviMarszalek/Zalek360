@@ -102,6 +102,7 @@ for (const admin of [false, true]) {
     const comprando = page.waitForResponse(r => r.url().endsWith("/api/estoque/compras") && r.request().method() === "POST");
     await modal.getByRole("button", { name: "Salvar compra" }).click(); const compra = await (await comprando).json();
     await expect(modal).toHaveCount(0);
+    await page.getByRole("tab", { name: /^Compras e entradas/ }).click();
     const linhaCompra = page.getByRole("row").filter({ hasText: materiais[1].nome }).filter({ hasText: "Planejada" });
     await linhaCompra.getByRole("button", { name: `Marcar compra de ${materiais[1].nome} como recebida`, exact: true }).click();
     await expect(linhaCompra).toHaveCount(0);

@@ -47,6 +47,8 @@ export interface Anexo { id: string; nome: string; extensao: string; contentType
 export interface ClienteCard {
   id: string; nome: string; tipoPessoa: TipoPessoa; documento: string; contatoNome: string | null; contatoCargo: string | null;
   telefone: string | null; whatsApp: string | null; email: string | null; cidade: string | null;
+  /** Somente PJ; ausente/nulo quando não há IE. */
+  inscricaoEstadual?: string | null;
 }
 
 export interface ClienteListaItem {
@@ -138,7 +140,11 @@ export interface DecisaoResultado { orcamento: OrcamentoDetalhe; pedidoGerado: P
 export interface PedidoListaItem {
   id: string; numero: number; orcamentoId: string; orcamentoNumero: number; clienteId: string; cliente: string; data: string;
   valorTotal: number; prazoEntrega: string; responsavelId: string; responsavel: string; situacao: SituacaoPedido; criadoEm: string;
+  alertas: AlertasPedido;
 }
+
+/** Alertas calculados pela API só para pedidos não entregues/cancelados. `materiaisEmFalta`: "Nome (faltam N un)". */
+export interface AlertasPedido { semFichaTecnica: boolean; faltaMaterial: boolean; materiaisEmFalta: string[]; prazoVencido: boolean }
 
 export interface PedidoDetalhe {
   id: string; numero: number; situacao: SituacaoPedido; cliente: ClienteCard;
@@ -153,6 +159,7 @@ export interface Dashboard {
   indicadores: {
     orcamentosEmElaboracao: number; orcamentosCriadosHoje: number; aguardandoRetorno: number; aguardandoVencemEm3Dias: number;
     aprovadosNoMes: number; valorAprovadoNoMes: number; pedidosEmAndamento: number; pedidosConcluidosNoMes: number; mesReferencia: string; valorEntregueNoMes: number; inicioMes: string; fimMes: string; materiasParaReposicao: number;
+    pedidosComPendencia: number;
   };
   orcamentosRecentes: OrcamentoListaItem[];
   aguardandoRetorno: { id: string; numero: number; cliente: string; valorTotal: number; apresentadoEm: string | null; validade: string; diasParaVencer: number }[];
@@ -164,3 +171,10 @@ export interface ModeloProposta { id: string; canal: CanalProposta; assunto: str
 export interface EnvioProposta { id: string; situacao: "EmProcessamento" | "Enviado" | "NaoConfirmado"; destinatario: string; assunto: string; criadoEm: string; concluidoEm: string | null }
 export interface PreparacaoProposta { emailDisponivel: boolean; email: string | null; whatsApp: string | null; assunto: string; mensagemEmail: string; mensagemWhatsApp: string; versao: number; ultimoEnvio: EnvioProposta | null }
 export interface EnviarPropostaRequest { chaveEnvio: string; destinatario: string; assunto: string; mensagem: string; versao: number }
+
+// Item 2 — consulta de CNPJ em bases públicas (falha/limite/não encontrado: encontrado=false + mensagem).
+export interface InscricaoEstadual { numero: string; uf: string; ativa: boolean }
+export interface ConsultaCnpj {
+  encontrado: boolean; fonte: string | null; razaoSocial: string | null; nomeFantasia: string | null;
+  telefone: string | null; email: string | null; endereco: Endereco | null; inscricoesEstaduais: InscricaoEstadual[]; mensagem: string | null;
+}

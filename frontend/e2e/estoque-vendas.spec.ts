@@ -42,11 +42,14 @@ for (const admin of [false, true]) {
     const linha = page.getByRole("row").filter({ has: page.getByText(nome, { exact: true }) });
     await expect(linha).toBeVisible();
     await expect(linha.getByRole("cell").nth(5)).toContainText("10 un");
+    await expect(page.getByRole("tab", { name: /^Repor estoque/ })).toHaveAttribute("aria-selected", "true");
+    // Os filtros "abaixo do mínimo"/"todas" ficam na aba Matérias-primas; a reposição tem aba própria.
+    await page.getByRole("tab", { name: /^Matérias-primas/ }).click();
     await page.getByRole("combobox", { name: "Filtrar estoque" }).selectOption("abaixo");
     await expect(page.getByText(`${nome} igual`, { exact: true })).toHaveCount(0);
     await page.getByRole("combobox", { name: "Filtrar estoque" }).selectOption("todos");
     await expect(page.getByText(`${nome} igual`, { exact: true })).toBeVisible();
-    await page.getByRole("combobox", { name: "Filtrar estoque" }).selectOption("reposicao");
+    await page.getByRole("tab", { name: /^Repor estoque/ }).click(); await expect(page).toHaveURL(/aba=repor/);
     await linha.getByRole("button", { name: `Planejar compra de ${nome}`, exact: true }).click();
     const modal = page.getByRole("dialog", { name: "Planejar compra de matéria-prima" });
     const quantidade = modal.locator("label").filter({ hasText: "Quantidade" }).locator("..").getByRole("spinbutton");

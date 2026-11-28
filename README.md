@@ -198,7 +198,7 @@ Documentação interativa em `/swagger`, **somente com `ASPNETCORE_ENVIRONMENT=D
 | Recurso | Endpoints |
 |---|---|
 | Autenticação | `POST /api/auth/login` (5 falhas seguidas na mesma conta → 429 por 15 min) · `POST /api/auth/logout` · `GET /api/auth/me` |
-| Clientes | `GET/POST /api/clientes` · `GET /api/clientes/cidades` · `GET /api/clientes/verificar-documento` · `GET/PUT /api/clientes/{id}` · `GET /api/clientes/{id}/visao-geral` · `/orcamentos` · `/pedidos` · `/historico` · `GET/POST /api/clientes/{id}/observacoes` |
+| Clientes | `GET/POST /api/clientes` · `GET /api/clientes/cidades` · `GET /api/clientes/verificar-documento` · `GET /api/clientes/cnpj/{cnpj}` (consulta em bases públicas) · `GET/PUT /api/clientes/{id}` · `GET /api/clientes/{id}/visao-geral` · `/orcamentos` · `/pedidos` · `/historico` · `GET/POST /api/clientes/{id}/observacoes` |
 | Orçamentos | `GET/POST /api/orcamentos` · `POST /api/orcamentos/calculo` · `GET/PUT /api/orcamentos/{id}` · `/itens` · `/historico?categoria=` · `GET/POST /api/orcamentos/{id}/contatos` · `POST /api/orcamentos/{id}/aguardando-retorno` · `POST /api/orcamentos/{id}/decisao` · `GET /api/orcamentos/motivos-decisao` |
 | PDF do orçamento | `POST /api/orcamentos/{id}/exportacoes?inline=true` exporta e registra histórico · `GET /api/orcamentos/{id}/exportar-pdf?inline=true` pré-visualiza sem gravar. Omitir `inline` baixa o arquivo |
 | Pedidos | `GET /api/pedidos` · `GET /api/pedidos/{id}` · `/historico` · `PATCH /api/pedidos/{id}/status` · `POST /api/pedidos` → **sempre 422** |
@@ -208,6 +208,19 @@ Documentação interativa em `/swagger`, **somente com `ASPNETCORE_ENVIRONMENT=D
 | Apoio | `GET /api/dashboard` · `GET /api/produtos` · `GET /api/produtos/opcoes` · `GET /api/usuarios/responsaveis` · `GET/POST /api/usuarios` (Administrador; POST cria conta Gestor) · `GET /health` |
 
 Não existe exclusão de orçamentos, pedidos ou clientes (RN10): apenas cancelamento, com o histórico preservado.
+
+### Pesquisa nas listas (parâmetro `busca`)
+
+A pesquisa é feita no servidor, sem diferenciar acentos nem maiúsculas. Termo vazio ou só com espaços não filtra. As colunas normalizadas (`busca_normalizada`, `produto_nome_normalizado`) são comparadas com `LIKE '%termo%'`, com `%`, `_` e `\` tratados como texto. O índice trigram (`pg_trgm`) atende a partir de 3 caracteres a pesquisa por texto de clientes e a coluna de produtos. Comparações por dígitos da IE, número, data e o OU entre cliente e itens nos orçamentos são filtros sequenciais, adequados ao volume atual. O termo passa por um interpretador (`InterpretadorBusca`, na Application), que identifica número, valor, data, status e texto, e as alternativas são combinadas com OU.
+
+- **Clientes** (`GET /api/clientes?busca=`): nome/razão social, fantasia, contato, e-mail, cidade e IE. CPF/CNPJ e telefones podem vir com ou sem máscara: um termo só com dígitos e caracteres de máscara também é comparado pelos dígitos. A IE também é comparada sem pontuação.
+- **Produtos** (`GET /api/produtos/catalogo?busca=`): nome, descrição, matérias-primas da composição e categoria. A referência entra quando passar a fazer parte da coluna de busca.
+- **Orçamentos** (`GET /api/orcamentos?busca=`):
+  - **Número:** `124` encontra os números que **contêm** 124 (124, 1240…). `000124`, `#000124` e `#124` encontram só o 124.
+  - **Valor total igual** (regra decidida pelo usuário): um termo numérico também encontra os orçamentos com valor total exatamente igual. Exemplos: `50` → R$ 50,00; `50,5` ou `50.5` → R$ 50,50. Aceita `R$` e milhar (`R$ 1.234,56`, `1.234` = R$ 1.234,00). Mais de 2 casas decimais não é valor. Assim, `124` encontra o orçamento 124, o 1240 e um de R$ 124,00. Com `R$` ou com separador decimal, o termo é só valor; com `#` ou zeros à esquerda, só número.
+  - **Data de criação:** `25/11/2026` (ou `25/11/26`, `25-11-2026`) é a data exata; `25/11` é esse dia e mês em qualquer ano.
+  - **CPF/CNPJ ou telefone do cliente:** termo numérico com 8 dígitos ou mais (com ou sem máscara), exceto datas e valores com `R$`.
+  - **Texto** (termo que não é numérico): cliente (mesmos campos da lista de clientes), produto dos itens e status pelo rótulo exibido (`aguardando`, `aprovado`, `em elaboracao`…, a partir de 3 letras). Um termo numérico sem nenhuma dessas interpretações (ex.: `1,2,3`) também é pesquisado como texto.
 
 ### Catálogo de produtos e opções — Fase 2
 

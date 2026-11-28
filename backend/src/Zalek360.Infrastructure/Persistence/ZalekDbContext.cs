@@ -42,9 +42,11 @@ public sealed class ZalekDbContext : DbContext, IUnitOfWork
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ZalekDbContext).Assembly);
 
-        // Sequências só existem no PostgreSQL (os testes usam SQLite em memória com numerador próprio).
+        // Sequências e extensões só existem no PostgreSQL (os testes usam SQLite em memória com numerador próprio).
         if (Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")
         {
+            // pg_trgm é "trusted" no PostgreSQL 13+: o dono do banco cria a extensão sem ser superusuário.
+            modelBuilder.HasPostgresExtension(Configurations.Busca.Extensao);
             modelBuilder.HasSequence<int>(Sequencias.Orcamento).StartsAt(1).IncrementsBy(1);
             modelBuilder.HasSequence<int>(Sequencias.Pedido).StartsAt(1).IncrementsBy(1);
         }

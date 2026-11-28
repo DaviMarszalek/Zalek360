@@ -6,6 +6,7 @@ import type {
   OrcamentoDetalhe, OrcamentoListaItem, OrcamentoRequisicao, OrcamentoResumo, Pagina, PedidoDetalhe, PedidoListaItem, PedidoResumo,
   CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
 } from "@/types/api";
+import type { ConsultaCnpj } from "@/types/api";
 
 type Params = Record<string, string | number | undefined | null>;
 const limpar = (p: Params) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== null && v !== ""));
@@ -58,6 +59,8 @@ export const clientesService = {
     api.get<HistoricoEvento[]>(`/clientes/${id}/historico`, { params: limpar(p) }).then((r) => r.data),
   observacoes: (id: string) => api.get<ObservacaoCliente[]>(`/clientes/${id}/observacoes`).then((r) => r.data),
   adicionarObservacao: (id: string, texto: string) => api.post<ObservacaoCliente>(`/clientes/${id}/observacoes`, { texto }).then((r) => r.data),
+  /** Envia só os dígitos (a máscara tem "/"). CNPJ inválido: 400 CNPJ_INVALIDO. */
+  consultarCnpj: (cnpj: string) => api.get<ConsultaCnpj>(`/clientes/cnpj/${cnpj.replace(/\D/g, "")}`).then((r) => r.data),
 };
 
 export const orcamentosService = {
@@ -104,8 +107,8 @@ export const orcamentosService = {
 };
 
 export const pedidosService = {
-  listar: (p: { busca?: string; status?: SituacaoPedido | ""; responsavelId?: string; clienteId?: string; dataReferencia?: "Criacao" | "Entrega"; de?: string; ate?: string; pagina?: number }) =>
-    api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
+  listar: (p: { busca?: string; status?: SituacaoPedido | ""; responsavelId?: string; clienteId?: string; dataReferencia?: "Criacao" | "Entrega"; de?: string; ate?: string; pagina?: number; comPendencia?: boolean }) =>
+    api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, comPendencia: p.comPendencia ? "true" : undefined, tamanhoPagina: 20 }) }).then((r) => r.data),
   obter: (id: string) => api.get<PedidoDetalhe>(`/pedidos/${id}`).then((r) => r.data),
   historico: (id: string) => api.get<HistoricoEvento[]>(`/pedidos/${id}/historico`).then((r) => r.data),
   atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number) =>
@@ -152,6 +155,8 @@ export const estoqueService = {
   pendencias: () => api.get<PendenciaEstoquePedido[]>("/estoque/pendencias").then((r) => r.data),
   materias: () => api.get<MateriaPrima[]>("/estoque/materias-primas").then((r) => r.data),
   movimentos: (materiaPrimaId: string) => api.get<MovimentoMateriaPrima[]>(`/estoque/materias-primas/${materiaPrimaId}/movimentos`).then((r) => r.data),
+  listarMovimentos: (p: { pagina?: number; materiaPrimaId?: string }) =>
+    api.get<Pagina<MovimentoMateriaPrima>>("/estoque/movimentos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
   criarMateria: (dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
   atualizarMateria: (id: string, dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
   definirMateriaAtiva: (id: string, ativo: boolean) => api.patch<MateriaPrima>(`/estoque/materias-primas/${id}/status`, { ativo }).then((r) => r.data),

@@ -45,6 +45,10 @@ public static class TextoBusca
         return sb.ToString();
     }
 
+    /// <summary>Normaliza cada termo e junta os não vazios com um espaço (formato das colunas de busca).</summary>
+    public static string Juntar(params string?[] termos) =>
+        string.Join(' ', termos.Select(Normalizar).Where(t => t.Length > 0));
+
     public static string SomenteDigitos(string? texto) =>
         texto is null ? string.Empty : new string(texto.Where(char.IsAsciiDigit).ToArray());
 }

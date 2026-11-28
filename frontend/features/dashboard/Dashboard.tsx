@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Clock, Eye, FileText, Package, Plus, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Eye, FileText, Package, Plus, UserPlus } from "lucide-react";
 import { AcoesLinha, BadgeOrcamento, Botao, CabecalhoPagina, Cartao, ErroCarregamento, Esqueleto, EstadoVazio } from "@/components/ui";
 import { dashboardService } from "@/services";
 import { useUsuarioAtual } from "@/hooks";
@@ -51,13 +51,15 @@ export function Dashboard() {
         </>}
       </div>
       <h2 className="mb-3 mt-6 text-sm font-semibold">Vendas e operação</h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {!d ? Array.from({ length: 3 }).map((_, i) => <Esqueleto key={i} className="h-[124px]" />) : <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {!d ? Array.from({ length: 4 }).map((_, i) => <Esqueleto key={i} className="h-[124px]" />) : <>
           <Indicador titulo={`Vendas entregues em ${d.indicadores.mesReferencia}`} valor={moeda(d.indicadores.valorEntregueNoMes)} icone={<CheckCircle2 className="h-4 w-4" />}
             href={`/pedidos?status=Entregue&periodo=personalizado&dataReferencia=Entrega&de=${d.indicadores.inicioMes}&ate=${d.indicadores.fimMes}`}
             detalhe={`${d.indicadores.pedidosConcluidosNoMes} ${d.indicadores.pedidosConcluidosNoMes === 1 ? "pedido entregue" : "pedidos entregues"} no mês, pela data de entrega`} />
           <Indicador titulo="Pedidos em andamento" valor={d.indicadores.pedidosEmAndamento} icone={<Package className="h-4 w-4" />} href="/pedidos"
             detalhe="Abertos, em produção e prontos" />
+          <Indicador titulo="Pedidos com pendência" valor={d.indicadores.pedidosComPendencia} icone={<AlertTriangle className="h-4 w-4" />} href="/pedidos?comPendencia=true&periodo=todos"
+            detalhe={d.indicadores.pedidosComPendencia > 0 ? <span className="text-amber-700">Sem ficha técnica, falta de material ou prazo vencido</span> : "Nenhum pedido com pendência"} />
           <Indicador titulo="Repor estoque" valor={d.indicadores.materiasParaReposicao} icone={<Package className="h-4 w-4" />} href="/estoque?filtro=reposicao"
             detalhe="Matérias-primas com sugestão de reposição" />
         </>}

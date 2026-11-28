@@ -27,10 +27,11 @@ public sealed class OrcamentoCustoPostgresTests
             await migrador.MigrateAsync("20261124220121_CatalogoProdutosEOpcoes");
             var usuario = Usuario.Criar("Gestor", "teste@example.com", "hash-teste", PerfilUsuario.Gestor, Dados.Agora);
             var cliente = Cliente.Criar(Dados.ClientePj(), Dados.Agora, usuario.Id);
-            var produto = Produto.Criar("Nome atual", "Caneca", null);
-            produto.Atualizar(produto.Nome, produto.Categoria, null, 60m, 33m);
-            db.AddRange(usuario, cliente, produto);
+            db.AddRange(usuario, cliente);
             await db.SaveChangesAsync();
+            // Produto gravado por SQL: o modelo atual tem colunas (ex.: busca_normalizada) que o esquema anterior não tem.
+            var produto = (Id: Guid.NewGuid(), Nome: "Nome atual");
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO produtos (id,nome,categoria,descricao_base,ativo,preco_venda,custo,versao) VALUES ({produto.Id},{produto.Nome},'Caneca',NULL,true,60,33,2)");
             var id = Guid.NewGuid(); var itemId = Guid.NewGuid();
             // O modelo anterior ainda não contém a coluna de custo interno.
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO orcamentos (id,numero,cliente_id,responsavel_id,data_criacao,validade,prazo_estimado,situacao,subtotal_produtos,valor_personalizacao,desconto,valor_total,versao,criado_em) VALUES ({id},1,{cliente.Id},{usuario.Id},{Dados.Hoje},{Dados.Hoje.AddDays(15)},15,'EmElaboracao',80,10,5,85,1,{Dados.Agora})");
