@@ -125,6 +125,7 @@ internal sealed class DbSeeder
         var p044 = NovoPedido(o098, 44, carlos, Momento(2026, 7, 18, 11, 0));
         p044.AtualizarSituacao(SituacaoPedido.EmProducao, "Arte aprovada; produção iniciada.", Momento(2026, 7, 20, 9, 0), carlos.Id);
         p044.AtualizarSituacao(SituacaoPedido.Pronto, "Peças conferidas e embaladas.", Momento(2026, 8, 3, 16, 0), carlos.Id);
+        p044.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 8, 4, 9, 0), carlos.Id, "1044", new DateOnly(2026, 8, 4));
         p044.AtualizarSituacao(SituacaoPedido.Entregue, "Entregue na portaria da fábrica.", Momento(2026, 8, 5, 10, 0), carlos.Id);
 
         // #000104 — Metalúrgica · sem retorno até o fim da validade → expirado automaticamente
@@ -163,6 +164,7 @@ internal sealed class DbSeeder
         var p052 = NovoPedido(o110, 52, fernanda, Momento(2026, 8, 29, 10, 0));
         p052.AtualizarSituacao(SituacaoPedido.EmProducao, null, Momento(2026, 8, 31, 8, 30), fernanda.Id);
         p052.AtualizarSituacao(SituacaoPedido.Pronto, null, Momento(2026, 9, 11, 17, 0), fernanda.Id);
+        p052.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 9, 12, 9, 0), fernanda.Id, "1052", new DateOnly(2026, 9, 12));
         p052.AtualizarSituacao(SituacaoPedido.Entregue, "Retirado pelo motorista da construtora.", Momento(2026, 9, 14, 10, 30), fernanda.Id);
 
         // #000112 — Metalúrgica · aprovado presencialmente → pedido #000053 entregue
@@ -175,6 +177,7 @@ internal sealed class DbSeeder
         var p053 = NovoPedido(o112, 53, carlos, Momento(2026, 9, 3, 10, 0));
         p053.AtualizarSituacao(SituacaoPedido.EmProducao, null, Momento(2026, 9, 4, 8, 30), carlos.Id);
         p053.AtualizarSituacao(SituacaoPedido.Pronto, null, Momento(2026, 9, 16, 17, 0), carlos.Id);
+        p053.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 9, 17, 9, 0), carlos.Id);
         p053.AtualizarSituacao(SituacaoPedido.Entregue, null, Momento(2026, 9, 18, 11, 0), carlos.Id);
 
         // #000114 — Metalúrgica · aguardando retorno (apresentado há 4 dias)

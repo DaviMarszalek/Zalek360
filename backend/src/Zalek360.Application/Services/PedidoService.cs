@@ -35,7 +35,8 @@ public sealed class PedidoService
         await using var transacao = await _uow.IniciarTransacaoAsync(ct);
         var pedido = await _pedidos.ObterParaAlteracaoAsync(id, ct) ?? throw new NaoEncontradoException("Pedido");
         Concorrencia.VerificarVersao(pedido.Versao, request.Versao);
-        pedido.AtualizarSituacao(request.NovaSituacao, request.Observacao, _clock.AgoraUtc, _usuario.Id);
+        pedido.AtualizarSituacao(request.NovaSituacao, request.Observacao, _clock.AgoraUtc, _usuario.Id,
+            request.NumeroNotaFiscal, request.DataEmissaoNotaFiscal, _clock.HojeLocal);
         if (pedido.ControleMateriais && pedido.Situacao == Zalek360.Domain.Enums.SituacaoPedido.EmProducao)
             await _estoque.ConsumirReservasPedidoAsync(id, ct);
         else if (pedido.Situacao == Zalek360.Domain.Enums.SituacaoPedido.Cancelado && request.NovaSituacao == Zalek360.Domain.Enums.SituacaoPedido.Cancelado)

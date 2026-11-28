@@ -1544,6 +1544,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("criado_por_id");
 
+                    b.Property<DateOnly?>("DataEmissaoNotaFiscal")
+                        .HasColumnType("date")
+                        .HasColumnName("data_emissao_nota_fiscal");
+
                     b.Property<DateOnly>("DataPedido")
                         .HasColumnType("date")
                         .HasColumnName("data_pedido");
@@ -1565,6 +1569,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero");
+
+                    b.Property<string>("NumeroNotaFiscal")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero_nota_fiscal");
 
                     b.Property<string>("ObservacaoDecisao")
                         .HasMaxLength(2000)
