@@ -46,7 +46,7 @@ export function ListaOrcamentos() {
         <div className="flex flex-wrap gap-3 border-b border-borda p-4">
           <div className="relative min-w-[240px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-texto-fraco" />
-            <Entrada className="pl-9" placeholder="Número (#000123), cliente ou CPF/CNPJ" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} aria-label="Pesquisar orçamentos" />
+            <Entrada className="pl-9" placeholder="Número, cliente, produto, status, data ou valor" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} aria-label="Pesquisar orçamentos" />
           </div>
           <Selecao className="w-auto min-w-[170px]" value={responsavelId} onChange={(e) => { setResponsavelId(e.target.value); reiniciar(); }} aria-label="Responsável">
             <option value="">Todos os responsáveis</option>{responsaveis.data?.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
