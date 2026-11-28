@@ -45,7 +45,7 @@ export function AlertasDoPedido({ alertas, className }: { alertas: AlertasPedido
       {lista.map((alerta) => (
         <li key={alerta.tipo} className="flex">
           {alerta.detalhes.length > 0
-            ? <Dica conteudo={<><span className="font-medium">Materiais em falta:</span><ul className="mt-0.5 list-disc pl-4">{alerta.detalhes.map((d) => <li key={d}>{d}</li>)}</ul></>}>
+            ? <Dica conteudo={<><span className="font-medium">Materiais em falta:</span>{alerta.detalhes.map((d) => <span key={d} className="mt-0.5 block pl-2">• {d}</span>)}</>}>
                 <Selo alerta={alerta} />
               </Dica>
             : <Selo alerta={alerta} />}

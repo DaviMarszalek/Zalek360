@@ -29,7 +29,10 @@ internal sealed class PedidoQueries : IPedidoQueries
              && (p.PrazoEntrega < hoje
                  || p.ControleMateriais && db.PendenciasFichaTecnicaPedido.Any(x => x.PedidoId == p.Id && x.ResolvidaEm == null)
                  || p.ControleMateriais && db.ReservasMateriasPrimasPedido.Any(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada
-                                                                                && x.QuantidadeReservada < x.Quantidade));
+                                                                                && x.QuantidadeReservada < x.Quantidade)
+                 // Aberto sem nenhuma reserva ativa: o detalhe acusa e a produção é bloqueada ("materiais ainda não definidos").
+                 || p.ControleMateriais && p.Situacao == SituacaoPedido.Aberto
+                    && !db.ReservasMateriasPrimasPedido.Any(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada));
 
     private static Expression<Func<T, bool>> Negar<T>(Expression<Func<T, bool>> condicao) =>
         Expression.Lambda<Func<T, bool>>(Expression.Not(condicao.Body), condicao.Parameters);
@@ -105,6 +108,7 @@ internal sealed class PedidoQueries : IPedidoQueries
                 p.DataPedido, p.ValorTotal, p.PrazoEntrega, p.ResponsavelId, Responsavel = p.Responsavel!.Nome, p.Situacao, p.CriadoEm, p.ControleMateriais,
                 // Alertas no mesmo comando SQL da página (subconsulta EXISTS + coleção correlacionada): sem N+1.
                 SemFicha = _db.PendenciasFichaTecnicaPedido.Any(x => x.PedidoId == p.Id && x.ResolvidaEm == null),
+                SemReserva = !_db.ReservasMateriasPrimasPedido.Any(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada),
                 Faltas = _db.ReservasMateriasPrimasPedido
                     .Where(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada && x.QuantidadeReservada < x.Quantidade)
                     .Select(x => new { x.MateriaPrima.Nome, x.MateriaPrima.Unidade, x.Quantidade, x.QuantidadeReservada })
@@ -119,6 +123,9 @@ internal sealed class PedidoQueries : IPedidoQueries
             // Pedido legado (sem controle de materiais): o detalhe não aponta pendência de materiais/ficha; a lista também não.
             var faltas = !p.ControleMateriais ? new List<string>() : p.Faltas.OrderBy(x => TextoBusca.Normalizar(x.Nome), StringComparer.Ordinal)
                 .Select(x => TextoFalta(x.Nome, x.Unidade, x.Quantidade - x.QuantidadeReservada)).ToList();
+            // Mesmo critério de Estoque > pendências: sem reserva e sem pendência de ficha = materiais não definidos.
+            if (p.ControleMateriais && p.Situacao == SituacaoPedido.Aberto && p.SemReserva && !p.SemFicha)
+                faltas.Add("Materiais ainda não definidos");
             var alertas = emAndamento
                 ? new AlertasPedidoDto(p.ControleMateriais && p.SemFicha, faltas.Count > 0, faltas, p.PrazoEntrega < hoje)
                 : AlertasPedidoDto.Nenhum;
