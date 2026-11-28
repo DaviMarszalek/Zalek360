@@ -51,3 +51,11 @@ public interface IAnexoRepository
     void Adicionar(ArquivoAnexo anexo);
     void Remover(ArquivoAnexo anexo);
 }
+
+public interface IDadosEmpresaRepository
+{
+    /// <summary>Linha única (rastreada); null antes do primeiro salvamento.</summary>
+    Task<DadosEmpresa?> ObterAsync(CancellationToken ct);
+    void Adicionar(DadosEmpresa dados);
+    Task<bool> AnexoEhLogoAsync(Guid anexoId, CancellationToken ct);
+}

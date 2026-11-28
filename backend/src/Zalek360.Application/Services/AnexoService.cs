@@ -17,8 +17,12 @@ public sealed class AnexoService
     private readonly IClock _clock;
     private readonly IUsuarioAtual _usuario;
 
-    public AnexoService(IAnexoRepository anexos, IFileStorage storage, IUnitOfWork uow, IClock clock, IUsuarioAtual usuario)
+    private readonly IDadosEmpresaRepository _empresa;
+
+    public AnexoService(IAnexoRepository anexos, IFileStorage storage, IUnitOfWork uow, IClock clock, IUsuarioAtual usuario,
+        IDadosEmpresaRepository empresa)
     {
+        _empresa = empresa;
         _anexos = anexos;
         _storage = storage;
         _uow = uow;
@@ -60,7 +64,9 @@ public sealed class AnexoService
     public async Task<ArquivoParaDownload> AbrirAsync(Guid id, CancellationToken ct)
     {
         var anexo = await _anexos.ObterPorIdAsync(id, ct) ?? throw new NaoEncontradoException("Arquivo");
-        if (anexo.Pendente && anexo.CriadoPorId != _usuario.Id) throw new NaoEncontradoException("Arquivo");
+        // O logo da empresa fica sem item (como um upload pendente), mas é visível para todos os usuários.
+        if (anexo.Pendente && anexo.CriadoPorId != _usuario.Id && !await _empresa.AnexoEhLogoAsync(anexo.Id, ct))
+            throw new NaoEncontradoException("Arquivo");
         Stream stream;
         try
         {
@@ -80,6 +86,9 @@ public sealed class AnexoService
         if (!anexo.Pendente || anexo.CriadoPorId != _usuario.Id)
             throw new ConflitoException(CodigosErro.AnexoIndisponivel,
                 "Este arquivo já está vinculado a um orçamento. Remova-o editando o item.");
+        if (await _empresa.AnexoEhLogoAsync(anexo.Id, ct))
+            throw new ConflitoException(CodigosErro.AnexoIndisponivel,
+                "Este arquivo é o logo da empresa. Troque o logo nos dados da empresa.");
         _anexos.Remover(anexo);
         await _uow.SaveChangesAsync(ct);
         await _storage.ExcluirAsync(anexo.ChaveArmazenamento, ct);

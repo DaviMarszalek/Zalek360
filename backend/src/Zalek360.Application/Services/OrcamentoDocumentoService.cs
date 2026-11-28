@@ -12,7 +12,7 @@ namespace Zalek360.Application.Services;
 
 public sealed class OrcamentoDocumentoService(
     IOrcamentoQueries consultas, IClienteQueries clientes, IOrcamentoRepository orcamentos,
-    IGeradorDocumentoOrcamento gerador, EmpresaOptions empresa, IClock clock,
+    IGeradorDocumentoOrcamento gerador, DadosEmpresaService empresa, IClock clock,
     IUsuarioAtual usuario, IUnitOfWork uow)
 {
     public async Task<ArquivoDocumentoOrcamento> GerarAsync(Guid id, bool registrarExportacao, CancellationToken ct, bool paraApresentacao = false)
@@ -25,7 +25,9 @@ public sealed class OrcamentoDocumentoService(
         var o = await consultas.ObterDetalheAsync(id, ct);
         var cliente = await clientes.ObterDetalheAsync(o.Cliente.Id, ct);
         var instante = clock.AgoraUtc;
-        var dto = Montar(o, cliente, empresa, clock, instante);
+        // Dados da empresa: banco → Empresa__* → vazio (o logo gravado no banco vai em bytes; senão, CaminhoLogo).
+        var (dadosEmpresa, logo) = await empresa.ObterParaDocumentoAsync(ct);
+        var dto = Montar(o, cliente, dadosEmpresa, clock, instante) with { Logo = logo };
         if (paraApresentacao && dto.Rascunho) dto = dto with { Rascunho = false, Selo = null };
         var bytes = await gerador.GerarAsync(dto, ct);
         if (agregado is not null)

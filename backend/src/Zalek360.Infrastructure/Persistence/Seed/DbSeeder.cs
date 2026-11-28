@@ -69,6 +69,10 @@ internal sealed class DbSeeder
         var bone = Produto.Criar("Boné", "Boné", "Boné trucker, aba curva, regulagem snapback", referencia: "PRD-0008");
         _db.Produtos.AddRange(dryFit, algodao, polo, caneca, copo, squeeze, ecobag, bone);
 
+        // Dados da empresa de demonstração: valores neutros, sem CNPJ (o administrador preenche em Configurações).
+        _db.DadosEmpresa.Add(DadosEmpresa.Criar(new DadosEmpresaEntrada("Sua Empresa", "Sua Empresa Ltda", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null), desde, admin.Id));
+
         // ------------------------------------------------------------------ clientes
         var metalurgica = NovoCliente(carlos, Momento(2024, 3, 12, 10, 0), new DadosCliente(
             TipoPessoa.PessoaJuridica, "12345678000195", "Metalúrgica Horizonte Ltda.", null, null, "Luciana Prates", "Compras",

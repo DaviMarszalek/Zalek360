@@ -436,3 +436,33 @@ internal sealed class HistoricoEventoMap : IEntityTypeConfiguration<HistoricoEve
         b.HasIndex(x => x.UsuarioId);
     }
 }
+
+internal sealed class DadosEmpresaMap : IEntityTypeConfiguration<DadosEmpresa>
+{
+    public void Configure(EntityTypeBuilder<DadosEmpresa> b)
+    {
+        // Linha única: o id é fixo e a restrição impede uma segunda linha.
+        b.ToTable("dados_empresa", t => t.HasCheckConstraint("ck_dados_empresa_linha_unica", $"id = '{DadosEmpresa.IdUnico}'"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.NomeFantasia).HasMaxLength(100);
+        b.Property(x => x.RazaoSocial).HasMaxLength(150);
+        b.Property(x => x.Cnpj).HasMaxLength(14);
+        b.Property(x => x.InscricaoEstadual).HasMaxLength(20);
+        b.Property(x => x.Cep).HasMaxLength(8);
+        b.Property(x => x.Logradouro).HasMaxLength(150);
+        b.Property(x => x.Numero).HasMaxLength(20);
+        b.Property(x => x.Complemento).HasMaxLength(100);
+        b.Property(x => x.Bairro).HasMaxLength(100);
+        b.Property(x => x.Cidade).HasMaxLength(100);
+        b.Property(x => x.Uf).HasMaxLength(2);
+        b.Property(x => x.Telefone).HasMaxLength(11);
+        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(11);
+        b.Property(x => x.Email).HasMaxLength(150);
+        b.Property(x => x.Site).HasMaxLength(150);
+        b.Property(x => x.Versao).IsConcurrencyToken();
+        b.Property(x => x.AtualizadoPorId).HasColumnName("atualizado_por");
+        b.Ignore(x => x.Configurado);
+        b.HasOne<ArquivoAnexo>().WithMany().HasForeignKey(x => x.LogoAnexoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AtualizadoPorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
