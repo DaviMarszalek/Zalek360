@@ -155,6 +155,8 @@ export const estoqueService = {
   pendencias: () => api.get<PendenciaEstoquePedido[]>("/estoque/pendencias").then((r) => r.data),
   materias: () => api.get<MateriaPrima[]>("/estoque/materias-primas").then((r) => r.data),
   movimentos: (materiaPrimaId: string) => api.get<MovimentoMateriaPrima[]>(`/estoque/materias-primas/${materiaPrimaId}/movimentos`).then((r) => r.data),
+  listarMovimentos: (p: { pagina?: number; materiaPrimaId?: string }) =>
+    api.get<Pagina<MovimentoMateriaPrima>>("/estoque/movimentos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
   criarMateria: (dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
   atualizarMateria: (id: string, dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
   definirMateriaAtiva: (id: string, ativo: boolean) => api.patch<MateriaPrima>(`/estoque/materias-primas/${id}/status`, { ativo }).then((r) => r.data),

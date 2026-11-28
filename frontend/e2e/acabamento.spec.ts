@@ -33,6 +33,8 @@ test("R8: teclado e retorno do foco em catálogo, estoque e configurações", as
   await conferirModal(page, page.getByRole("button", { name: `Editar matéria-prima ${nome}`, exact: true }), "Editar matéria-prima");
   await conferirModal(page, page.getByRole("button", { name: `Planejar compra de ${nome}`, exact: true }), "Planejar compra de matéria-prima");
   await conferirModal(page, page.getByRole("button", { name: `Ver movimentações de ${nome}`, exact: true }), `Movimentações · ${nome}`);
+  // Compras ficam na aba "Compras e entradas" (item 10: estoque em abas).
+  await page.getByRole("tab", { name: /^Compras e entradas/ }).click(); await expect(page).toHaveURL(/aba=compras/);
   await conferirModal(page, page.getByRole("button", { name: `Cancelar compra de ${nome}`, exact: true }), "Cancelar compra");
   await page.goto("/configuracoes");
   await conferirModal(page, page.getByRole("button", { name: "Nova opção", exact: true }), "Nova opção");
@@ -178,7 +180,8 @@ test("R8: erros de detalhes, abas, materiais e históricos podem ser recuperados
   await conferir(`/orcamentos/${o.id}`, `/api/orcamentos/${o.id}`);
   await conferir(`/orcamentos/${o.id}`, `/api/orcamentos/${o.id}/historico`);
   await conferir(`/orcamentos/${o.id}`, `/api/orcamentos/${o.id}/analise-interna`);
-  await conferir("/estoque", "/api/estoque/pendencias"); await conferir("/estoque", "/api/estoque/compras");
+  // Estoque em abas: cada consulta só roda na sua aba.
+  await conferir("/estoque?aba=repor", "/api/estoque/pendencias"); await conferir("/estoque?aba=compras", "/api/estoque/compras");
   await conferir("/estoque", `/api/estoque/materias-primas/${material.id}/movimentos`, async () => {
     await page.getByRole("textbox", { name: "Buscar matérias-primas" }).fill(nome);
     await page.getByRole("button", { name: `Ver movimentações de ${nome}`, exact: true }).click();

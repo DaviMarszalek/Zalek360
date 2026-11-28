@@ -24,6 +24,10 @@ public sealed class EstoqueController : ControllerBase
     public Task<IReadOnlyList<MateriaPrimaDto>> Reposicao(CancellationToken ct) => _service.ListarReposicaoAsync(ct);
     [HttpGet("materias-primas/{id:guid}/movimentos")]
     public Task<IReadOnlyList<MovimentoMateriaPrimaDto>> ListarMovimentos(Guid id, CancellationToken ct) => _service.ListarMovimentosAsync(id, ct);
+    /// <summary>Movimentações de todas as matérias-primas, paginadas e mais recentes primeiro (filtro opcional por matéria-prima).</summary>
+    [HttpGet("movimentos")]
+    public Task<PaginaResultado<MovimentoMateriaPrimaDto>> ListarTodosMovimentos([FromQuery] int? pagina, [FromQuery] int? tamanhoPagina,
+        [FromQuery] Guid? materiaPrimaId, CancellationToken ct) => _service.ListarMovimentosPaginadosAsync(materiaPrimaId, pagina, tamanhoPagina, ct);
     [HttpPost("materias-primas")]
     [Authorize(Policy = Politicas.Operacao)]
     public async Task<ActionResult<MateriaPrimaDto>> CriarMateria([FromBody] MateriaPrimaRequest request, CancellationToken ct) =>

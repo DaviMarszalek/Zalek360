@@ -20,6 +20,8 @@ public interface IEstoqueRepository
     Task<IReadOnlyList<ReservaMateriaPrimaPedido>> ListarReservasPedidoAsync(Guid pedidoId, CancellationToken ct);
     Task<IReadOnlyList<ReservaMateriaPrimaPedido>> ListarReservasAsync(CancellationToken ct);
     Task<IReadOnlyList<MovimentoMateriaPrima>> ListarMovimentosAsync(Guid materiaPrimaId, CancellationToken ct);
+    /// <summary>Movimentos de todas as matérias-primas (ou de uma), mais recentes primeiro, paginados.</summary>
+    Task<(IReadOnlyList<MovimentoMateriaPrima> Itens, int Total)> ListarMovimentosPaginadosAsync(Guid? materiaPrimaId, int pagina, int tamanhoPagina, CancellationToken ct);
     void Adicionar(ReservaMateriaPrimaPedido reserva);
     void Adicionar(MovimentoMateriaPrima movimento);
     void Adicionar(MateriaPrima materia);
