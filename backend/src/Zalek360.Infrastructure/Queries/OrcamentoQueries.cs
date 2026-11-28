@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Zalek360.Application.Common;
 using Zalek360.Application.Dtos;
@@ -60,21 +61,55 @@ internal sealed class OrcamentoQueries : IOrcamentoQueries
 
     private static IQueryable<Orcamento> AplicarFiltros(IQueryable<Orcamento> consulta, OrcamentoFiltro filtro)
     {
-        if (!string.IsNullOrWhiteSpace(filtro.Busca))
-        {
-            var numero = Projecoes.NumeroDaBusca(filtro.Busca);
-            var termo = TextoBusca.Normalizar(filtro.Busca);
-            var digitos = TextoBusca.SomenteDigitos(filtro.Busca);
-            if (numero is { } n)
-                consulta = consulta.Where(o => o.Numero == n || o.Cliente!.BuscaNormalizada.Contains(digitos));
-            else
-                consulta = consulta.Where(o => o.Cliente!.BuscaNormalizada.Contains(termo));
-        }
+        if (InterpretadorBusca.Interpretar(filtro.Busca) is { } busca)
+            consulta = consulta.Where(FiltroBusca(busca));
         if (filtro.ResponsavelId is { } responsavel) consulta = consulta.Where(o => o.ResponsavelId == responsavel);
         if (filtro.ClienteId is { } cliente) consulta = consulta.Where(o => o.ClienteId == cliente);
         if (filtro.De is { } de) consulta = consulta.Where(o => o.DataOrcamento >= de);
         if (filtro.Ate is { } ate) consulta = consulta.Where(o => o.DataOrcamento <= ate);
         return consulta;
+    }
+
+    /// <summary>
+    /// Item 6 — alternativas combinadas com OU. Termo numérico (dígitos com máscara, <c>R$</c>, data): número que contém
+    /// os dígitos (ou exato com <c>#</c>/zeros à esquerda), valor total igual, data de criação (completa ou dia/mês) e,
+    /// a partir de 8 dígitos, CPF/CNPJ ou telefone do cliente. Demais termos: cliente, produto dos itens e situação.
+    /// </summary>
+    internal static Expression<Func<Orcamento, bool>> FiltroBusca(AlternativasBusca busca)
+    {
+        var alternativas = new List<Expression<Func<Orcamento, bool>>>();
+        if (busca.NumeroExato is { } exato) alternativas.Add(o => o.Numero == exato);
+        if (busca.NumeroContem is { } contem)
+        {
+            var padraoNumero = Pesquisa.Contem(contem);
+            alternativas.Add(o => EF.Functions.Like(o.Numero.ToString(), padraoNumero, Pesquisa.Escape));
+        }
+        if (busca.Valor is { } valor) alternativas.Add(o => o.ValorTotal == valor);
+        if (busca.Data is { } data) alternativas.Add(o => o.DataOrcamento == data);
+        if (busca.DiaMes is { } diaMes)
+        {
+            var (dia, mes) = diaMes;
+            alternativas.Add(o => o.DataOrcamento.Day == dia && o.DataOrcamento.Month == mes);
+        }
+        if (busca.CompararDigitos(8) && busca.NumeroExato is null)
+        {
+            var padraoDigitos = Pesquisa.Contem(busca.Digitos);
+            alternativas.Add(o => EF.Functions.Like(o.Cliente!.BuscaNormalizada, padraoDigitos, Pesquisa.Escape));
+        }
+
+        // Texto: sempre que o termo não é numérico (ou é numérico sem nenhuma interpretação, ex.: "1,2,3").
+        if (alternativas.Count == 0)
+        {
+            var padrao = Pesquisa.Contem(busca.Texto);
+            alternativas.Add(o => EF.Functions.Like(o.Cliente!.BuscaNormalizada, padrao, Pesquisa.Escape));
+            alternativas.Add(o => o.Itens.Any(i => EF.Functions.Like(i.ProdutoNomeNormalizado, padrao, Pesquisa.Escape)));
+            if (busca.Situacoes.Count > 0)
+            {
+                var situacoes = busca.Situacoes.ToList();
+                alternativas.Add(o => situacoes.Contains(o.Situacao));
+            }
+        }
+        return Pesquisa.Ou(alternativas);
     }
 
     public async Task<OrcamentoDetalheDto> ObterDetalheAsync(Guid id, CancellationToken ct)
