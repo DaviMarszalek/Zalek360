@@ -6,7 +6,7 @@ import { History } from "lucide-react";
 import { Cartao, ErroCarregamento, Esqueleto, EstadoVazio, Paginacao, Selecao } from "@/components/ui";
 import { estoqueService } from "@/services";
 import { erroDaApi } from "@/lib/api";
-import { numeroDocumento } from "@/utils/formatos";
+import { comReferencia, numeroDocumento } from "@/utils/formatos";
 import type { MateriaPrima } from "@/types/api";
 import { numero } from "./apoio";
 
@@ -25,7 +25,7 @@ export function AbaMovimentacoes({ materias }: { materias: MateriaPrima[] }) {
     <Cartao titulo="Movimentações de estoque" semPadding>
       <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">
         <Selecao aria-label="Filtrar movimentações por matéria-prima" className="w-auto min-w-[220px] max-w-full" value={materiaPrimaId} onChange={(e) => { setMateriaPrimaId(e.target.value); setPagina(1); }}>
-          <option value="">Todas as matérias-primas</option>{materias.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.ativo ? "" : " (inativa)"}</option>)}
+          <option value="">Todas as matérias-primas</option>{materias.map((m) => <option key={m.id} value={m.id}>{comReferencia(m.referencia, m.nome)}{m.ativo ? "" : " (inativa)"}</option>)}
         </Selecao>
         <p className="text-xs text-texto-fraco">Entradas de compra, reservas e consumos de pedidos e ajustes manuais de saldo.</p>
       </div>

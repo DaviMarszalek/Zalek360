@@ -4,7 +4,7 @@ import type {
   CanalProposta, EnvioProposta, ModeloProposta, PreparacaoProposta, EnviarPropostaRequest, AnaliseOrcamento, AnaliseOrcamentoRequest, OpcaoCatalogo, OpcaoCatalogoRequisicao, Anexo, Calculo, ClienteDetalhe, ClienteListaItem, ClienteRequisicao, ClienteVisaoGeral, Contato, Dashboard, DecisaoResultado,
   HistoricoEvento, ItemDetalhe, ListaComContagem, ListaFiltrada, LoginResposta, MeioContato, ObservacaoCliente, OpcoesOrcamento,
   OrcamentoDetalhe, OrcamentoListaItem, OrcamentoRequisicao, OrcamentoResumo, Pagina, PedidoDetalhe, PedidoListaItem, PedidoResumo,
-  CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
+  CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaPrimaRequisicao, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
 } from "@/types/api";
 import type { ConsultaCnpj } from "@/types/api";
 
@@ -157,8 +157,8 @@ export const estoqueService = {
   movimentos: (materiaPrimaId: string) => api.get<MovimentoMateriaPrima[]>(`/estoque/materias-primas/${materiaPrimaId}/movimentos`).then((r) => r.data),
   listarMovimentos: (p: { pagina?: number; materiaPrimaId?: string }) =>
     api.get<Pagina<MovimentoMateriaPrima>>("/estoque/movimentos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
-  criarMateria: (dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
-  atualizarMateria: (id: string, dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
+  criarMateria: (dados: MateriaPrimaRequisicao) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
+  atualizarMateria: (id: string, dados: MateriaPrimaRequisicao) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
   definirMateriaAtiva: (id: string, ativo: boolean) => api.patch<MateriaPrima>(`/estoque/materias-primas/${id}/status`, { ativo }).then((r) => r.data),
   fichas: () => api.get<ProdutoFichaTecnica[]>("/estoque/fichas-tecnicas").then((r) => r.data),
   salvarFicha: (produtoId: string, materiais: { materiaPrimaId: string; quantidadePorUnidade: number }[]) => api.put<FichaTecnica>(`/estoque/fichas-tecnicas/${produtoId}`, { produtoId, materiais }).then((r) => r.data),

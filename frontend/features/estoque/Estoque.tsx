@@ -7,9 +7,9 @@ import { AlertTriangle, ClipboardList, History, PackageCheck, Plus, Search, Truc
 import { Abas, AcoesLinha, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
 import { estoqueService } from "@/services";
 import { useToast } from "@/components/ui/toast";
-import { erroDaApi } from "@/lib/api";
-import { numeroDocumento } from "@/utils/formatos";
-import type { CompraMateriaPrima, MateriaPrima, SituacaoCompraMateriaPrima } from "@/types/api";
+import { erroCampo, erroDaApi } from "@/lib/api";
+import { comReferencia, maiusculas, numeroDocumento } from "@/utils/formatos";
+import type { CompraMateriaPrima, ErroApi, MateriaPrima, SituacaoCompraMateriaPrima } from "@/types/api";
 import { AbaCompras } from "./AbaCompras";
 import { AbaFichas } from "./AbaFichas";
 import { AbaMovimentacoes } from "./AbaMovimentacoes";
@@ -18,8 +18,8 @@ import { dataHoje, numero } from "./apoio";
 import { PendenciasMateriais } from "./PendenciasMateriais";
 import { TabelaMaterias } from "./TabelaMaterias";
 
-type MaterialForm = { nome: string; quantidadeDisponivel: number; estoqueMinimo: number };
-const materialVazio: MaterialForm = { nome: "", quantidadeDisponivel: 0, estoqueMinimo: 0 };
+type MaterialForm = { nome: string; referencia: string; quantidadeDisponivel: number; estoqueMinimo: number };
+const materialVazio: MaterialForm = { nome: "", referencia: "", quantidadeDisponivel: 0, estoqueMinimo: 0 };
 type CompraForm = { materiaPrimaId: string; quantidade: number; fornecedor: string; dataPrevista: string };
 
 /**
@@ -42,12 +42,14 @@ export function Estoque() {
   const [compraCancelar, setCompraCancelar] = useState<CompraMateriaPrima | null>(null);
   const [materialForm, setMaterialForm] = useState<MaterialForm>(materialVazio);
   const [compraForm, setCompraForm] = useState<CompraForm>({ materiaPrimaId: "", quantidade: 1, fornecedor: "", dataPrevista: dataHoje() });
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState<ErroApi | null>(null);
   const materias = useQuery({ queryKey: ["estoque", "materias"], queryFn: estoqueService.materias });
   const movimentos = useQuery({ queryKey: ["estoque", "movimentos", historicoMaterial?.id], queryFn: () => estoqueService.movimentos(historicoMaterial!.id), enabled: !!historicoMaterial });
   const atualizar = async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["estoque"] }), qc.invalidateQueries({ queryKey: ["dashboard"] })]); };
-  const salvarMaterial = useMutation({ mutationFn: () => materialAtual ? estoqueService.atualizarMateria(materialAtual.id, materialForm) : estoqueService.criarMateria(materialForm), onSuccess: async () => { await atualizar(); setModal(null); setErro(""); } });
-  const salvarCompra = useMutation({ mutationFn: () => estoqueService.criarCompra(compraForm), onSuccess: async () => { await atualizar(); setModal(null); setErro(""); } });
+  // Referência em branco: na criação a API gera (MP-0001); na edição mantém a atual.
+  const dadosMaterial = () => ({ ...materialForm, referencia: materialForm.referencia.trim() || null });
+  const salvarMaterial = useMutation({ mutationFn: () => materialAtual ? estoqueService.atualizarMateria(materialAtual.id, dadosMaterial()) : estoqueService.criarMateria(dadosMaterial()), onSuccess: async () => { await atualizar(); setModal(null); setErro(null); } });
+  const salvarCompra = useMutation({ mutationFn: () => estoqueService.criarCompra(compraForm), onSuccess: async () => { await atualizar(); setModal(null); setErro(null); } });
   const mudarCompra = useMutation({ mutationFn: ({ id, situacao }: { id: string; situacao: SituacaoCompraMateriaPrima }) => estoqueService.atualizarSituacaoCompra(id, situacao), onSuccess: async (_, variaveis) => {
     await atualizar();
     if (variaveis.situacao === "Cancelada") setCompraCancelar(null);
@@ -57,16 +59,16 @@ export function Estoque() {
   const baixos = ativos.filter((m) => m.abaixoDoMinimo);
   const repor = ativos.filter((m) => m.quantidadeSugerida > 0);
   const termo = busca.toLocaleLowerCase("pt-BR");
-  const correspondeBusca = (m: MateriaPrima) => `${m.nome} ${m.unidade}`.toLocaleLowerCase("pt-BR").includes(termo);
+  const correspondeBusca = (m: MateriaPrima) => `${m.referencia ?? ""} ${m.nome} ${m.unidade}`.toLocaleLowerCase("pt-BR").includes(termo);
   const itensMaterias = (materias.data ?? []).filter((m) => (mostrarInativos || m.ativo) && (filtroMaterias === "todos" || m.ativo && m.abaixoDoMinimo) && correspondeBusca(m));
   const itensRepor = repor.filter(correspondeBusca);
 
-  function abrirMaterial(m?: MateriaPrima) { setMaterialAtual(m ?? null); setMaterialForm(m ? { nome: m.nome, quantidadeDisponivel: m.quantidadeDisponivel, estoqueMinimo: m.estoqueMinimo } : { ...materialVazio }); setErro(""); setModal("material"); }
-  function abrirCompra(m?: MateriaPrima) { setCompraForm({ materiaPrimaId: m?.id ?? ativos[0]?.id ?? "", quantidade: Math.max(1, m?.faltaComprar ?? 1), fornecedor: "", dataPrevista: dataHoje() }); setErro(""); setModal("compra"); }
-  async function submeter(e: React.FormEvent) { e.preventDefault(); setErro(""); try {
+  function abrirMaterial(m?: MateriaPrima) { setMaterialAtual(m ?? null); setMaterialForm(m ? { nome: m.nome, referencia: m.referencia ?? "", quantidadeDisponivel: m.quantidadeDisponivel, estoqueMinimo: m.estoqueMinimo } : { ...materialVazio }); setErro(null); setModal("material"); }
+  function abrirCompra(m?: MateriaPrima) { setCompraForm({ materiaPrimaId: m?.id ?? ativos[0]?.id ?? "", quantidade: Math.max(1, m?.faltaComprar ?? 1), fornecedor: "", dataPrevista: dataHoje() }); setErro(null); setModal("compra"); }
+  async function submeter(e: React.FormEvent) { e.preventDefault(); setErro(null); try {
     if (modal === "material") await salvarMaterial.mutateAsync();
     else if (modal === "compra") await salvarCompra.mutateAsync();
-  } catch (err) { setErro(erroDaApi(err).message); } }
+  } catch (err) { setErro(erroDaApi(err)); } }
   const carregando = salvarMaterial.isPending || salvarCompra.isPending;
   const acoesTabela = {
     aoVerHistorico: setHistoricoMaterial, aoEditar: abrirMaterial, aoPlanejarCompra: abrirCompra,
@@ -119,9 +121,15 @@ export function Estoque() {
       descricao={modal === "compra" ? "Registre uma compra prevista ou já solicitada ao fornecedor." : "Cadastre o material, a unidade de controle e o nível mínimo desejado."}
       rodape={<><Botao variante="secundaria" disabled={carregando} onClick={() => setModal(null)}>Cancelar</Botao><Botao type="submit" form="form-estoque" carregando={carregando}>{modal === "compra" ? "Salvar compra" : "Salvar matéria-prima"}</Botao></>}>
       <form id="form-estoque" onSubmit={submeter} className="space-y-4">
-        {erro && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+        {erro && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{erro.message}</p>}
         {modal === "material" ? <>
-          <Campo rotulo="Nome do material" obrigatorio><Entrada maxLength={120} required disabled={carregando} value={materialForm.nome} onChange={(e) => setMaterialForm({ ...materialForm, nome: e.target.value })} placeholder="Ex.: Camiseta branca, tinta azul-marinho" /></Campo>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Campo rotulo="Nome do material" obrigatorio erro={erroCampo(erro, "nome")} className="sm:col-span-2"><Entrada maxLength={120} required disabled={carregando} value={materialForm.nome} onChange={(e) => setMaterialForm({ ...materialForm, nome: e.target.value })} placeholder="Ex.: Camiseta branca, tinta azul-marinho" /></Campo>
+            <Campo rotulo="Referência" erro={erroCampo(erro, "referencia")} ajuda={materialAtual ? "Em branco, mantém a atual." : "Opcional. Em branco, o sistema gera."}>
+              <Entrada maxLength={20} disabled={carregando} autoCapitalize="characters" autoComplete="off" spellCheck={false} invalido={!!erroCampo(erro, "referencia")}
+                placeholder={materialAtual?.referencia ?? "Gerada automaticamente"} value={materialForm.referencia} onChange={(e) => setMaterialForm({ ...materialForm, referencia: maiusculas(e.target.value) })} />
+            </Campo>
+          </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <Campo rotulo="Unidade"><p className="flex h-9 items-center rounded-md border border-borda bg-slate-50 px-3 text-sm text-texto">un</p></Campo>
             <Campo rotulo="Saldo físico"><Entrada type="number" min="0" step="1" disabled={carregando} value={materialForm.quantidadeDisponivel} onChange={(e) => setMaterialForm({ ...materialForm, quantidadeDisponivel: Number(e.target.value) })} /></Campo>
@@ -129,7 +137,7 @@ export function Estoque() {
           </div>
           <p className="text-xs text-texto-fraco">O saldo físico pode ser ajustado após conferência do estoque, respeitando as reservas existentes.</p>
         </> : <>
-          <Campo rotulo="Matéria-prima" obrigatorio><Selecao required disabled={carregando} value={compraForm.materiaPrimaId} onChange={(e) => setCompraForm({ ...compraForm, materiaPrimaId: e.target.value })}><option value="">Selecione um material</option>{ativos.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.unidade})</option>)}</Selecao></Campo>
+          <Campo rotulo="Matéria-prima" obrigatorio><Selecao required disabled={carregando} value={compraForm.materiaPrimaId} onChange={(e) => setCompraForm({ ...compraForm, materiaPrimaId: e.target.value })}><option value="">Selecione um material</option>{ativos.map((m) => <option key={m.id} value={m.id}>{comReferencia(m.referencia, m.nome)} ({m.unidade})</option>)}</Selecao></Campo>
           <div className="grid gap-4 sm:grid-cols-2"><Campo rotulo="Quantidade" obrigatorio><Entrada type="number" min="1" step="1" required disabled={carregando} value={compraForm.quantidade} onChange={(e) => setCompraForm({ ...compraForm, quantidade: Number(e.target.value) })} /></Campo><Campo rotulo="Data prevista" obrigatorio><Entrada type="date" required disabled={carregando} value={compraForm.dataPrevista} onChange={(e) => setCompraForm({ ...compraForm, dataPrevista: e.target.value })} /></Campo></div>
           <Campo rotulo="Fornecedor"><Entrada maxLength={120} disabled={carregando} value={compraForm.fornecedor} onChange={(e) => setCompraForm({ ...compraForm, fornecedor: e.target.value })} placeholder="Opcional" /></Campo>
           <p className="text-xs text-texto-fraco">Após salvar, a compra aparece como planejada. Atualize para “Pedido realizado” ou “Recebida” na aba Compras e entradas.</p>
