@@ -1,28 +1,37 @@
-
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Archive, CalendarDays, CheckCircle2, ClipboardList, History, PackageCheck, PackagePlus, Pencil, Plus, RotateCcw, Search, Truck, XCircle } from "lucide-react";
-import { AcoesLinha, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
+import { AlertTriangle, ClipboardList, History, PackageCheck, Plus, Search, Truck } from "lucide-react";
+import { Abas, AcoesLinha, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
 import { estoqueService } from "@/services";
 import { useToast } from "@/components/ui/toast";
 import { erroDaApi } from "@/lib/api";
 import { numeroDocumento } from "@/utils/formatos";
 import type { CompraMateriaPrima, MateriaPrima, SituacaoCompraMateriaPrima } from "@/types/api";
+import { AbaCompras } from "./AbaCompras";
+import { AbaFichas } from "./AbaFichas";
+import { AbaMovimentacoes } from "./AbaMovimentacoes";
+import { abaEstoqueDaUrl, abasEstoque, urlDaAbaEstoque, type AbaEstoque } from "./abas";
+import { dataHoje, numero } from "./apoio";
+import { PendenciasMateriais } from "./PendenciasMateriais";
+import { TabelaMaterias } from "./TabelaMaterias";
 
 type MaterialForm = { nome: string; quantidadeDisponivel: number; estoqueMinimo: number };
 const materialVazio: MaterialForm = { nome: "", quantidadeDisponivel: 0, estoqueMinimo: 0 };
 type CompraForm = { materiaPrimaId: string; quantidade: number; fornecedor: string; dataPrevista: string };
-const dataHoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const numero = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(n);
-const dataPt = (d: string) => { const [a, m, dia] = d.slice(0, 10).split("-"); return `${dia}/${m}/${a}`; };
 
+/**
+ * Estoque em abas (`?aba=`). Só a lista de matérias-primas é carregada em todas as abas: ela alimenta a contagem
+ * de "Repor estoque", o formulário de compra e o filtro de movimentações. As demais consultas montam com a aba.
+ */
 export function Estoque() {
   const router = useRouter();
   const params = useSearchParams();
-  const [filtroEstoque, setFiltroEstoque] = useState(params.get("filtro") === "reposicao" ? "reposicao" : params.get("filtro") === "abaixo" ? "abaixo" : "todos");
+  const aba = abaEstoqueDaUrl(params.get("aba"), params.get("filtro"));
+  const mudarAba = (nova: AbaEstoque) => router.replace(urlDaAbaEstoque(nova), { scroll: false });
+  const [filtroMaterias, setFiltroMaterias] = useState<"todos" | "abaixo">(params.get("filtro") === "abaixo" ? "abaixo" : "todos");
   const qc = useQueryClient();
   const toast = useToast();
   const [busca, setBusca] = useState("");
@@ -34,9 +43,7 @@ export function Estoque() {
   const [materialForm, setMaterialForm] = useState<MaterialForm>(materialVazio);
   const [compraForm, setCompraForm] = useState<CompraForm>({ materiaPrimaId: "", quantidade: 1, fornecedor: "", dataPrevista: dataHoje() });
   const [erro, setErro] = useState("");
-  const pendencias = useQuery({ queryKey: ["estoque", "pendencias"], queryFn: estoqueService.pendencias });
   const materias = useQuery({ queryKey: ["estoque", "materias"], queryFn: estoqueService.materias });
-  const compras = useQuery({ queryKey: ["estoque", "compras"], queryFn: estoqueService.compras });
   const movimentos = useQuery({ queryKey: ["estoque", "movimentos", historicoMaterial?.id], queryFn: () => estoqueService.movimentos(historicoMaterial!.id), enabled: !!historicoMaterial });
   const atualizar = async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["estoque"] }), qc.invalidateQueries({ queryKey: ["dashboard"] })]); };
   const salvarMaterial = useMutation({ mutationFn: () => materialAtual ? estoqueService.atualizarMateria(materialAtual.id, materialForm) : estoqueService.criarMateria(materialForm), onSuccess: async () => { await atualizar(); setModal(null); setErro(""); } });
@@ -46,11 +53,13 @@ export function Estoque() {
     if (variaveis.situacao === "Cancelada") setCompraCancelar(null);
   }, onError: (e) => toast("erro", erroDaApi(e).message) });
   const mudarAtivo = useMutation({ mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) => estoqueService.definirMateriaAtiva(id, ativo), onSuccess: atualizar, onError: (e) => toast("erro", erroDaApi(e).message) });
-  const itens = useMemo(() => (materias.data ?? []).filter((m) => (mostrarInativos || m.ativo) && (filtroEstoque === "todos" || m.ativo && (filtroEstoque === "abaixo" ? m.abaixoDoMinimo : m.quantidadeSugerida > 0)) && `${m.nome} ${m.unidade}`.toLocaleLowerCase("pt-BR").includes(busca.toLocaleLowerCase("pt-BR"))), [materias.data, mostrarInativos, busca, filtroEstoque]);
-  const ativos = materias.data?.filter((m) => m.ativo) ?? [];
+  const ativos = useMemo(() => materias.data?.filter((m) => m.ativo) ?? [], [materias.data]);
   const baixos = ativos.filter((m) => m.abaixoDoMinimo);
-  const repor = ativos.filter(m => m.quantidadeSugerida > 0);
-  const comprasAbertas = (compras.data ?? []).filter((c) => c.aberta);
+  const repor = ativos.filter((m) => m.quantidadeSugerida > 0);
+  const termo = busca.toLocaleLowerCase("pt-BR");
+  const correspondeBusca = (m: MateriaPrima) => `${m.nome} ${m.unidade}`.toLocaleLowerCase("pt-BR").includes(termo);
+  const itensMaterias = (materias.data ?? []).filter((m) => (mostrarInativos || m.ativo) && (filtroMaterias === "todos" || m.ativo && m.abaixoDoMinimo) && correspondeBusca(m));
+  const itensRepor = repor.filter(correspondeBusca);
 
   function abrirMaterial(m?: MateriaPrima) { setMaterialAtual(m ?? null); setMaterialForm(m ? { nome: m.nome, quantidadeDisponivel: m.quantidadeDisponivel, estoqueMinimo: m.estoqueMinimo } : { ...materialVazio }); setErro(""); setModal("material"); }
   function abrirCompra(m?: MateriaPrima) { setCompraForm({ materiaPrimaId: m?.id ?? ativos[0]?.id ?? "", quantidade: Math.max(1, m?.faltaComprar ?? 1), fornecedor: "", dataPrevista: dataHoje() }); setErro(""); setModal("compra"); }
@@ -59,84 +68,52 @@ export function Estoque() {
     else if (modal === "compra") await salvarCompra.mutateAsync();
   } catch (err) { setErro(erroDaApi(err).message); } }
   const carregando = salvarMaterial.isPending || salvarCompra.isPending;
+  const acoesTabela = {
+    aoVerHistorico: setHistoricoMaterial, aoEditar: abrirMaterial, aoPlanejarCompra: abrirCompra,
+    aoDefinirAtivo: (m: MateriaPrima, ativo: boolean) => mudarAtivo.mutate({ id: m.id, ativo }), alterandoAtivo: mudarAtivo.isPending,
+  };
+  const buscaMaterias = <div className="relative min-w-[230px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-texto-fraco" /><Entrada className="pl-9" placeholder="Buscar matéria-prima" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar matérias-primas" /></div>;
+  const estadoMaterias = materias.isError ? <div className="p-4"><ErroCarregamento mensagem={erroDaApi(materias.error).message} aoTentar={() => materias.refetch()} /></div>
+    : materias.isLoading ? <div role="status" className="p-8 text-center text-sm text-texto-fraco">Carregando estoque…</div> : null;
+  const rotuloAba = abasEstoque.find((a) => a.id === aba)!.rotulo;
 
   return <>
     <CabecalhoPagina titulo="Estoque de matéria-prima" subtitulo="Acompanhe o saldo, os níveis mínimos e as compras que estão a caminho."
       acoes={<><Botao variante="secundaria" icone={<Truck className="h-4 w-4" />} onClick={() => abrirCompra()}>Planejar compra</Botao><Botao icone={<Plus className="h-4 w-4" />} onClick={() => abrirMaterial()}>Nova matéria-prima</Botao></>} />
 
-    <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Cartao><p className="text-xs font-medium uppercase tracking-wide text-texto-fraco">Matérias-primas ativas</p><p className="mt-2 text-2xl font-semibold numero text-texto">{materias.data ? ativos.length : "—"}</p></Cartao>
-      <Cartao><p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-texto-fraco"><AlertTriangle className="h-3.5 w-3.5" />Abaixo do mínimo</p><p className={`mt-2 text-2xl font-semibold numero ${baixos.length ? "text-amber-700" : "text-texto"}`}>{materias.data ? baixos.length : "—"}</p></Cartao>
-      <Cartao><p className="text-xs font-medium uppercase tracking-wide text-texto-fraco">Repor estoque</p><p className="numero mt-2 text-2xl font-semibold">{materias.data ? repor.length : "—"}</p><Botao tamanho="sm" variante="fantasma" onClick={() => setFiltroEstoque("reposicao")}>Ver lista de reposição</Botao></Cartao>
-      <Cartao><p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-texto-fraco"><Truck className="h-3.5 w-3.5" />Compras a caminho</p><p className="mt-2 text-2xl font-semibold numero text-texto">{comprasAbertas.length}</p></Cartao>
+    <Abas<AbaEstoque> ativa={aba} aoMudar={mudarAba} abas={abasEstoque.map((a) => a.id === "repor" ? { ...a, contagem: materias.data ? repor.length : undefined } : a)} />
+    <div role="tabpanel" aria-label={rotuloAba} className="mt-5">
+      {aba === "materias-primas" && <Cartao titulo="Matérias-primas" semPadding>
+        <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">
+          {buscaMaterias}
+          <Selecao aria-label="Filtrar estoque" className="w-auto max-w-full" value={filtroMaterias} onChange={(e) => setFiltroMaterias(e.target.value as "todos" | "abaixo")}><option value="todos">Todas as matérias-primas</option><option value="abaixo">Abaixo do mínimo</option></Selecao>
+          <label className="flex items-center gap-2 text-sm text-texto-suave"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />Mostrar inativas</label>
+          {materias.data && <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-fraco">
+            <span><span className="numero font-medium text-texto">{ativos.length}</span> {ativos.length === 1 ? "ativa" : "ativas"}</span>
+            <span className={baixos.length ? "inline-flex items-center gap-1 text-amber-700" : ""}>{baixos.length > 0 && <AlertTriangle className="h-3.5 w-3.5" aria-hidden />}<span className="numero font-medium">{baixos.length}</span> abaixo do mínimo</span>
+          </p>}
+        </div>
+        {estadoMaterias ?? (itensMaterias.length === 0
+          ? <EstadoVazio icone={<ClipboardList className="h-5 w-5" />} titulo={filtroMaterias !== "todos" ? "Nenhuma matéria-prima neste filtro" : busca ? "Nenhum item encontrado" : "Nenhuma matéria-prima cadastrada"} descricao="Cadastre os materiais utilizados nas encomendas para acompanhar o que há disponível e o que precisa ser reposto." acao={<Botao icone={<Plus className="h-4 w-4" />} onClick={() => abrirMaterial()}>Cadastrar matéria-prima</Botao>} />
+          : <TabelaMaterias itens={itensMaterias} {...acoesTabela} />)}
+      </Cartao>}
+
+      {aba === "repor" && <>
+        <PendenciasMateriais />
+        <Cartao titulo="Repor estoque" semPadding>
+          <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">{buscaMaterias}</div>
+          <p className="border-b border-borda px-4 py-3 text-xs text-texto-suave">Sugestão: mínimo − saldo livre + pendências, limitada a zero. “Falta comprar” desconta as compras previstas a receber. Pedidos sem ficha técnica precisam de definição dos materiais na lista de pendências.</p>
+          {estadoMaterias ?? (itensRepor.length === 0
+            ? <EstadoVazio icone={<PackageCheck className="h-5 w-5" />} titulo={busca ? "Nenhum item encontrado" : "Nenhuma matéria-prima para repor"} descricao="As matérias-primas aparecem aqui quando o saldo livre não cobre o mínimo e as pendências dos pedidos." />
+            : <TabelaMaterias itens={itensRepor} reposicao {...acoesTabela} />)}
+        </Cartao>
+      </>}
+
+      {aba === "produtos" && <AbaFichas />}
+      {aba === "compras" && <AbaCompras aoPlanejar={() => abrirCompra()} mudando={mudarCompra.isPending}
+        aoMudarSituacao={(c, situacao) => mudarCompra.mutate({ id: c.id, situacao })} aoCancelar={setCompraCancelar} />}
+      {aba === "movimentacoes" && <AbaMovimentacoes materias={materias.data ?? []} />}
     </div>
-
-    <Cartao titulo="Pendências de materiais" className="mb-5">
-      {pendencias.isError ? <ErroCarregamento mensagem={erroDaApi(pendencias.error).message} aoTentar={() => pendencias.refetch()} />
-        : pendencias.isLoading ? <p role="status" className="text-sm text-texto-fraco">Carregando pendências…</p>
-          : !pendencias.data?.length ? <p className="text-sm text-texto-fraco">Nenhuma pendência de materiais.</p>
-            : <div className="space-y-2">{pendencias.data.map((p) => <div key={p.pedidoId} className="flex flex-wrap items-center justify-between gap-2 text-sm"><Link href={`/pedidos/${p.pedidoId}`} className="font-medium text-primaria hover:underline">Pedido #{p.pedidoNumero}</Link><span className="text-amber-800">{p.descricao}</span><span className="numero text-texto-fraco">{dataPt(p.prazoEntrega)}</span></div>)}</div>}
-    </Cartao>
-
-    <Cartao titulo={filtroEstoque === "reposicao" ? "Repor estoque" : "Matérias-primas"} semPadding>
-      <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">
-        <div className="relative min-w-[230px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-texto-fraco" /><Entrada className="pl-9" placeholder="Buscar matéria-prima" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar matérias-primas" /></div>
-        <Selecao aria-label="Filtrar estoque" className="w-auto max-w-full" value={filtroEstoque} onChange={e => setFiltroEstoque(e.target.value)}><option value="todos">Todas as matérias-primas</option><option value="abaixo">Abaixo do mínimo</option><option value="reposicao">Repor estoque</option></Selecao>
-        <label className="flex items-center gap-2 text-sm text-texto-suave"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />Mostrar inativas</label>
-      </div>
-      {filtroEstoque === "reposicao" && <p className="border-b border-borda px-4 py-3 text-xs text-texto-suave">Sugestão: mínimo − saldo livre + pendências, limitada a zero. “Falta comprar” desconta as compras previstas a receber. Pedidos sem ficha técnica precisam de definição dos materiais na lista de pendências.</p>}
-      {materias.isError ? <div className="p-4"><ErroCarregamento mensagem={erroDaApi(materias.error).message} aoTentar={() => materias.refetch()} /></div>
-        : materias.isLoading ? <div role="status" className="p-8 text-center text-sm text-texto-fraco">Carregando estoque…</div>
-          : itens.length === 0 ? <EstadoVazio icone={<ClipboardList className="h-5 w-5" />} titulo={filtroEstoque !== "todos" ? "Nenhuma matéria-prima neste filtro" : busca ? "Nenhum item encontrado" : "Nenhuma matéria-prima cadastrada"} descricao="Cadastre os materiais utilizados nas encomendas para acompanhar o que há disponível e o que precisa ser reposto." acao={<Botao icone={<Plus className="h-4 w-4" />} onClick={() => abrirMaterial()}>Cadastrar matéria-prima</Botao>} />
-            : <div className="overflow-x-auto"><table className="tabela w-full min-w-[1080px] text-sm"><thead><tr><th>Matéria-prima</th><th className="text-right">Saldo físico</th><th className="text-right">Reservado</th><th className="text-right">Livre p/ pedidos</th><th className="text-right">Estoque mínimo</th><th className="text-right">Reposição sugerida</th><th className="text-right">A receber</th><th className="text-right">Falta comprar</th><th>Status</th><th className="w-36 text-right">Ações</th></tr></thead><tbody>
-              {itens.map((m) => {
-                const livre = m.saldoDisponivel;
-                const falta = m.faltaComprar;
-                const baixo = m.noMinimo;
-                return <tr key={m.id} className={`group ${!m.ativo ? "opacity-60" : ""}`}>
-                  <td><span className="font-medium text-texto">{m.nome}</span><span className="ml-2 text-xs text-texto-fraco">({m.unidade})</span></td>
-                  <td className="numero text-right font-medium whitespace-nowrap">{numero(m.quantidadeDisponivel)} <span className="text-xs font-normal text-texto-fraco">{m.unidade}</span></td>
-                  <td className="numero text-right text-texto-suave whitespace-nowrap">{numero(m.quantidadeReservada)} {m.unidade}{m.quantidadePendente > 0 && <p className="text-xs text-amber-700">Pendente: {numero(m.quantidadePendente)} {m.unidade}</p>}</td>
-                  <td className={`numero text-right font-medium whitespace-nowrap ${livre < 0 ? "text-red-700" : "text-texto"}`}>{numero(livre)} {m.unidade}</td>
-                  <td className="numero text-right text-texto-suave whitespace-nowrap">{numero(m.estoqueMinimo)} {m.unidade}</td>
-                  <td className="numero text-right whitespace-nowrap">{numero(m.quantidadeSugerida)} {m.unidade}</td>
-                  <td className="numero text-right text-texto-suave whitespace-nowrap">{numero(m.quantidadeAReceber)} {m.unidade}</td>
-                  <td className={`numero text-right font-medium whitespace-nowrap ${falta > 0 ? "text-red-700" : "text-texto-suave"}`}>{numero(falta)} {m.unidade}</td>
-                  <td><span className={`rounded-full px-2 py-1 text-xs ${!m.ativo ? "bg-slate-100 text-slate-600" : baixo ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>{!m.ativo ? "Inativa" : baixo && m.quantidadeAReceber > 0 ? "Reposição a caminho" : baixo ? "Atenção" : "Adequado"}</span></td>
-                  <td><AcoesLinha acoes={[
-                    { rotulo: `Ver movimentações de ${m.nome}`, icone: <History className="h-4 w-4" />, aoAcionar: () => setHistoricoMaterial(m) },
-                    { rotulo: `Editar matéria-prima ${m.nome}`, icone: <Pencil className="h-4 w-4" />, aoAcionar: () => abrirMaterial(m) },
-                    ...(m.ativo ? [
-                      { rotulo: `Planejar compra de ${m.nome}`, icone: <PackagePlus className="h-4 w-4" />, aoAcionar: () => abrirCompra(m), desabilitada: filtroEstoque === "reposicao" && m.faltaComprar <= 0 },
-                      { rotulo: `Desativar ${m.nome}`, icone: <Archive className="h-4 w-4" />, aoAcionar: () => mudarAtivo.mutate({ id: m.id, ativo: false }), desabilitada: mudarAtivo.isPending },
-                    ] : [
-                      { rotulo: `Reativar ${m.nome}`, icone: <RotateCcw className="h-4 w-4" />, aoAcionar: () => mudarAtivo.mutate({ id: m.id, ativo: true }), desabilitada: mudarAtivo.isPending },
-                    ]),
-                  ]} /></td>
-                </tr>;
-              })}
-            </tbody></table></div>}
-    </Cartao>
-
-    <section className="mt-7"><Cartao titulo="Produtos e composição"><p className="mb-3 text-sm text-texto-suave">Cadastre produtos e defina os materiais por unidade na tela Produtos.</p><Link href="/produtos" className="text-sm font-medium text-primaria hover:underline">Abrir catálogo de produtos</Link></Cartao></section>
-
-    <section className="mt-7">
-      <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-texto">Compras previstas e pedidos</h2><p className="mt-0.5 text-sm text-texto-fraco">Os itens entram no saldo disponível quando forem marcados como recebidos.</p></div><Botao variante="secundaria" tamanho="sm" icone={<Plus className="h-3.5 w-3.5" />} onClick={() => abrirCompra()}>Adicionar compra</Botao></div>
-      <Cartao semPadding>
-        {compras.isError ? <div className="p-4"><ErroCarregamento mensagem={erroDaApi(compras.error).message} aoTentar={() => compras.refetch()} /></div>
-          : compras.isLoading ? <div role="status" className="p-6 text-center text-sm text-texto-fraco">Carregando compras…</div>
-            : comprasAbertas.length === 0 ? <EstadoVazio icone={<Truck className="h-5 w-5" />} titulo="Nenhuma compra a caminho" descricao="Planeje uma reposição para acompanhar quantidades e previsão de chegada." acao={<Botao variante="secundaria" onClick={() => abrirCompra()}>Planejar compra</Botao>} />
-              : <div className="overflow-x-auto"><table className="tabela w-full min-w-[760px] text-sm"><thead><tr><th>Matéria-prima</th><th className="text-right">Quantidade</th><th>Fornecedor</th><th>Previsão</th><th>Situação</th><th className="text-right">Ações</th></tr></thead><tbody>
-                {comprasAbertas.map((c) => <tr key={c.id} className="group"><td className="font-medium">{c.materiaPrimaNome}</td><td className="numero text-right whitespace-nowrap">{numero(c.quantidade)} {c.unidade}</td><td className="text-texto-suave">{c.fornecedor || "—"}</td><td className="numero text-texto-suave"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{dataPt(c.dataPrevista)}</span></td><td><span className={`rounded-full px-2 py-1 text-xs ${c.situacao === "Pedido" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-700"}`}>{c.situacaoDescricao}</span></td><td><AcoesLinha acoes={c.situacoesPermitidas.map((opcao) => ({
-                  rotulo: opcao.valor === "Cancelada" ? `Cancelar compra de ${c.materiaPrimaNome}` : opcao.valor === "Recebida" ? `Marcar compra de ${c.materiaPrimaNome} como recebida` : `Marcar compra de ${c.materiaPrimaNome} como pedido`,
-                  icone: opcao.valor === "Cancelada" ? <XCircle className="h-4 w-4" /> : opcao.valor === "Recebida" ? <PackageCheck className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />,
-                  aoAcionar: () => opcao.valor === "Cancelada" ? setCompraCancelar(c) : mudarCompra.mutate({ id: c.id, situacao: opcao.valor }),
-                  desabilitada: mudarCompra.isPending,
-                  perigo: opcao.valor === "Cancelada",
-                }))} /></td></tr>)}
-              </tbody></table></div>}
-      </Cartao>
-    </section>
 
     <Modal aberto={modal === "material" || modal === "compra"} aoFechar={() => { if (!carregando) setModal(null); }} titulo={modal === "compra" ? "Planejar compra de matéria-prima" : materialAtual ? "Editar matéria-prima" : "Nova matéria-prima"}
       descricao={modal === "compra" ? "Registre uma compra prevista ou já solicitada ao fornecedor." : "Cadastre o material, a unidade de controle e o nível mínimo desejado."}
@@ -155,7 +132,7 @@ export function Estoque() {
           <Campo rotulo="Matéria-prima" obrigatorio><Selecao required disabled={carregando} value={compraForm.materiaPrimaId} onChange={(e) => setCompraForm({ ...compraForm, materiaPrimaId: e.target.value })}><option value="">Selecione um material</option>{ativos.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.unidade})</option>)}</Selecao></Campo>
           <div className="grid gap-4 sm:grid-cols-2"><Campo rotulo="Quantidade" obrigatorio><Entrada type="number" min="1" step="1" required disabled={carregando} value={compraForm.quantidade} onChange={(e) => setCompraForm({ ...compraForm, quantidade: Number(e.target.value) })} /></Campo><Campo rotulo="Data prevista" obrigatorio><Entrada type="date" required disabled={carregando} value={compraForm.dataPrevista} onChange={(e) => setCompraForm({ ...compraForm, dataPrevista: e.target.value })} /></Campo></div>
           <Campo rotulo="Fornecedor"><Entrada maxLength={120} disabled={carregando} value={compraForm.fornecedor} onChange={(e) => setCompraForm({ ...compraForm, fornecedor: e.target.value })} placeholder="Opcional" /></Campo>
-          <p className="text-xs text-texto-fraco">Após salvar, a compra aparece como planejada. Atualize para “Pedido realizado” ou “Recebida” conforme o andamento.</p>
+          <p className="text-xs text-texto-fraco">Após salvar, a compra aparece como planejada. Atualize para “Pedido realizado” ou “Recebida” na aba Compras e entradas.</p>
         </>}
       </form>
     </Modal>
