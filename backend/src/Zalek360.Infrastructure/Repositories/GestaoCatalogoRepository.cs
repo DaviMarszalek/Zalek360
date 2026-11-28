@@ -37,7 +37,7 @@ internal sealed class GestaoCatalogoRepository(ZalekDbContext db) : IGestaoCatal
                             select new { f.ProdutoId, Linha = new FichaTecnicaLinhaDto(m.Id, m.Nome, m.Unidade, f.QuantidadePorUnidade) }).ToListAsync(ct);
         var porProduto = fichas.ToLookup(f => f.ProdutoId, f => f.Linha);
         return produtos.Select(p => new ProdutoDto(p.Id, p.Nome, p.Categoria, p.DescricaoBase, p.PrecoVenda, p.Custo,
-            p.Ativo, usados.Contains(p.Id), p.Versao, porProduto[p.Id].ToList())).ToList();
+            p.Ativo, usados.Contains(p.Id), p.Versao, porProduto[p.Id].ToList(), p.Referencia)).ToList();
     }
     public Task<Produto?> ObterAsync(Guid id, CancellationToken ct) => db.Produtos.FirstOrDefaultAsync(x => x.Id == id, ct);
     public async Task<bool> UsadoAsync(Guid id, CancellationToken ct) =>
@@ -50,6 +50,10 @@ internal sealed class GestaoCatalogoRepository(ZalekDbContext db) : IGestaoCatal
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({normalizado}, 0))", ct);
         return await db.Produtos.AnyAsync(x => x.Id != excetoId && x.Nome.ToLower() == normalizado, ct);
     }
+    public Task<bool> ReferenciaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct) =>
+        db.Produtos.AnyAsync(x => x.Referencia == referencia && x.Id != excetoId, ct);
+    public Task<string> ProximaReferenciaAsync(CancellationToken ct) =>
+        GeradorReferencias.ProximaAsync(db, Sequencias.ReferenciaProduto, Domain.Common.Referencias.PrefixoProduto, db.Produtos.Select(x => x.Referencia), ct);
     public void Remover(Produto p) => db.Produtos.Remove(p);
     public async Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(bool somenteAtivas, CancellationToken ct) =>
         await db.OpcoesCatalogo.AsNoTracking().Where(x => !somenteAtivas || x.Ativo).OrderBy(x => x.Tipo).ThenBy(x => x.Ordem).ThenBy(x => x.Nome).ToListAsync(ct);

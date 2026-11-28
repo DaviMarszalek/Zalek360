@@ -24,12 +24,14 @@ export interface ListaFiltrada<T> { itens: T[]; total: number; totalSemFiltro: n
 export interface Usuario { id: string; nome: string; email: string; perfil: PerfilUsuario; iniciais: string }
 export interface LoginResposta { usuario: Usuario; accessToken: string; expiraEm: string; manterConectado: boolean }
 
-export interface Produto { id: string; nome: string; categoria: string; descricaoBase: string | null; precoVenda?: number | null; custo?: number | null; ativo?: boolean; usado?: boolean; versao?: number; materiais?: { materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidadePorUnidade: number }[] }
-export interface ProdutoRequisicao { nome: string; categoria: string; descricaoBase: string; precoVenda?: number | null; custo?: number | null; materiais?: { materiaPrimaId: string; quantidadePorUnidade: number }[]; versao?: number }
+export interface Produto { id: string; nome: string; categoria: string; descricaoBase: string | null; precoVenda?: number | null; custo?: number | null; ativo?: boolean; usado?: boolean; versao?: number; materiais?: { materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidadePorUnidade: number }[]; referencia?: string | null }
+export interface ProdutoRequisicao { nome: string; categoria: string; descricaoBase: string; precoVenda?: number | null; custo?: number | null; materiais?: { materiaPrimaId: string; quantidadePorUnidade: number }[]; versao?: number; /** Vazia na criação = gerar (PRD-0001); vazia na edição = manter. */ referencia?: string | null }
 export type TipoOpcaoCatalogo = "TipoPersonalizacao" | "CondicaoPagamento" | "MotivoDecisao" | "CategoriaProduto";
 export interface OpcaoCatalogo { id: string; tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao: number }
 export interface OpcaoCatalogoRequisicao { tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao?: number }
-export interface MateriaPrima { id: string; nome: string; unidade: string; quantidadeDisponivel: number; estoqueMinimo: number; quantidadeAReceber: number; quantidadeReservada: number; ativo: boolean; saldoDisponivel: number; quantidadePendente: number; noMinimo: boolean; faltaComprar: number; abaixoDoMinimo: boolean; quantidadeSugerida: number }
+export interface MateriaPrima { id: string; nome: string; unidade: string; quantidadeDisponivel: number; estoqueMinimo: number; quantidadeAReceber: number; quantidadeReservada: number; ativo: boolean; saldoDisponivel: number; quantidadePendente: number; noMinimo: boolean; faltaComprar: number; abaixoDoMinimo: boolean; quantidadeSugerida: number; referencia?: string | null }
+/** Vazia na criação = gerar (MP-0001); vazia na edição = manter. */
+export interface MateriaPrimaRequisicao { nome: string; unidade?: string; quantidadeDisponivel: number; estoqueMinimo: number; referencia?: string | null }
 export type SituacaoCompraMateriaPrima = "Planejada" | "Pedido" | "Recebida" | "Cancelada";
 export interface CompraMateriaPrima { id: string; materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidade: number; fornecedor: string | null; dataPrevista: string; situacao: SituacaoCompraMateriaPrima; criadaEm: string; aberta: boolean; situacaoDescricao: string; situacoesPermitidas: { valor: SituacaoCompraMateriaPrima; rotulo: string }[] }
 export interface FichaTecnicaLinha { materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidadePorUnidade: number }
@@ -96,6 +98,8 @@ export interface ItemDetalhe {
   id: string; ordem: number; produtoId: string; produtoNome: string; descricao: string | null; quantidade: number; valorUnitario: number;
   valorPersonalizacaoUnitario: number; subtotalProduto: number; totalPersonalizacao: number; valorTotal: number;
   personalizacao: Personalizacao; anexos: Anexo[];
+  /** Referência do produto no momento do orçamento/pedido (snapshot). */
+  produtoReferencia?: string | null;
 }
 
 export interface ResumoFinanceiro { quantidadeItens: number; totalUnidades: number; subtotalProdutos: number; valorPersonalizacao: number; desconto: number; valorTotal: number }

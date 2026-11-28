@@ -25,7 +25,8 @@ public sealed class ProdutoService(IProdutoRepository produtos, IGestaoCatalogoR
         r = ArredondarValores(r);
         await using var tx = await uow.IniciarTransacaoAsync(ct);
         await ValidarAsync(r, null, ct);
-        var p = Produto.Criar(r.Nome!, r.Categoria!, r.DescricaoBase);
+        var referencia = Referencias.Normalizar(r.Referencia) ?? await gestao.ProximaReferenciaAsync(ct);
+        var p = Produto.Criar(r.Nome!, r.Categoria!, r.DescricaoBase, referencia: referencia);
         p.Atualizar(r.Nome!, r.Categoria!, r.DescricaoBase, r.PrecoVenda, r.Custo);
         produtos.Adicionar(p);
         if (r.Materiais is not null) await ComposicaoAsync(p.Id, r.Materiais, ct);
@@ -40,7 +41,7 @@ public sealed class ProdutoService(IProdutoRepository produtos, IGestaoCatalogoR
         var p = await gestao.ObterAsync(id, ct) ?? throw new NaoEncontradoException("Produto");
         Concorrencia.VerificarVersao(p.Versao, r.Versao);
         await ValidarAsync(r, p, ct);
-        p.Atualizar(r.Nome!, r.Categoria!, r.DescricaoBase, r.PrecoVenda, r.Custo);
+        p.Atualizar(r.Nome!, r.Categoria!, r.DescricaoBase, r.PrecoVenda, r.Custo, r.Referencia);
         if (r.Materiais is not null) await ComposicaoAsync(id, r.Materiais, ct);
         await uow.SaveChangesAsync(ct);
         await tx.ConfirmarAsync(ct);
@@ -78,6 +79,8 @@ public sealed class ProdutoService(IProdutoRepository produtos, IGestaoCatalogoR
         if (string.IsNullOrWhiteSpace(r.Nome) || r.Nome.Trim().Length > 100) e["nome"] = ["Informe um nome com até 100 caracteres."];
         if (string.IsNullOrWhiteSpace(r.Categoria) || r.Categoria.Trim().Length > 50) e["categoria"] = ["Informe uma categoria com até 50 caracteres."];
         if (r.DescricaoBase?.Trim().Length > 500) e["descricaoBase"] = ["Use até 500 caracteres."];
+        var referencia = Referencias.Normalizar(r.Referencia);
+        if (referencia is not null && !Referencias.Valida(referencia)) e["referencia"] = [Referencias.MensagemFormato];
         foreach (var (valor, campo) in new[] { (r.PrecoVenda, "precoVenda"), (r.Custo, "custo") })
             if (valor.HasValue && (valor < 0 || valor > 9999999999.99m))
                 e[campo] = ["Informe um valor não negativo e no máximo 9.999.999.999,99."];
@@ -86,7 +89,13 @@ public sealed class ProdutoService(IProdutoRepository produtos, IGestaoCatalogoR
             throw new ValidacaoException(CodigosErro.Validacao, "Selecione uma categoria ativa nas Configurações.", new Dictionary<string, string[]> { ["categoria"] = ["Categoria inativa ou não cadastrada."] });
         if (await gestao.NomeExisteAsync(r.Nome!, atual?.Id, ct))
             throw new ConflitoException(CodigosErro.RegistroDuplicado, "Já existe um produto cadastrado com esse nome.", new Dictionary<string, string[]> { ["nome"] = ["Escolha um nome que ainda não esteja cadastrado."] });
+        if (referencia is not null && referencia != atual?.Referencia && await gestao.ReferenciaExisteAsync(referencia, atual?.Id, ct))
+            throw ReferenciaDuplicada("produto");
     }
+
+    internal static ConflitoException ReferenciaDuplicada(string cadastro) =>
+        new(CodigosErro.ReferenciaDuplicada, $"Já existe um {cadastro} com essa referência.",
+            new Dictionary<string, string[]> { ["referencia"] = ["Escolha uma referência que ainda não esteja cadastrada."] });
     private async Task ComposicaoAsync(Guid id, IReadOnlyList<FichaTecnicaLinhaRequest> linhas, CancellationToken ct)
     {
         var antigas = await estoque.ListarFichasPorProdutoAsync(id, ct);

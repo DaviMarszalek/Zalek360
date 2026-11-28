@@ -27,6 +27,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("seq_pedido_numero");
 
+            modelBuilder.HasSequence<int>("seq_referencia_materia_prima");
+
+            modelBuilder.HasSequence<int>("seq_referencia_produto");
+
             modelBuilder.Entity("Zalek360.Domain.Entities.ArquivoAnexo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -640,6 +644,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("produto_nome_normalizado");
 
+                    b.Property<string>("ProdutoReferencia")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("produto_referencia");
+
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
@@ -760,6 +769,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("produto_nome");
 
+                    b.Property<string>("ProdutoReferencia")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("produto_referencia");
+
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
@@ -851,6 +865,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantidade_disponivel");
 
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("referencia");
+
                     b.Property<decimal>("SaldoReservado")
                         .HasPrecision(12, 3)
                         .HasColumnType("numeric(12,3)")
@@ -879,6 +899,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasIndex("Nome")
                         .IsUnique()
                         .HasDatabaseName("ux_materias_primas_nome");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_materias_primas_referencia");
 
                     b.ToTable("materias_primas", null, t =>
                         {
@@ -1709,6 +1733,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("preco_venda");
 
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("referencia");
+
                     b.Property<int>("Versao")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
@@ -1728,6 +1758,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasIndex("Nome")
                         .IsUnique()
                         .HasDatabaseName("ux_produtos_nome");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_produtos_referencia");
 
                     b.ToTable("produtos", (string)null);
                 });

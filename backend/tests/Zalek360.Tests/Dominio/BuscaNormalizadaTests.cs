@@ -18,24 +18,24 @@ public class BuscaNormalizadaTests
     [Fact]
     public void Produto_preenche_busca_com_nome_e_descricao_ao_criar_e_ao_alterar()
     {
-        var produto = Produto.Criar("  Caneca TÉRMICA ", "Caneca", " Porcelana Ç ");
-        Assert.Equal("caneca termica porcelana c", produto.BuscaNormalizada);
+        var produto = Produto.Criar("  Caneca TÉRMICA ", "Caneca", " Porcelana Ç ", referencia: "PRD-0001");
+        Assert.Equal("caneca termica porcelana c prd-0001", produto.BuscaNormalizada);
 
         produto.Atualizar("Boné Trucker", "Boné", null, 10m, 5m);
-        Assert.Equal("bone trucker", produto.BuscaNormalizada);
+        Assert.Equal("bone trucker prd-0001", produto.BuscaNormalizada);
 
-        produto.Atualizar("Boné Trucker", "Boné", "Aba CURVA", 10m, 5m);
-        Assert.Equal("bone trucker aba curva", produto.BuscaNormalizada);
+        produto.Atualizar("Boné Trucker", "Boné", "Aba CURVA", 10m, 5m, " bn-7 ");
+        Assert.Equal("bone trucker aba curva bn-7", produto.BuscaNormalizada);
     }
 
     [Fact]
     public void Materia_prima_preenche_busca_com_nome_ao_criar_e_ao_alterar()
     {
-        var materia = MateriaPrima.Criar(" Tinta AÇAÍ ", "un", 10, 1);
-        Assert.Equal("tinta acai", materia.BuscaNormalizada);
+        var materia = MateriaPrima.Criar(" Tinta AÇAÍ ", "un", 10, 1, "MP-0003");
+        Assert.Equal("tinta acai mp-0003", materia.BuscaNormalizada);
 
         materia.Atualizar("Linha Ñandu", "un", 10, 1);
-        Assert.Equal("linha nandu", materia.BuscaNormalizada);
+        Assert.Equal("linha nandu mp-0003", materia.BuscaNormalizada);
     }
 
     [Fact]

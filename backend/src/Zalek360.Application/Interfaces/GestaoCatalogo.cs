@@ -9,6 +9,9 @@ public interface IGestaoCatalogoRepository
     Task<Produto?> ObterAsync(Guid id, CancellationToken ct);
     Task<bool> UsadoAsync(Guid id, CancellationToken ct);
     Task<bool> NomeExisteAsync(string nome, Guid? excetoId, CancellationToken ct);
+    Task<bool> ReferenciaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct);
+    /// <summary>Próxima referência livre no formato PRD-0001 (sequência no PostgreSQL).</summary>
+    Task<string> ProximaReferenciaAsync(CancellationToken ct);
     void Remover(Produto produto);
     Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(bool somenteAtivas, CancellationToken ct);
     Task<OpcaoCatalogo?> OpcaoAsync(Guid id, CancellationToken ct);

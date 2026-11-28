@@ -12,6 +12,8 @@ public class ItemPedido : Entidade
     public int Ordem { get; private set; }
     public Guid ProdutoId { get; private set; }
     public string ProdutoNome { get; private set; } = string.Empty;
+    /// <summary>Referência do produto copiada do item do orçamento (snapshot).</summary>
+    public string? ProdutoReferencia { get; private set; }
     public string? Descricao { get; private set; }
     public int Quantidade { get; private set; }
     public decimal ValorUnitario { get; private set; }
@@ -40,6 +42,7 @@ public class ItemPedido : Entidade
             Ordem = origem.Ordem,
             ProdutoId = origem.ProdutoId,
             ProdutoNome = origem.ProdutoNome,
+            ProdutoReferencia = origem.ProdutoReferencia,
             Descricao = origem.Descricao,
             Quantidade = origem.Quantidade,
             ValorUnitario = origem.ValorUnitario,

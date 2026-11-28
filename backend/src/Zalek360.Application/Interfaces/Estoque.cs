@@ -12,6 +12,9 @@ public interface IEstoqueRepository
     Task<IReadOnlyList<CompraMateriaPrima>> ListarComprasAsync(CancellationToken ct);
     Task<CompraMateriaPrima?> ObterCompraAsync(Guid id, CancellationToken ct);
     Task<bool> NomeMateriaExisteAsync(string nome, Guid? excetoId, CancellationToken ct);
+    Task<bool> ReferenciaMateriaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct);
+    /// <summary>Próxima referência livre no formato MP-0001 (sequência no PostgreSQL).</summary>
+    Task<string> ProximaReferenciaMateriaAsync(CancellationToken ct);
     Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasAsync(CancellationToken ct);
     Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasPorProdutosAsync(IReadOnlyCollection<Guid> produtoIds, CancellationToken ct);
     Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasPorProdutoAsync(Guid produtoId, CancellationToken ct);
