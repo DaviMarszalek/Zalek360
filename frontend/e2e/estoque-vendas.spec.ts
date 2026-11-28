@@ -41,7 +41,8 @@ for (const admin of [false, true]) {
     await page.getByRole("textbox", { name: "Buscar matérias-primas" }).fill(nome);
     const linha = page.getByRole("row").filter({ has: page.getByText(nome, { exact: true }) });
     await expect(linha).toBeVisible();
-    await expect(linha.getByRole("cell").nth(5)).toContainText("10 un");
+    // Colunas: Referência, Matéria-prima, Saldo físico, Reservado, Livre, Mínimo, Reposição sugerida, A receber, Falta comprar.
+    await expect(linha.getByRole("cell").nth(6)).toContainText("10 un");
     await expect(page.getByRole("tab", { name: /^Repor estoque/ })).toHaveAttribute("aria-selected", "true");
     // Os filtros "abaixo do mínimo"/"todas" ficam na aba Matérias-primas; a reposição tem aba própria.
     await page.getByRole("tab", { name: /^Matérias-primas/ }).click();
@@ -59,8 +60,8 @@ for (const admin of [false, true]) {
     const respostaCompra = await comprando; expect(respostaCompra.status()).toBe(201); const compra = await respostaCompra.json();
     await expect(modal).toHaveCount(0);
     expect(await reposicao()).toMatchObject({ quantidadeSugerida: 10, quantidadeAReceber: 4, faltaComprar: 6 });
-    await expect(linha.getByRole("cell").nth(6)).toContainText("4 un");
-    await expect(linha.getByRole("cell").nth(7)).toContainText("6 un");
+    await expect(linha.getByRole("cell").nth(7)).toContainText("4 un");
+    await expect(linha.getByRole("cell").nth(8)).toContainText("6 un");
     const pasta = path.resolve("../data/revisao-fase5"); await mkdir(pasta, { recursive: true });
     async function capturar(tela: string) {
       await expect(page.locator('[aria-live="polite"]').getByRole("button", { name: "Fechar" })).toHaveCount(0, { timeout: 7000 });
