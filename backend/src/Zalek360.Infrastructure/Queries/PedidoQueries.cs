@@ -158,7 +158,8 @@ internal sealed class PedidoQueries : IPedidoQueries
             p.DataPedido, p.CriadoEm, p.PrazoEntrega, p.PrazoEstimadoDiasUteis, p.CondicaoPagamento, p.ObservacoesComerciais,
             p.ObservacaoDecisao, p.ResponsavelId, p.Responsavel?.Nome ?? "—", itens,
             new ResumoFinanceiroDto(itens.Count, itens.Sum(i => i.Quantidade), p.SubtotalProdutos, p.ValorPersonalizacao, p.Desconto, p.ValorTotal),
-            p.ProximaSituacao, p.PodeCancelar, p.EntregueEm, p.CanceladoEm, p.MotivoCancelamento, p.Versao);
+            p.ProximaSituacao, p.PodeCancelar, p.EntregueEm, p.CanceladoEm, p.MotivoCancelamento, p.Versao,
+            p.NumeroNotaFiscal, p.DataEmissaoNotaFiscal);
     }
 
     public async Task<IReadOnlyList<HistoricoEventoDto>> ObterHistoricoAsync(Guid id, CancellationToken ct)

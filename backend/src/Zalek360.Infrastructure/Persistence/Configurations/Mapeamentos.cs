@@ -354,6 +354,7 @@ internal sealed class PedidoMap : IEntityTypeConfiguration<Pedido>
         b.Property(x => x.ObservacoesComerciais).HasMaxLength(2000);
         b.Property(x => x.ObservacaoDecisao).HasMaxLength(2000);
         b.Property(x => x.MotivoCancelamento).HasMaxLength(500);
+        b.Property(x => x.NumeroNotaFiscal).HasMaxLength(Pedido.TamanhoMaximoNumeroNotaFiscal);
         b.Property(x => x.SubtotalProdutos).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.ValorPersonalizacao).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.Desconto).HasPrecision(Tipos.Precisao, Tipos.Escala);

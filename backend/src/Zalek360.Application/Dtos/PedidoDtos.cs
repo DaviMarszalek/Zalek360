@@ -47,6 +47,10 @@ public sealed record PedidoDetalheDto(
     DateTime? EntregueEm,
     DateTime? CanceladoEm,
     string? MotivoCancelamento,
-    int Versao);
+    int Versao,
+    string? NumeroNotaFiscal = null,
+    DateOnly? DataEmissaoNotaFiscal = null);
 
-public sealed record AtualizarSituacaoPedidoRequest(SituacaoPedido? NovaSituacao, string? Observacao, int? Versao);
+/// <summary>NumeroNotaFiscal/DataEmissaoNotaFiscal: opcionais, aceitos só na transição para NotaFiscalEmitida (em outra transição → 400).</summary>
+public sealed record AtualizarSituacaoPedidoRequest(SituacaoPedido? NovaSituacao, string? Observacao, int? Versao,
+    string? NumeroNotaFiscal = null, DateOnly? DataEmissaoNotaFiscal = null);

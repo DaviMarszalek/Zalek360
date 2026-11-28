@@ -49,7 +49,8 @@ internal sealed class DashboardQueries : IDashboardQueries
         var pedidos = _db.Pedidos.AsNoTracking();
         var emAndamento = await pedidos.CountAsync(p => p.Situacao == SituacaoPedido.Aberto
                                                         || p.Situacao == SituacaoPedido.EmProducao
-                                                        || p.Situacao == SituacaoPedido.Pronto, ct);
+                                                        || p.Situacao == SituacaoPedido.Pronto
+                                                        || p.Situacao == SituacaoPedido.NotaFiscalEmitida, ct);
         var entregues = await pedidos.Where(p => p.Situacao == SituacaoPedido.Entregue
             && p.EntregueEm >= inicioMesUtc && p.EntregueEm < inicioProximoMesUtc).Select(p => p.ValorTotal).ToListAsync(ct);
         var comPendencia = await pedidos.CountAsync(PedidoQueries.TemPendencia(_db, hoje), ct);

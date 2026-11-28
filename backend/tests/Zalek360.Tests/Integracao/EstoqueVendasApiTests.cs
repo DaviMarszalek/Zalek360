@@ -97,7 +97,7 @@ public sealed class EstoqueVendasApiTests
                 if (i < 4 || i == 5)
                 {
                     var entrega = i == 5 ? inicioUtc.AddDays(14).AddHours(12) : datas[i];
-                    p.AtualizarSituacao(SituacaoPedido.EmProducao, null, entrega.AddMinutes(-2), u.Id); p.AtualizarSituacao(SituacaoPedido.Pronto, null, entrega.AddMinutes(-1), u.Id); p.AtualizarSituacao(SituacaoPedido.Entregue, null, entrega, u.Id);
+                    p.AtualizarSituacao(SituacaoPedido.EmProducao, null, entrega.AddMinutes(-2), u.Id); p.AtualizarSituacao(SituacaoPedido.Pronto, null, entrega.AddMinutes(-1), u.Id); p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, entrega.AddSeconds(-30), u.Id); p.AtualizarSituacao(SituacaoPedido.Entregue, null, entrega, u.Id);
                 }
                 else p.AtualizarSituacao(SituacaoPedido.Cancelado, "Teste", agora, u.Id);
                 db.AddRange(o, p); ids.Add(p.Id);
