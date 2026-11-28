@@ -95,7 +95,8 @@ public sealed class OrcamentoDocumentoService(
             Campos(("Tipo", i.Personalizacao.TipoPersonalizacao), ("Cor da peça", i.Personalizacao.CorPeca),
                 ("Cores da arte", i.Personalizacao.CoresArte), ("Medidas", i.Personalizacao.Medidas),
                 ("Local de aplicação", i.Personalizacao.LocalAplicacao), ("Referência da arte", i.Personalizacao.ReferenciaArte),
-                ("Observações técnicas", i.Personalizacao.ObservacoesTecnicas)), i.Anexos.Select(a => a.Nome).ToArray())).ToArray();
+                ("Observações técnicas", i.Personalizacao.ObservacoesTecnicas)), i.Anexos.Select(a => a.Nome).ToArray(),
+            i.ProdutoReferencia)).ToArray();
         return new(NomeArquivo(o.Numero, cliente.NomeRazaoSocial), o.Numero.ToString("D6", CultureInfo.InvariantCulture),
             Formatos.Data(hoje), $"Documento gerado em {clock.ParaHoraLocal(instanteUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
             empresa.NomeFantasia, empresa.CaminhoLogo, contatos, rodape, cliente.NomeRazaoSocial, dadosCliente, o.Responsavel,
