@@ -8,6 +8,7 @@ import { AcoesLinha, Abas, BadgePedido, Botao, CabecalhoPagina, Cartao, Entrada,
 import { intervaloDoPeriodo, opcoesPeriodo, Periodo, periodoDaUrl } from "@/features/comum";
 import { pedidosService } from "@/services";
 import { FiltroCliente } from "./FiltroCliente";
+import { AlertasDoPedido } from "./AlertasPedido";
 import { useDebounce, useResponsaveis } from "@/hooks";
 import { erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -40,21 +41,30 @@ export function ListaPedidos() {
   const [ate, setAte] = useState(params.get("ate") ?? "");
   const periodoInvalido = periodo === "personalizado" && !!de && !!ate && de > ate;
   const intervalo = periodo === "personalizado" ? { de: de || undefined, ate: ate || undefined } : intervaloDoPeriodo(periodo);
+  // "Com pendência" (sem ficha técnica, falta de material ou prazo vencido): lido da URL e mantido nela ao alternar.
+  const [comPendencia, setComPendenciaEstado] = useState(params.get("comPendencia") === "true");
+  const setComPendencia = (valor: boolean) => {
+    setComPendenciaEstado(valor);
+    const novos = new URLSearchParams(params.toString());
+    if (valor) novos.set("comPendencia", "true"); else novos.delete("comPendencia");
+    const consulta = novos.toString();
+    router.replace(`/pedidos${consulta ? `?${consulta}` : ""}`, { scroll: false });
+  };
   const [busca, setBusca] = useState("");
   const [responsavelId, setResponsavelId] = useState("");
   const [pagina, setPagina] = useState(1);
   const termo = useDebounce(busca.trim());
   const responsaveis = useResponsaveis();
   const q = useQuery({
-    queryKey: ["pedidos", status, periodo, termo, responsavelId, clienteId, dataReferencia, intervalo.de, intervalo.ate, pagina],
-    queryFn: () => pedidosService.listar({ status, busca: termo, responsavelId, clienteId, dataReferencia, pagina, ...intervalo }),
+    queryKey: ["pedidos", status, periodo, termo, responsavelId, clienteId, dataReferencia, intervalo.de, intervalo.ate, comPendencia, pagina],
+    queryFn: () => pedidosService.listar({ status, busca: termo, responsavelId, clienteId, dataReferencia, pagina, comPendencia: comPendencia || undefined, ...intervalo }),
     placeholderData: keepPreviousData,
     enabled: !periodoInvalido,
   });
   const cont = q.data?.contagemPorSituacao;
-  const filtrando = !!(termo || responsavelId || clienteId || periodo !== "30" || status || dataReferencia !== "Criacao");
+  const filtrando = !!(termo || responsavelId || clienteId || periodo !== "30" || status || dataReferencia !== "Criacao" || comPendencia);
   const reiniciar = () => setPagina(1);
-  const limpar = () => { setBusca(""); setResponsavelId(""); setPeriodo("todos"); setStatus(""); setClienteId(""); setDataReferencia("Criacao"); setDe(""); setAte(""); reiniciar(); };
+  const limpar = () => { setBusca(""); setResponsavelId(""); setPeriodo("todos"); setStatus(""); setClienteId(""); setDataReferencia("Criacao"); setDe(""); setAte(""); if (comPendencia) setComPendencia(false); reiniciar(); };
 
   return (
     <>
@@ -83,8 +93,10 @@ export function ListaPedidos() {
           <Selecao aria-label="Data de referência" className="w-auto max-w-full" value={dataReferencia} onChange={e => { setDataReferencia(e.target.value as "Criacao" | "Entrega"); reiniciar(); }}><option value="Criacao">Data do pedido</option><option value="Entrega">Data da entrega</option></Selecao>
           <Selecao aria-label="Período" className="w-auto max-w-full" value={periodo} onChange={e => { setPeriodo(e.target.value as Periodo | "personalizado"); reiniciar(); }}>{opcoesPeriodo.map(p => <option key={p.id} value={p.id}>{p.rotulo}</option>)}<option value="personalizado">Personalizado</option></Selecao>
           {periodo === "personalizado" && <><label className="flex items-center gap-2 text-sm">De<Entrada type="date" aria-label="Data inicial" value={de} onChange={e => { setDe(e.target.value); reiniciar(); }} /></label><label className="flex items-center gap-2 text-sm">Até<Entrada type="date" aria-label="Data final" value={ate} onChange={e => { setAte(e.target.value); reiniciar(); }} /></label></>}
+          <label className="flex min-h-9 items-center gap-2 text-sm text-texto-suave"><input type="checkbox" checked={comPendencia} onChange={e => { setComPendencia(e.target.checked); reiniciar(); }} />Com pendência</label>
           {filtrando && <Botao variante="fantasma" onClick={limpar}>Limpar filtros</Botao>}
         </div>
+        {comPendencia && <p className="px-4 py-2 text-xs text-texto-fraco">Com pendência: pedidos em andamento sem ficha técnica, com falta de material ou com prazo vencido.</p>}
         {dataReferencia === "Entrega" && <p className="px-4 py-2 text-xs text-texto-fraco">Período pela data da entrega: inclui somente pedidos entregues, no fuso da empresa.</p>}
         {responsaveis.isError && <div className="p-4"><ErroCarregamento mensagem="Não foi possível carregar os responsáveis." aoTentar={() => responsaveis.refetch()} /></div>}
         {periodoInvalido ? <p role="alert" className="p-4 text-sm text-red-700">A data final deve ser igual ou posterior à inicial.</p> : q.isError ? <div className="p-4"><ErroCarregamento mensagem={erroDaApi(q.error).message} aoTentar={() => q.refetch()} /></div>
@@ -95,7 +107,7 @@ export function ListaPedidos() {
                   : <Link href="/orcamentos?status=AguardandoRetorno"><Botao variante="secundaria">Ver orçamentos aguardando retorno</Botao></Link>} />
               : <>
                 <div className="overflow-x-auto"><table className="tabela w-full min-w-[860px] table-fixed text-sm">
-                  <thead><tr><th className="w-[14%]">Pedido</th><th className="w-[25%]">Cliente</th><th className="w-[20%]">Data e prazo</th><th className="w-[19%] text-center">Valor</th><th className="w-[15%]">Status</th><th className="w-20 text-right">Ações</th></tr></thead>
+                  <thead><tr><th className="w-[13%]">Pedido</th><th className="w-[23%]">Cliente</th><th className="w-[18%]">Data e prazo</th><th className="w-[15%] text-center">Valor</th><th className="w-[23%]">Status</th><th className="w-20 text-right">Ações</th></tr></thead>
                   <tbody>{q.data.itens.map((p) => (
                     <tr key={p.id} tabIndex={0} className="group cursor-pointer hover:bg-slate-50/60" onClick={() => router.push(`/pedidos/${p.id}`)}
                       onKeyDown={(evento) => {
@@ -108,7 +120,7 @@ export function ListaPedidos() {
                       <td className="max-w-[280px] truncate">{p.cliente}<div className="mt-0.5 truncate text-xs text-texto-fraco">Responsável: {p.responsavel}</div></td>
                       <td className="whitespace-nowrap"><div className="numero text-texto-suave">Criado {data(p.data)}</div><div className="mt-0.5 text-xs text-texto-fraco">Prazo <Prazo prazo={p.prazoEntrega} situacao={p.situacao} /></div></td>
                       <td className="min-w-0 overflow-hidden text-center"><span className="numero inline-block max-w-full truncate align-middle font-medium" title={moeda(p.valorTotal)}>{moeda(p.valorTotal)}</span></td>
-                      <td className="overflow-hidden"><BadgePedido situacao={p.situacao} /></td>
+                      <td className="overflow-hidden"><BadgePedido situacao={p.situacao} /><AlertasDoPedido alertas={p.alertas} className="mt-1" /></td>
                       <td><AcoesLinha acoes={[{
                         rotulo: `Ver pedido ${numeroDocumento(p.numero)}`,
                         icone: <Eye className="h-4 w-4" />,

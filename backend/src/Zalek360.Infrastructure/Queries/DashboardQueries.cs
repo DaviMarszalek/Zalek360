@@ -52,6 +52,7 @@ internal sealed class DashboardQueries : IDashboardQueries
                                                         || p.Situacao == SituacaoPedido.Pronto, ct);
         var entregues = await pedidos.Where(p => p.Situacao == SituacaoPedido.Entregue
             && p.EntregueEm >= inicioMesUtc && p.EntregueEm < inicioProximoMesUtc).Select(p => p.ValorTotal).ToListAsync(ct);
+        var comPendencia = await pedidos.CountAsync(PedidoQueries.TemPendencia(_db, hoje), ct);
         var reposicao = await _estoque.ListarReposicaoAsync(ct);
 
         var recentes = await OrcamentoQueries.Linhas(orcamentos.OrderByDescending(o => o.Numero).Take(6), ct);
@@ -72,7 +73,8 @@ internal sealed class DashboardQueries : IDashboardQueries
 
         return new DashboardDto(
             new IndicadoresDto(emElaboracao, criadosHoje, aguardando, vencendo, valoresAprovados.Count, valoresAprovados.Sum(),
-                emAndamento, entregues.Count, Meses[hoje.Month - 1], entregues.Sum(), inicioMes, inicioMes.AddMonths(1).AddDays(-1), reposicao.Count),
+                emAndamento, entregues.Count, Meses[hoje.Month - 1], entregues.Sum(), inicioMes, inicioMes.AddMonths(1).AddDays(-1), reposicao.Count,
+                comPendencia),
             recentes, listaAguardando, aguardando);
     }
 }

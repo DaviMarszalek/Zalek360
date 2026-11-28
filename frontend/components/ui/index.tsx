@@ -8,6 +8,7 @@ import { estiloSituacaoOrcamento, estiloSituacaoPedido, rotuloSituacaoOrcamento,
 import type { SituacaoOrcamento, SituacaoPedido } from "@/types/api";
 export { AcoesLinha } from "./AcoesLinha";
 export type { AcaoLinha } from "./AcoesLinha";
+export { Dica } from "./Dica";
 
 type Variante = "primaria" | "secundaria" | "fantasma" | "perigo" | "sucesso";
 const variantes: Record<Variante, string> = {
