@@ -20,6 +20,7 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "8.0.10")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.HasSequence<int>("seq_orcamento_numero");
@@ -221,6 +222,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_clientes");
+
+                    b.HasIndex("BuscaNormalizada")
+                        .HasDatabaseName("ix_clientes_busca_normalizada");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("BuscaNormalizada"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("BuscaNormalizada"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Documento")
                         .IsUnique()
@@ -626,6 +633,13 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("produto_nome");
 
+                    b.Property<string>("ProdutoNomeNormalizado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("produto_nome_normalizado");
+
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
@@ -674,6 +688,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProdutoId")
                         .HasDatabaseName("ix_itens_orcamento_produto_id");
+
+                    b.HasIndex("ProdutoNomeNormalizado")
+                        .HasDatabaseName("ix_itens_orcamento_produto_nome_normalizado");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProdutoNomeNormalizado"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("ProdutoNomeNormalizado"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("itens_orcamento", null, t =>
                         {
@@ -808,6 +828,13 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("ativo");
 
+                    b.Property<string>("BuscaNormalizada")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("busca_normalizada");
+
                     b.Property<decimal>("EstoqueMinimo")
                         .HasPrecision(12, 3)
                         .HasColumnType("numeric(12,3)")
@@ -842,6 +869,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_materias_primas");
+
+                    b.HasIndex("BuscaNormalizada")
+                        .HasDatabaseName("ix_materias_primas_busca_normalizada");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("BuscaNormalizada"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("BuscaNormalizada"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Nome")
                         .IsUnique()
@@ -1643,6 +1676,13 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("ativo");
 
+                    b.Property<string>("BuscaNormalizada")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("busca_normalizada");
+
                     b.Property<string>("Categoria")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1678,6 +1718,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_produtos");
+
+                    b.HasIndex("BuscaNormalizada")
+                        .HasDatabaseName("ix_produtos_busca_normalizada");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("BuscaNormalizada"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("BuscaNormalizada"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("Nome")
                         .IsUnique()
