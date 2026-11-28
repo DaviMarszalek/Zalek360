@@ -248,6 +248,8 @@ public sealed class PesquisaPostgresTests(CenarioPesquisa cenario, ITestOutputHe
     [PostgresFact]
     public async Task Sql_usa_like_escapado_sem_strpos_e_numero_fixo_de_comandos()
     {
+        var data = new CapturaSql(); await Orcamentos("25/11/2026", data);
+        Assert.DoesNotContain(data.Comandos, c => c.Contains("busca_normalizada")); // data não vira CPF/telefone
         var clientes = new CapturaSql(); await Clientes("(47) 3322-1100", clientes);
         var produtos = new CapturaSql(); await Produtos("tinta", produtos);
         var orcTexto = new CapturaSql(); await Orcamentos("em elaboracao", orcTexto);

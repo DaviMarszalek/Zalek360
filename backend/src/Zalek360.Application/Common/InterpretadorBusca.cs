@@ -17,6 +17,7 @@ namespace Zalek360.Application.Common;
 /// <param name="Data">Data completa (<c>25/11/2026</c> ou <c>25/11/26</c>).</param>
 /// <param name="DiaMes">Dia e mês em qualquer ano (<c>25/11</c>).</param>
 /// <param name="Situacoes">Situações cujo rótulo exibido contém o termo (sem acentos/maiúsculas, mínimo de 3 letras).</param>
+/// <param name="ComMoeda">Termo iniciado por <c>R$</c> (só valor).</param>
 public sealed record AlternativasBusca(
     string Texto,
     bool Numerico,
@@ -26,10 +27,15 @@ public sealed record AlternativasBusca(
     decimal? Valor,
     DateOnly? Data,
     (int Dia, int Mes)? DiaMes,
-    IReadOnlyList<SituacaoOrcamento> Situacoes)
+    IReadOnlyList<SituacaoOrcamento> Situacoes,
+    bool ComMoeda = false)
 {
-    /// <summary>Comparar com CPF/CNPJ e telefones gravados só com dígitos (o termo pode vir com máscara).</summary>
-    public bool CompararDigitos(int minimo) => Numerico && Digitos.Length >= minimo;
+    /// <summary>
+    /// Comparar com CPF/CNPJ e telefones gravados só com dígitos (o termo pode vir com máscara). Datas e valores com
+    /// <c>R$</c> não são comparados como documento/telefone.
+    /// </summary>
+    public bool CompararDigitos(int minimo) =>
+        Numerico && !ComMoeda && Data is null && DiaMes is null && Digitos.Length >= minimo;
 
     /// <summary>Número, valor ou data reconhecidos no termo.</summary>
     public bool TemAlternativaNumerica => NumeroExato is not null || NumeroContem is not null || Valor is not null || Data is not null || DiaMes is not null;
@@ -82,7 +88,7 @@ public static class InterpretadorBusca
             ? RotulosSituacao.Where(r => r.Rotulo.Contains(texto, StringComparison.Ordinal)).Select(r => r.Situacao).ToList()
             : new List<SituacaoOrcamento>();
 
-        return new AlternativasBusca(texto, numerico, digitos, numeroExato, numeroContem, valor, data, diaMes, situacoes);
+        return new AlternativasBusca(texto, numerico, digitos, numeroExato, numeroContem, valor, data, diaMes, situacoes, comMoeda);
     }
 
     private static string RemoverPrefixoMoeda(string termo, out bool comMoeda)

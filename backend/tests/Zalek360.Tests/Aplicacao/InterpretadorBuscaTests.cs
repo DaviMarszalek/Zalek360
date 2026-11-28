@@ -92,6 +92,15 @@ public sealed class InterpretadorBuscaTests
         Assert.Null(b.DiaMes);
         Assert.Null(b.Valor);
         Assert.Null(b.NumeroContem);
+        Assert.False(b.CompararDigitos(3)); // data não é comparada com CPF/CNPJ/telefone
+    }
+
+    [Fact]
+    public void Valor_com_moeda_nao_e_comparado_como_documento()
+    {
+        var b = InterpretadorBusca.Interpretar("R$ 12.345.678,90")!;
+        Assert.Equal(12345678.90m, b.Valor);
+        Assert.False(b.CompararDigitos(8));
     }
 
     [Fact]
