@@ -57,10 +57,10 @@ export function Dashboard() {
             href={`/pedidos?status=Entregue&periodo=personalizado&dataReferencia=Entrega&de=${d.indicadores.inicioMes}&ate=${d.indicadores.fimMes}`}
             detalhe={`${d.indicadores.pedidosConcluidosNoMes} ${d.indicadores.pedidosConcluidosNoMes === 1 ? "pedido entregue" : "pedidos entregues"} no mês, pela data de entrega`} />
           <Indicador titulo="Pedidos em andamento" valor={d.indicadores.pedidosEmAndamento} icone={<Package className="h-4 w-4" />} href="/pedidos"
-            detalhe="Abertos, em produção e prontos" />
+            detalhe="Abertos, em produção, prontos e com nota fiscal emitida" />
           <Indicador titulo="Pedidos com pendência" valor={d.indicadores.pedidosComPendencia} icone={<AlertTriangle className="h-4 w-4" />} href="/pedidos?comPendencia=true&periodo=todos"
             detalhe={d.indicadores.pedidosComPendencia > 0 ? <span className="text-amber-700">Sem ficha técnica, falta de material ou prazo vencido</span> : "Nenhum pedido com pendência"} />
-          <Indicador titulo="Repor estoque" valor={d.indicadores.materiasParaReposicao} icone={<Package className="h-4 w-4" />} href="/estoque?filtro=reposicao"
+          <Indicador titulo="Repor estoque" valor={d.indicadores.materiasParaReposicao} icone={<Package className="h-4 w-4" />} href="/estoque?aba=repor"
             detalhe="Matérias-primas com sugestão de reposição" />
         </>}
       </div>

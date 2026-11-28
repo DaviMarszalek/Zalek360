@@ -5,6 +5,7 @@ import type {
   HistoricoEvento, ItemDetalhe, ListaComContagem, ListaFiltrada, LoginResposta, MeioContato, ObservacaoCliente, OpcoesOrcamento,
   OrcamentoDetalhe, OrcamentoListaItem, OrcamentoRequisicao, OrcamentoResumo, Pagina, PedidoDetalhe, PedidoListaItem, PedidoResumo,
   CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
+  AtualizarSituacaoPedidoRequisicao,
 } from "@/types/api";
 import type { ConsultaCnpj } from "@/types/api";
 
@@ -111,8 +112,10 @@ export const pedidosService = {
     api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, comPendencia: p.comPendencia ? "true" : undefined, tamanhoPagina: 20 }) }).then((r) => r.data),
   obter: (id: string) => api.get<PedidoDetalhe>(`/pedidos/${id}`).then((r) => r.data),
   historico: (id: string) => api.get<HistoricoEvento[]>(`/pedidos/${id}/historico`).then((r) => r.data),
-  atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number) =>
-    api.patch<PedidoDetalhe>(`/pedidos/${id}/status`, { novaSituacao, observacao, versao }).then((r) => r.data),
+  /** `notaFiscal` só na transição para "Nota fiscal emitida" (em outra transição a API recusa com 400). */
+  atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number,
+    notaFiscal?: Pick<AtualizarSituacaoPedidoRequisicao, "numeroNotaFiscal" | "dataEmissaoNotaFiscal">) =>
+    api.patch<PedidoDetalhe>(`/pedidos/${id}/status`, { novaSituacao, observacao, versao, ...notaFiscal } satisfies AtualizarSituacaoPedidoRequisicao).then((r) => r.data),
 };
 
 export const anexosService = {
