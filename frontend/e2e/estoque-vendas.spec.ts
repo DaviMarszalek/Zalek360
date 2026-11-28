@@ -36,7 +36,7 @@ for (const admin of [false, true]) {
     expect(await reposicao()).toMatchObject({ saldoDisponivel: 0, quantidadePendente: 5, quantidadeSugerida: 10, faltaComprar: 10 });
     await page.goto("/dashboard");
     await page.getByRole("link", { name: /Repor estoque/ }).click();
-    await expect(page).toHaveURL(/filtro=reposicao/);
+    await expect(page).toHaveURL(/aba=repor/);
     await expect(page.getByRole("heading", { name: "Repor estoque", exact: true })).toBeVisible();
     await page.getByRole("textbox", { name: "Buscar matérias-primas" }).fill(nome);
     const linha = page.getByRole("row").filter({ has: page.getByText(nome, { exact: true }) });
@@ -79,7 +79,7 @@ for (const admin of [false, true]) {
     expect(await reposicao()).toBeUndefined();
 
     const venda = await pedido(clientes[0].id, 1);
-    for (const novaSituacao of ["EmProducao", "Pronto", "Entregue"]) {
+    for (const novaSituacao of ["EmProducao", "Pronto", "NotaFiscalEmitida", "Entregue"]) {  // item 7: NF obrigatória antes de Entregue
       const versao = (await (await page.request.get(`/api/pedidos/${venda.id}`)).json()).versao;
       expect((await page.request.patch(`/api/pedidos/${venda.id}/status`, { data: { novaSituacao, versao } })).status()).toBe(200);
       const saldo = (await (await page.request.get("/api/estoque/materias-primas")).json()).find((x: { id: string }) => x.id === material.id);

@@ -110,7 +110,7 @@ for (const admin of [false, true]) {
     await page.goto(`/pedidos/${pedido.id}`);
     await page.getByRole("button", { name: "Carregar ficha técnica" }).click();
     await expect(page.getByText("Há pendências de materiais ou ficha técnica.", { exact: false })).toHaveCount(0);
-    for (const status of ["Em produção", "Pronto", "Entregue"]) {
+    for (const status of ["Em produção", "Pronto", "Nota fiscal emitida", "Entregue"]) {  // item 7: NF obrigatória antes de Entregue
       await page.getByRole("button", { name: "Atualizar status", exact: true }).click();
       modal = page.getByRole("dialog", { name: /Atualizar status do pedido/ });
       // Espera a resposta da API (baixa de estoque sob lock) antes de verificar o fechamento do modal.
