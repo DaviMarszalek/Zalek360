@@ -14,7 +14,7 @@ import { anexosService, clientesService, orcamentosService } from "@/services";
 import { useDebounce, useOpcoesOrcamento, useProdutos, useUsuarioAtual } from "@/hooks";
 import { erroCampo, erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { data, documento, hojeIso, moeda, numeroDocumento, paraNumero, paraTextoDecimal, somarDias, tamanhoArquivo } from "@/utils/formatos";
+import { comReferencia, data, documento, hojeIso, moeda, numeroDocumento, paraNumero, paraTextoDecimal, somarDias, tamanhoArquivo } from "@/utils/formatos";
 import type { Anexo, ClienteCard, ErroApi, OrcamentoDetalhe, OrcamentoRequisicao, Produto } from "@/types/api";
 
 interface AnexoForm { chave: string; anexo?: Anexo; nome: string; tamanho: number; progresso: number; erro?: string }
@@ -251,6 +251,7 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
               const p = `itens[${idx}].`;
               const totalItem = c?.itens[idx]?.valorTotal;
               const produtoCatalogo = catalogoDisponivel.find(x => x.id === item.produtoId);
+              const registrado = orcamento?.itens.find(x => x.id === item.id);
               const precoSugerido = produtoCatalogo?.precoVenda;
               const precoAlterado = precoSugerido != null && paraNumero(item.valorUnitario) !== precoSugerido;
               return (
@@ -266,8 +267,8 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                         selecionarProduto(item.chave, catalogoDisponivel.find(x => x.id === ev.target.value));
                       }}>
                         <option value="">Selecione o produto</option>
-                        {item.produtoId && !produtoCatalogo && <option value={item.produtoId}>{orcamento?.itens.find(x => x.id === item.id)?.produtoNome ?? "Produto registrado"} (fora do catálogo ativo)</option>}
-                        {catalogoDisponivel.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                        {item.produtoId && !produtoCatalogo && <option value={item.produtoId}>{registrado ? comReferencia(registrado.produtoReferencia, registrado.produtoNome) : "Produto registrado"} (fora do catálogo ativo)</option>}
+                        {catalogoDisponivel.map((x) => <option key={x.id} value={x.id}>{comReferencia(x.referencia, x.nome)}</option>)}
                       </Selecao>
                     </Campo>
                     <div className="md:col-span-2"><Botao variante="secundaria" tamanho="sm" onClick={() => setProdutoNovoEm(item.chave)}>Novo produto neste item</Botao></div>

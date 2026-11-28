@@ -142,7 +142,7 @@ export function DetalhePedido() {
               <thead><tr><th>Produto</th><th className="text-right">Qtd.</th><th className="text-right">Valor unit.</th><th className="text-right">Personalização / un.</th><th className="text-right">Total</th></tr></thead>
               <tbody>{p.itens.map((i) => (
                 <tr key={i.id}>
-                  <td><p className="font-medium">{i.produtoNome}</p>{i.descricao && <p className="text-[13px] text-texto-fraco">{i.descricao}</p>}</td>
+                  <td><p className="font-medium">{i.produtoReferencia && <span className="numero font-normal text-texto-suave">{i.produtoReferencia} · </span>}{i.produtoNome}</p>{i.descricao && <p className="text-[13px] text-texto-fraco">{i.descricao}</p>}</td>
                   <td className="numero text-right">{i.quantidade}</td>
                   <td className="numero text-right">{moeda(i.valorUnitario)}</td>
                   <td className="numero text-right">{moeda(i.valorPersonalizacaoUnitario)}</td>
