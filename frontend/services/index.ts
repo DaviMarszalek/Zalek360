@@ -7,6 +7,7 @@ import type {
   CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
 } from "@/types/api";
 import type { ConsultaCnpj } from "@/types/api";
+import type { DadosEmpresa, DadosEmpresaRequisicao, EmpresaPublica } from "@/types/api";
 
 type Params = Record<string, string | number | undefined | null>;
 const limpar = (p: Params) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== null && v !== ""));
@@ -130,6 +131,7 @@ export const anexosService = {
 };
 
 export const dashboardService = { obter: () => api.get<Dashboard>("/dashboard").then((r) => r.data) };
+export const empresaService = { obter: () => api.get<EmpresaPublica>("/empresa").then((r) => r.data) };
 
 export const catalogoService = {
   listarProdutos: (busca: string, incluirInativos: boolean, signal?: AbortSignal) => api.get<Produto[]>("/produtos/catalogo", { params: { busca, incluirInativos }, signal }).then(r => r.data),
@@ -149,6 +151,8 @@ export const configuracoesService = {
   opcoes: () => api.get<OpcaoCatalogo[]>("/configuracoes/opcoes").then(r => r.data),
   criarOpcao: (dados: OpcaoCatalogoRequisicao) => api.post<OpcaoCatalogo>("/configuracoes/opcoes", dados).then(r => r.data),
   atualizarOpcao: (id: string, dados: OpcaoCatalogoRequisicao) => api.put<OpcaoCatalogo>(`/configuracoes/opcoes/${id}`, dados).then(r => r.data),
+  dadosEmpresa: () => api.get<DadosEmpresa>("/configuracoes/empresa").then(r => r.data),
+  salvarDadosEmpresa: (dados: DadosEmpresaRequisicao) => api.put<DadosEmpresa>("/configuracoes/empresa", dados).then(r => r.data),
 };
 
 export const estoqueService = {
