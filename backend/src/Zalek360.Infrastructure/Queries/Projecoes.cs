@@ -23,13 +23,13 @@ internal static class Projecoes
     public static ItemDetalheDto Item(ItemOrcamento i) => new(
         i.Id, i.Ordem, i.ProdutoId, i.ProdutoNome, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorPersonalizacaoUnitario,
         i.SubtotalProduto, i.TotalPersonalizacao, i.ValorTotal, Personalizacao(i),
-        i.Anexos.OrderBy(a => a.CriadoEm).Select(AnexoService.Mapear).ToList());
+        i.Anexos.OrderBy(a => a.CriadoEm).Select(AnexoService.Mapear).ToList(), i.ProdutoReferencia);
 
     public static ItemDetalheDto Item(ItemPedido i) => new(
         i.Id, i.Ordem, i.ProdutoId, i.ProdutoNome, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorPersonalizacaoUnitario,
         i.SubtotalProduto, i.TotalPersonalizacao, i.ValorTotal,
         new PersonalizacaoDto(i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas),
-        i.Anexos.OrderBy(a => a.CriadoEm).Select(AnexoService.Mapear).ToList());
+        i.Anexos.OrderBy(a => a.CriadoEm).Select(AnexoService.Mapear).ToList(), i.ProdutoReferencia);
 
     /// <summary>Materializa eventos de histórico e resolve números de orçamento/pedido em uma segunda consulta.</summary>
     public static async Task<IReadOnlyList<HistoricoEventoDto>> HistoricoAsync(

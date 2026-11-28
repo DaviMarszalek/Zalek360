@@ -196,6 +196,7 @@ public sealed class OrcamentoService
             var r = requests[i];
             var prefixo = $"itens[{i}].";
             var produtoNome = string.Empty;
+            string? produtoReferencia = null;
             decimal? custoInterno = null;
             var anterior = r.Id.HasValue ? existente?.Itens.FirstOrDefault(x => x.Id == r.Id.Value) : null;
             var mesmoProduto = anterior is not null && anterior.ProdutoId == r.ProdutoId;
@@ -205,6 +206,8 @@ public sealed class OrcamentoService
             else
             {
                 produtoNome = mesmoProduto ? anterior!.ProdutoNome : produto.Nome;
+                // Snapshot: o item mantém a referência da inclusão; itens legados sem snapshot recebem a atual.
+                produtoReferencia = mesmoProduto ? anterior!.ProdutoReferencia ?? produto.Referencia : produto.Referencia;
                 custoInterno = mesmoProduto ? anterior!.CustoUnitarioInterno : produto.Custo;
             }
 
@@ -240,7 +243,7 @@ public sealed class OrcamentoService
                 r.ValorPersonalizacaoUnitario ?? 0,
                 new DadosPersonalizacao(r.TipoPersonalizacao, r.CorPeca, r.CoresArte, r.Medidas,
                     r.LocalAplicacao, r.ReferenciaArte, r.ObservacoesTecnicas),
-                anexosItem, custoInterno));
+                anexosItem, custoInterno, produtoReferencia));
         }
         return resultado;
     }

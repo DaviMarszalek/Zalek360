@@ -10,6 +10,8 @@ public static class Sequencias
 {
     public const string Orcamento = "seq_orcamento_numero";
     public const string Pedido = "seq_pedido_numero";
+    public const string ReferenciaProduto = "seq_referencia_produto";
+    public const string ReferenciaMateriaPrima = "seq_referencia_materia_prima";
 }
 
 public sealed class ZalekDbContext : DbContext, IUnitOfWork
@@ -49,6 +51,8 @@ public sealed class ZalekDbContext : DbContext, IUnitOfWork
             modelBuilder.HasPostgresExtension(Configurations.Busca.Extensao);
             modelBuilder.HasSequence<int>(Sequencias.Orcamento).StartsAt(1).IncrementsBy(1);
             modelBuilder.HasSequence<int>(Sequencias.Pedido).StartsAt(1).IncrementsBy(1);
+            modelBuilder.HasSequence<int>(Sequencias.ReferenciaProduto).StartsAt(1).IncrementsBy(1);
+            modelBuilder.HasSequence<int>(Sequencias.ReferenciaMateriaPrima).StartsAt(1).IncrementsBy(1);
         }
 
         ConvencaoNomes.Aplicar(modelBuilder);

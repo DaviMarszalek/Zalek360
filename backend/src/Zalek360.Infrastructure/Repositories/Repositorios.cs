@@ -38,6 +38,11 @@ internal sealed class EstoqueRepository : IEstoqueRepository
         return await _db.ComprasMateriasPrimas.Include(x => x.MateriaPrima).FirstOrDefaultAsync(x => x.Id == id, ct);
     }
     public Task<bool> NomeMateriaExisteAsync(string nome, Guid? excetoId, CancellationToken ct) => _db.MateriasPrimas.AnyAsync(x => x.Nome.ToLower() == nome.Trim().ToLower() && (!excetoId.HasValue || x.Id != excetoId.Value), ct);
+    public Task<bool> ReferenciaMateriaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct) =>
+        _db.MateriasPrimas.AnyAsync(x => x.Referencia == referencia && (!excetoId.HasValue || x.Id != excetoId.Value), ct);
+    public Task<string> ProximaReferenciaMateriaAsync(CancellationToken ct) =>
+        GeradorReferencias.ProximaAsync(_db, Sequencias.ReferenciaMateriaPrima, Domain.Common.Referencias.PrefixoMateriaPrima,
+            _db.MateriasPrimas.Select(x => x.Referencia), ct);
     public async Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasAsync(CancellationToken ct) => await _db.FichasTecnicasMateriasPrimas.AsNoTracking().ToListAsync(ct);
     public async Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasPorProdutosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         ids.Count == 0 ? Array.Empty<FichaTecnicaMaterial>() : await _db.FichasTecnicasMateriasPrimas.AsNoTracking().Where(x => ids.Contains(x.ProdutoId)).ToListAsync(ct);

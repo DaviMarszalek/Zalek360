@@ -59,14 +59,14 @@ internal sealed class DbSeeder
         _db.Usuarios.AddRange(maria, carlos, fernanda, gestor, admin);
 
         // ------------------------------------------------------------------ catálogo
-        var dryFit = Produto.Criar("Camiseta Dry Fit", "Camiseta", "Camiseta Dry Fit unissex, malha 100% poliéster 160 g/m², gola careca");
-        var algodao = Produto.Criar("Camiseta Algodão", "Camiseta", "Camiseta 100% algodão fio 30.1 penteado, gola careca");
-        var polo = Produto.Criar("Camisa Polo", "Camiseta", "Camisa polo piquet 50% algodão / 50% poliéster");
-        var caneca = Produto.Criar("Caneca personalizada", "Caneca", "Caneca de porcelana branca 325 ml, acabamento brilhante");
-        var copo = Produto.Criar("Copo térmico", "Copo térmico", "Copo térmico de inox 473 ml com tampa");
-        var squeeze = Produto.Criar("Squeeze", "Squeeze", "Squeeze de alumínio 500 ml com mosquetão");
-        var ecobag = Produto.Criar("Ecobag", "Ecobag", "Ecobag de algodão cru 37 × 41 cm, alça longa");
-        var bone = Produto.Criar("Boné", "Boné", "Boné trucker, aba curva, regulagem snapback");
+        var dryFit = Produto.Criar("Camiseta Dry Fit", "Camiseta", "Camiseta Dry Fit unissex, malha 100% poliéster 160 g/m², gola careca", referencia: "PRD-0001");
+        var algodao = Produto.Criar("Camiseta Algodão", "Camiseta", "Camiseta 100% algodão fio 30.1 penteado, gola careca", referencia: "PRD-0002");
+        var polo = Produto.Criar("Camisa Polo", "Camiseta", "Camisa polo piquet 50% algodão / 50% poliéster", referencia: "PRD-0003");
+        var caneca = Produto.Criar("Caneca personalizada", "Caneca", "Caneca de porcelana branca 325 ml, acabamento brilhante", referencia: "PRD-0004");
+        var copo = Produto.Criar("Copo térmico", "Copo térmico", "Copo térmico de inox 473 ml com tampa", referencia: "PRD-0005");
+        var squeeze = Produto.Criar("Squeeze", "Squeeze", "Squeeze de alumínio 500 ml com mosquetão", referencia: "PRD-0006");
+        var ecobag = Produto.Criar("Ecobag", "Ecobag", "Ecobag de algodão cru 37 × 41 cm, alça longa", referencia: "PRD-0007");
+        var bone = Produto.Criar("Boné", "Boné", "Boné trucker, aba curva, regulagem snapback", referencia: "PRD-0008");
         _db.Produtos.AddRange(dryFit, algodao, polo, caneca, copo, squeeze, ecobag, bone);
 
         // ------------------------------------------------------------------ clientes

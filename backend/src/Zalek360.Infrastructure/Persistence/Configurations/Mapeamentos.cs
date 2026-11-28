@@ -51,7 +51,9 @@ internal sealed class ProdutoMap : IEntityTypeConfiguration<Produto>
         b.Property(x => x.Custo).HasPrecision(12, 2);
         b.Property(x => x.Versao).IsConcurrencyToken().HasDefaultValue(1);
         b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.Referencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo).IsRequired();
         b.HasIndex(x => x.Nome).IsUnique();
+        b.HasIndex(x => x.Referencia).IsUnique();
         Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
@@ -75,7 +77,9 @@ internal sealed class MateriaPrimaMap : IEntityTypeConfiguration<MateriaPrima>
         b.Property(x => x.EstoqueMinimo).HasPrecision(12, 3);
         b.Property(x => x.Versao).IsConcurrencyToken();
         b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.Referencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo).IsRequired();
         b.HasIndex(x => x.Nome).IsUnique();
+        b.HasIndex(x => x.Referencia).IsUnique();
         Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
@@ -264,6 +268,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.HasKey(x => x.Id);
         b.Property(x => x.ProdutoNome).HasMaxLength(100).IsRequired();
         b.Property(x => x.ProdutoNomeNormalizado).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.ProdutoReferencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo);
         b.Property(x => x.Descricao).HasMaxLength(500);
         b.Property(x => x.ValorUnitario).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.CustoUnitarioInterno).HasPrecision(12, 2);
@@ -380,6 +385,7 @@ internal sealed class ItemPedidoMap : IEntityTypeConfiguration<ItemPedido>
         b.ToTable("itens_pedido", t => t.HasCheckConstraint("ck_itens_pedido_quantidade", "quantidade > 0"));
         b.HasKey(x => x.Id);
         b.Property(x => x.ProdutoNome).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ProdutoReferencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo);
         b.Property(x => x.Descricao).HasMaxLength(500);
         b.Property(x => x.ValorUnitario).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.ValorPersonalizacaoUnitario).HasColumnName("valor_personalizacao_unit").HasPrecision(Tipos.Precisao, Tipos.Escala);
