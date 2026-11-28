@@ -49,6 +49,17 @@ internal sealed class EstoqueRepository : IEstoqueRepository
     public async Task<IReadOnlyList<MovimentoMateriaPrima>> ListarMovimentosAsync(Guid id, CancellationToken ct) =>
         await _db.MovimentosMateriasPrimas.AsNoTracking().Include(x => x.MateriaPrima).Include(x => x.Pedido)
             .Where(x => x.MateriaPrimaId == id).OrderByDescending(x => x.CriadoEm).Take(100).ToListAsync(ct);
+    public async Task<(IReadOnlyList<MovimentoMateriaPrima> Itens, int Total)> ListarMovimentosPaginadosAsync(Guid? materiaPrimaId, int pagina, int tamanhoPagina, CancellationToken ct)
+    {
+        var consulta = _db.MovimentosMateriasPrimas.AsNoTracking();
+        if (materiaPrimaId is { } id) consulta = consulta.Where(x => x.MateriaPrimaId == id);
+        var total = await consulta.CountAsync(ct);
+        // Movimentos da mesma transação têm o mesmo instante: o Id desempata para a paginação ser estável.
+        var itens = await consulta.Include(x => x.MateriaPrima).Include(x => x.Pedido)
+            .OrderByDescending(x => x.CriadoEm).ThenByDescending(x => x.Id)
+            .Skip((pagina - 1) * tamanhoPagina).Take(tamanhoPagina).ToListAsync(ct);
+        return (itens, total);
+    }
     public void Adicionar(ReservaMateriaPrimaPedido reserva) => _db.ReservasMateriasPrimasPedido.Add(reserva);
     public void Adicionar(MovimentoMateriaPrima movimento) => _db.MovimentosMateriasPrimas.Add(movimento);
     public void Adicionar(MateriaPrima materia) => _db.MateriasPrimas.Add(materia);

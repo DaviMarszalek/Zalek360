@@ -255,16 +255,27 @@ public sealed class EstoqueService
     public async Task<IReadOnlyList<MovimentoMateriaPrimaDto>> ListarMovimentosAsync(Guid materiaPrimaId, CancellationToken ct)
     {
         if (await _repo.ObterMateriaAsync(materiaPrimaId, ct) is null) throw new NaoEncontradoException("Matéria-prima");
-        return (await _repo.ListarMovimentosAsync(materiaPrimaId, ct)).Select(x => new MovimentoMateriaPrimaDto(x.Id, x.MateriaPrimaId,
-            x.MateriaPrima.Nome, x.PedidoId, x.Pedido?.Numero, x.Variacao, x.Tipo, x.Observacao, x.CriadoEm,
-            x.Tipo switch {
-                TipoMovimentoMateriaPrima.EntradaCompra => "Entrada de compra",
-                TipoMovimentoMateriaPrima.SaidaPedido => "Consumo de pedido",
-                TipoMovimentoMateriaPrima.Reserva => "Reserva",
-                TipoMovimentoMateriaPrima.LiberacaoReserva => "Liberação de reserva",
-                _ => "Ajuste"
-            }, x.SaldoFisicoApos, x.SaldoReservadoApos, x.UsuarioId)).ToList();
+        return (await _repo.ListarMovimentosAsync(materiaPrimaId, ct)).Select(MapearMovimento).ToList();
     }
+
+    /// <summary>Movimentações de todas as matérias-primas (aba "Movimentações"), mais recentes primeiro; filtro opcional por matéria-prima.</summary>
+    public async Task<PaginaResultado<MovimentoMateriaPrimaDto>> ListarMovimentosPaginadosAsync(Guid? materiaPrimaId, int? pagina, int? tamanhoPagina, CancellationToken ct)
+    {
+        var (numero, tamanho) = Paginacao.Normalizar(pagina, tamanhoPagina);
+        if (materiaPrimaId is { } id && await _repo.ObterMateriaAsync(id, ct) is null) throw new NaoEncontradoException("Matéria-prima");
+        var (itens, total) = await _repo.ListarMovimentosPaginadosAsync(materiaPrimaId, numero, tamanho, ct);
+        return new(itens.Select(MapearMovimento).ToList(), total, numero, tamanho);
+    }
+
+    private static MovimentoMateriaPrimaDto MapearMovimento(MovimentoMateriaPrima x) => new(x.Id, x.MateriaPrimaId,
+        x.MateriaPrima.Nome, x.PedidoId, x.Pedido?.Numero, x.Variacao, x.Tipo, x.Observacao, x.CriadoEm,
+        x.Tipo switch {
+            TipoMovimentoMateriaPrima.EntradaCompra => "Entrada de compra",
+            TipoMovimentoMateriaPrima.SaidaPedido => "Consumo de pedido",
+            TipoMovimentoMateriaPrima.Reserva => "Reserva",
+            TipoMovimentoMateriaPrima.LiberacaoReserva => "Liberação de reserva",
+            _ => "Ajuste"
+        }, x.SaldoFisicoApos, x.SaldoReservadoApos, x.UsuarioId);
 
     public async Task<MateriaisPedidoDto> AtualizarReservasPedidoAsync(Guid pedidoId, IReadOnlyList<ReservaPedidoRequest> linhas, CancellationToken ct)
     {

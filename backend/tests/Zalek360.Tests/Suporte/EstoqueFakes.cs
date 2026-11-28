@@ -25,6 +25,7 @@ public sealed class EstoqueSemFichaFake : IEstoqueRepository
     public Task<IReadOnlyList<ReservaMateriaPrimaPedido>> ListarReservasPedidoAsync(Guid id, CancellationToken ct) => Task.FromResult<IReadOnlyList<ReservaMateriaPrimaPedido>>(Array.Empty<ReservaMateriaPrimaPedido>());
     public Task<IReadOnlyList<ReservaMateriaPrimaPedido>> ListarReservasAsync(CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<MovimentoMateriaPrima>> ListarMovimentosAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+    public Task<(IReadOnlyList<MovimentoMateriaPrima> Itens, int Total)> ListarMovimentosPaginadosAsync(Guid? materiaPrimaId, int pagina, int tamanhoPagina, CancellationToken ct) => throw new NotSupportedException();
     public void RemoverFichas(IEnumerable<FichaTecnicaMaterial> fichas) => throw new NotSupportedException();
     public void Adicionar(FichaTecnicaMaterial ficha) => throw new NotSupportedException();
     public void Adicionar(ReservaMateriaPrimaPedido reserva) => throw new NotSupportedException();
