@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Zalek360.Application.Common;
 using Zalek360.Application.Dtos;
@@ -25,15 +26,9 @@ internal sealed class ClienteQueries : IClienteQueries
         var (pagina, tamanho) = Paginacao.Normalizar(filtro.Pagina, filtro.TamanhoPagina);
         var consulta = _db.Clientes.AsNoTracking();
 
-        // Busca por nome, razão social, nome fantasia, CPF/CNPJ, telefone, WhatsApp e e-mail (coluna normalizada).
-        if (!string.IsNullOrWhiteSpace(filtro.Busca))
-        {
-            var termo = TextoBusca.Normalizar(filtro.Busca);
-            var digitos = TextoBusca.SomenteDigitos(filtro.Busca);
-            consulta = digitos.Length >= 3
-                ? consulta.Where(c => c.BuscaNormalizada.Contains(termo) || c.BuscaNormalizada.Contains(digitos))
-                : consulta.Where(c => c.BuscaNormalizada.Contains(termo));
-        }
+        // Item 6: nome, razão social, fantasia, contato, e-mail, CPF/CNPJ, telefones, IE e cidade (coluna normalizada, índice trigram).
+        if (InterpretadorBusca.Interpretar(filtro.Busca) is { } busca)
+            consulta = consulta.Where(FiltroBusca(busca));
         if (filtro.Tipo is { } tipo) consulta = consulta.Where(c => c.TipoPessoa == tipo);
         if (!string.IsNullOrWhiteSpace(filtro.Cidade))
         {
@@ -69,6 +64,27 @@ internal sealed class ClienteQueries : IClienteQueries
             ultimos.TryGetValue(c.Id, out var u) ? new UltimoOrcamentoResumoDto(u.Id, u.Numero, u.DataOrcamento) : null)).ToList();
 
         return new PaginaResultado<ClienteListaItemDto>(itens, total, pagina, tamanho);
+    }
+
+    /// <summary>
+    /// Texto normalizado contido na coluna de busca; termo numérico com máscara (CPF/CNPJ, telefone) também compara só os
+    /// dígitos — a coluna guarda documento e telefones sem máscara — e a IE sem pontuação (a IE fica como digitada).
+    /// </summary>
+    internal static Expression<Func<Cliente, bool>> FiltroBusca(AlternativasBusca busca)
+    {
+        var padrao = Pesquisa.Contem(busca.Texto);
+        var alternativas = new List<Expression<Func<Cliente, bool>>>
+        {
+            c => EF.Functions.Like(c.BuscaNormalizada, padrao, Pesquisa.Escape)
+        };
+        if (busca.CompararDigitos(3))
+        {
+            var digitos = Pesquisa.Contem(busca.Digitos);
+            if (digitos != padrao) alternativas.Add(c => EF.Functions.Like(c.BuscaNormalizada, digitos, Pesquisa.Escape));
+            alternativas.Add(c => c.InscricaoEstadual != null && EF.Functions.Like(
+                c.InscricaoEstadual.Replace(".", "").Replace("-", "").Replace("/", "").Replace(" ", ""), digitos, Pesquisa.Escape));
+        }
+        return Pesquisa.Ou(alternativas);
     }
 
     public async Task<IReadOnlyList<string>> ListarCidadesAsync(CancellationToken ct)

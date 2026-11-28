@@ -39,7 +39,7 @@ export function ListaClientes() {
         <div className="flex flex-wrap gap-3 border-b border-borda p-4">
           <div className="relative min-w-[260px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-texto-fraco" />
-            <Entrada className="pl-9" placeholder="Pesquisar por nome, razão social, CPF/CNPJ, telefone ou e-mail" value={busca}
+            <Entrada className="pl-9" placeholder="Nome, fantasia, CPF/CNPJ, telefone, e-mail, cidade ou IE" value={busca}
               onChange={(e) => { setBusca(e.target.value); setPagina(1); }} aria-label="Pesquisar clientes" />
           </div>
           <Selecao className="w-auto min-w-[150px]" value={tipo} onChange={(e) => { setTipo(e.target.value as TipoPessoa | ""); setPagina(1); }} aria-label="Tipo de pessoa">

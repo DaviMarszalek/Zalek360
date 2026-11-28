@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Zalek360.Application.Common;
+using Zalek360.Domain.Common;
+using Zalek360.Infrastructure.Queries;
 using Zalek360.Application.Dtos;
 using Zalek360.Application.Interfaces;
 using Zalek360.Domain.Entities;
@@ -12,10 +15,17 @@ internal sealed class GestaoCatalogoRepository(ZalekDbContext db) : IGestaoCatal
     {
         var q = db.Produtos.AsNoTracking().Where(p => incluirInativos || p.Ativo);
         if (id.HasValue) q = q.Where(p => p.Id == id.Value);
-        if (!string.IsNullOrWhiteSpace(busca))
+        if (InterpretadorBusca.Interpretar(busca) is { } termo)
         {
-            var termo = busca.Trim().ToLower();
-            q = q.Where(p => p.Nome.ToLower().Contains(termo) || p.Categoria.ToLower().Contains(termo));
+            // Item 6: nome, descrição (e referência, quando estiver na coluna), matérias-primas da composição e categoria.
+            var padrao = Pesquisa.Contem(termo.Texto);
+            // A categoria não está na coluna normalizada: as poucas categorias distintas são comparadas em memória.
+            var categorias = (await db.Produtos.AsNoTracking().Select(p => p.Categoria).Distinct().ToListAsync(ct))
+                .Where(c => TextoBusca.Normalizar(c).Contains(termo.Texto, StringComparison.Ordinal)).ToList();
+            q = q.Where(p => EF.Functions.Like(p.BuscaNormalizada, padrao, Pesquisa.Escape)
+                || db.FichasTecnicasMateriasPrimas.Any(f => f.ProdutoId == p.Id
+                    && db.MateriasPrimas.Any(m => m.Id == f.MateriaPrimaId && EF.Functions.Like(m.BuscaNormalizada, padrao, Pesquisa.Escape)))
+                || categorias.Contains(p.Categoria));
         }
         var produtos = await q.OrderBy(p => p.Nome).ToListAsync(ct);
         var ids = produtos.Select(p => p.Id).ToList();
