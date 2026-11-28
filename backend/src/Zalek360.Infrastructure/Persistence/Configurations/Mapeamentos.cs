@@ -15,6 +15,15 @@ internal static class Tipos
     public const int Enum = 30;
 }
 
+/// <summary>Colunas de pesquisa normalizada (TextoBusca): texto, default '' e índice GIN de trigramas (pg_trgm).</summary>
+internal static class Busca
+{
+    public const string Extensao = "pg_trgm";
+
+    public static void Indexar<T>(EntityTypeBuilder<T> b, System.Linq.Expressions.Expression<Func<T, object?>> coluna) where T : class =>
+        b.HasIndex(coluna).HasMethod("gin").HasOperators("gin_trgm_ops");
+}
+
 internal sealed class UsuarioMap : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> b)
@@ -41,7 +50,9 @@ internal sealed class ProdutoMap : IEntityTypeConfiguration<Produto>
         b.Property(x => x.PrecoVenda).HasPrecision(12, 2);
         b.Property(x => x.Custo).HasPrecision(12, 2);
         b.Property(x => x.Versao).IsConcurrencyToken().HasDefaultValue(1);
+        b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
         b.HasIndex(x => x.Nome).IsUnique();
+        Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
 
@@ -63,7 +74,9 @@ internal sealed class MateriaPrimaMap : IEntityTypeConfiguration<MateriaPrima>
         b.Ignore(x => x.SaldoDisponivel);
         b.Property(x => x.EstoqueMinimo).HasPrecision(12, 3);
         b.Property(x => x.Versao).IsConcurrencyToken();
+        b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
         b.HasIndex(x => x.Nome).IsUnique();
+        Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
 
@@ -187,6 +200,7 @@ internal sealed class ClienteMap : IEntityTypeConfiguration<Cliente>
         b.HasIndex(x => x.Documento).IsUnique();
         b.HasIndex(x => x.EnderecoCidade);
         b.HasIndex(x => x.TipoPessoa);
+        Busca.Indexar(b, x => x.BuscaNormalizada);
         b.ToTable(t => t.HasCheckConstraint("ck_clientes_cpf_cnpj_tamanho", "length(cpf_cnpj) IN (11, 14)"));
     }
 }
@@ -249,6 +263,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.ToTable("itens_orcamento", t => t.HasCheckConstraint("ck_itens_orcamento_quantidade", "quantidade > 0"));
         b.HasKey(x => x.Id);
         b.Property(x => x.ProdutoNome).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ProdutoNomeNormalizado).IsRequired().HasDefaultValue(string.Empty);
         b.Property(x => x.Descricao).HasMaxLength(500);
         b.Property(x => x.ValorUnitario).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.CustoUnitarioInterno).HasPrecision(12, 2);
@@ -270,6 +285,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.Navigation(x => x.Anexos).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.HasIndex(x => x.OrcamentoId);
         b.HasIndex(x => x.ProdutoId);
+        Busca.Indexar(b, x => x.ProdutoNomeNormalizado);
     }
 }
 

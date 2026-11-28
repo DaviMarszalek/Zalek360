@@ -52,7 +52,11 @@ public class Cliente : RaizAgregado
     public string? EnderecoBairro { get; private set; }
     public string? EnderecoCidade { get; private set; }
     public string? EnderecoUf { get; private set; }
-    /// <summary>Texto normalizado (minúsculo, sem acento) com nome, fantasia, e-mail, documento e telefones.</summary>
+    /// <summary>
+    /// Termos separados por espaço, nesta ordem: razão social, fantasia e contato (normalizados), e-mail, documento,
+    /// telefone e WhatsApp (como gravados), inscrição estadual e cidade (normalizadas). Termos vazios são omitidos.
+    /// O backfill SQL da migration BuscaNormalizadaProdutosMateriasItens repete esta composição (paridade testada).
+    /// </summary>
     public string BuscaNormalizada { get; private set; } = string.Empty;
 
     private Cliente() { }
@@ -173,7 +177,8 @@ public class Cliente : RaizAgregado
         BuscaNormalizada = string.Join(' ', new[]
         {
             TextoBusca.Normalizar(NomeRazaoSocial), TextoBusca.Normalizar(NomeFantasia), TextoBusca.Normalizar(ContatoNome),
-            Email ?? string.Empty, Documento, Telefone ?? string.Empty, WhatsApp ?? string.Empty
+            Email ?? string.Empty, Documento, Telefone ?? string.Empty, WhatsApp ?? string.Empty,
+            TextoBusca.Normalizar(InscricaoEstadual), TextoBusca.Normalizar(EnderecoCidade)
         }.Where(s => s.Length > 0));
     }
 }

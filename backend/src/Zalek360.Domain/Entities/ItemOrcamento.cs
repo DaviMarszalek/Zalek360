@@ -36,6 +36,8 @@ public class ItemOrcamento : Entidade
     public Guid ProdutoId { get; private set; }
     /// <summary>Nome do produto no momento do orçamento (snapshot; preserva o histórico se o catálogo mudar).</summary>
     public string ProdutoNome { get; private set; } = string.Empty;
+    /// <summary>ProdutoNome normalizado (TextoBusca), para a pesquisa de orçamentos por produto.</summary>
+    public string ProdutoNomeNormalizado { get; private set; } = string.Empty;
     public string? Descricao { get; private set; }
     public int Quantidade { get; private set; }
     public decimal ValorUnitario { get; private set; }
@@ -136,6 +138,7 @@ public class ItemOrcamento : Entidade
         Ordem = ordem;
         ProdutoId = d.ProdutoId;
         ProdutoNome = d.ProdutoNome.Trim();
+        ProdutoNomeNormalizado = TextoBusca.Normalizar(ProdutoNome);
         Descricao = TextoOpcional.Limpar(d.Descricao);
         Quantidade = d.Quantidade;
         ValorUnitario = Dinheiro.Arredondar(d.ValorUnitario);
