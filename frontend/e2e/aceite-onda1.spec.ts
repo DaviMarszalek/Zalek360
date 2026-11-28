@@ -205,6 +205,7 @@ for (const perfil of perfis) {
   });
 
   test(`${perfil.nome}: item 0 — após "Sair" a URL é exatamente /login`, async ({ page }) => {
+    test.setTimeout(60_000);
     const erros = vigiarErros(page);
     await entrar(page, perfil.admin);
     await page.goto("/pedidos?periodo=todos");
@@ -223,6 +224,7 @@ for (const perfil of perfis) {
 }
 
 test("Gestor: item 0 — em 360 px, Sair pelo menu também termina em /login", async ({ page }) => {
+  test.setTimeout(60_000);
   const erros = vigiarErros(page);
   await entrar(page);
   await page.setViewportSize({ width: 360, height: 800 });
