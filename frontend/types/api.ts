@@ -3,7 +3,8 @@
 export type TipoPessoa = "PessoaFisica" | "PessoaJuridica";
 export type PerfilUsuario = "Atendente" | "Gestor" | "Operador" | "Administrador";
 export type SituacaoOrcamento = "EmElaboracao" | "AguardandoRetorno" | "Aprovado" | "Recusado" | "Expirado" | "Cancelado";
-export type SituacaoPedido = "Aberto" | "EmProducao" | "Pronto" | "Entregue" | "Cancelado";
+/** Fluxo: Aberto → EmProducao → Pronto → NotaFiscalEmitida → Entregue (Cancelado até NotaFiscalEmitida). */
+export type SituacaoPedido = "Aberto" | "EmProducao" | "Pronto" | "Entregue" | "Cancelado" | "NotaFiscalEmitida";
 export type MeioContato = "WhatsApp" | "Ligacao" | "Email" | "Presencial" | "Outro";
 export type ResultadoDecisao = "Aprovado" | "Recusado" | "Cancelado" | "Expirado";
 export type CategoriaHistorico = "alteracao" | "contato" | "decisao" | "pedido";
@@ -150,6 +151,8 @@ export interface PedidoListaItem {
 /** Alertas calculados pela API só para pedidos não entregues/cancelados. `materiaisEmFalta`: "Nome (faltam N un)". */
 export interface AlertasPedido { semFichaTecnica: boolean; faltaMaterial: boolean; materiaisEmFalta: string[]; prazoVencido: boolean }
 
+/** PATCH /pedidos/{id}/status. Número (até 20) e data da NF só na transição para NotaFiscalEmitida; em outra transição → 400. */
+export interface AtualizarSituacaoPedidoRequisicao { novaSituacao: SituacaoPedido; observacao?: string | null; versao?: number; numeroNotaFiscal?: string | null; dataEmissaoNotaFiscal?: string | null }
 export interface PedidoDetalhe {
   id: string; numero: number; situacao: SituacaoPedido; cliente: ClienteCard;
   origem: { orcamentoId: string; orcamentoNumero: number; validadeOrcamento: string; aprovadoEm: string | null; meioContato: MeioContato | null; decisaoRegistradaPor: string | null };
@@ -157,6 +160,8 @@ export interface PedidoDetalhe {
   observacoesComerciais: string | null; observacaoDecisao: string | null; responsavelId: string; responsavel: string;
   itens: ItemDetalhe[]; resumo: ResumoFinanceiro; proximaSituacao: SituacaoPedido | null; podeCancelar: boolean;
   entregueEm: string | null; canceladoEm: string | null; motivoCancelamento: string | null; versao: number;
+  /** Preenchidos na etapa "Nota fiscal emitida" (opcionais; data no formato AAAA-MM-DD). */
+  numeroNotaFiscal?: string | null; dataEmissaoNotaFiscal?: string | null;
 }
 
 export interface Dashboard {

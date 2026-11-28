@@ -96,7 +96,7 @@ public sealed class PedidoAlertasPostgresTests
                 var d = NovoPedido(db, 9804, antigo, agora, u.Id, cliente.Id, produto.Id);
 
                 var e = NovoPedido(db, 9805, antigo, agora, u.Id, cliente.Id, produto.Id);
-                foreach (var s in new[] { SituacaoPedido.EmProducao, SituacaoPedido.Pronto, SituacaoPedido.Entregue }) e.AtualizarSituacao(s, null, agora, u.Id);
+                foreach (var s in new[] { SituacaoPedido.EmProducao, SituacaoPedido.Pronto, SituacaoPedido.NotaFiscalEmitida, SituacaoPedido.Entregue }) e.AtualizarSituacao(s, null, agora, u.Id);
                 db.Add(PendenciaFichaTecnicaPedido.Criar(e.Id, produto.Id, 2, agora));
                 db.Add(ReservaMateriaPrimaPedido.Criar(e.Id, tecido.Id, 9, agora, 0));
 
