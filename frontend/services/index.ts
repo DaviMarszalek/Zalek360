@@ -104,8 +104,8 @@ export const orcamentosService = {
 };
 
 export const pedidosService = {
-  listar: (p: { busca?: string; status?: SituacaoPedido | ""; responsavelId?: string; clienteId?: string; dataReferencia?: "Criacao" | "Entrega"; de?: string; ate?: string; pagina?: number }) =>
-    api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
+  listar: (p: { busca?: string; status?: SituacaoPedido | ""; responsavelId?: string; clienteId?: string; dataReferencia?: "Criacao" | "Entrega"; de?: string; ate?: string; pagina?: number; comPendencia?: boolean }) =>
+    api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, comPendencia: p.comPendencia ? "true" : undefined, tamanhoPagina: 20 }) }).then((r) => r.data),
   obter: (id: string) => api.get<PedidoDetalhe>(`/pedidos/${id}`).then((r) => r.data),
   historico: (id: string) => api.get<HistoricoEvento[]>(`/pedidos/${id}/historico`).then((r) => r.data),
   atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number) =>

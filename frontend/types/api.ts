@@ -138,7 +138,11 @@ export interface DecisaoResultado { orcamento: OrcamentoDetalhe; pedidoGerado: P
 export interface PedidoListaItem {
   id: string; numero: number; orcamentoId: string; orcamentoNumero: number; clienteId: string; cliente: string; data: string;
   valorTotal: number; prazoEntrega: string; responsavelId: string; responsavel: string; situacao: SituacaoPedido; criadoEm: string;
+  alertas: AlertasPedido;
 }
+
+/** Alertas calculados pela API só para pedidos não entregues/cancelados. `materiaisEmFalta`: "Nome (faltam N un)". */
+export interface AlertasPedido { semFichaTecnica: boolean; faltaMaterial: boolean; materiaisEmFalta: string[]; prazoVencido: boolean }
 
 export interface PedidoDetalhe {
   id: string; numero: number; situacao: SituacaoPedido; cliente: ClienteCard;
@@ -153,6 +157,7 @@ export interface Dashboard {
   indicadores: {
     orcamentosEmElaboracao: number; orcamentosCriadosHoje: number; aguardandoRetorno: number; aguardandoVencemEm3Dias: number;
     aprovadosNoMes: number; valorAprovadoNoMes: number; pedidosEmAndamento: number; pedidosConcluidosNoMes: number; mesReferencia: string; valorEntregueNoMes: number; inicioMes: string; fimMes: string; materiasParaReposicao: number;
+    pedidosComPendencia: number;
   };
   orcamentosRecentes: OrcamentoListaItem[];
   aguardandoRetorno: { id: string; numero: number; cliente: string; valorTotal: number; apresentadoEm: string | null; validade: string; diasParaVencer: number }[];
