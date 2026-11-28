@@ -11,8 +11,8 @@
 |---|---|---|
 | Pré-etapa (Parte C) | **Já concluída antes deste plano**: PR #3 (Fase 1, R1 definitiva) e PR #4 (AGENTS.md + docs/10) mesclados em 24/11/2026. Nada a refazer. | — |
 | Onda 0 — plano, contratos, linha de base | concluída | `integracao/melhorias-cadastro-pedidos` (inclui `item/00-base-e2e-estavel`) |
-| Onda 1 | em andamento: Banco (M1 busca, `item/06a-busca-modelo`), Pedidos (`item/03-alertas-pedidos`, `item/10-estoque-abas`), Clientes (`item/05-ie-cliente`, `item/02-cnpj`). Pesquisa entra após a M1 integrada. | — |
-| Onda 2 | pendente | — |
+| Onda 1 | **mesclada no main** (itens 00, 02 backend, 03, 05, 06, 10 + QA) | [PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16), merge `5a52995` |
+| Onda 2 | em andamento: M2/M3 integradas (`b7425e5`); Banco (M4 `item/04a-empresa-modelo`, M5 `item/01a-enderecos-modelo`, M6 `item/09a-listas-modelo`, empilhadas), Pedidos (`item/07b-nf-telas`), Catálogo (`item/08b-referencias-telas`); Clientes entra após a M5. | — |
 | Onda 3 | pendente | — |
 
 ## 2. Reconciliação do pedido com o repositório
@@ -209,4 +209,6 @@ Preenchido após a migration no banco da revisão.
 - 28/11/2026 — QA da Onda 1: **nenhum bloqueante**. Integrados os testes do QA (`AceiteOnda1PostgresTests`: matriz 200/401/403 dos endpoints novos e exclusivos da R1; regressão orçamento → pedido → estoque; `e2e/aceite-onda1.spec.ts`) e os ajustes `item/03b-ajustes-qa-onda1` (I1 pedido aberto sem reservas passa a ser pendência na lista/filtro/dashboard; M1 saída voluntária também no interceptor de 401; M2 CNPJ sem redirecionamento e com limite de 256 KB; M5 HTML da dica; M6 número do pedido com zeros). Pendentes menores registrados: M3 cota dos provedores de CNPJ (D11), M4 filtros da lista de pedidos lidos só ao abrir (padrão anterior), M5 `aria-controls` nas abas, M7 selo "Prazo vencido" repete "(atrasado)".
 - 28/11/2026 — Agente Banco concluiu M2 `20261128181902_ReferenciasProdutosMateriasPrimas` (`item/08-referencias-modelo`) e M3 `20261128191641_NotaFiscalPedido` (`item/07-nota-fiscal-modelo`, empilhada): comparador 0 divergências em ambas (M3: 21 tabelas, 244 colunas, 71 constraints, 78 índices, 4 sequências); dump antigo com contagens/hashes idênticos e backfill conferido; backend 222/0/0. Ficam para a Onda 2. A M3 exige "Nota fiscal emitida" nos specs `cenario-completo` e `estoque-vendas`.
 - 28/11/2026 — Portões finais da Onda 1 (máquina livre): backend **285/0/0**; typecheck OK; Vitest **68/68** ×3; build OK; Compose saudável.
+- 28/11/2026 — E2E da Onda 1 com a máquina livre: **33/33** (6,0 min). Sem commits novos de outros no origin/main. PR #16 aberto e mesclado com merge commit (5a52995); branch remota mantida (D2); main local atualizado.
+- 28/11/2026 — Onda 2 iniciada: M2 e M3 integradas na integração; backend **296/0/0**; comparador oficial **0 divergências** (21 tabelas, 244 colunas, 71 constraints, 78 índices, 4 sequências).
 - Migrations em linha: cada migration do Agente Banco é integrada antes da próxima começar (evita conflito de `ModelSnapshot` entre branches).
