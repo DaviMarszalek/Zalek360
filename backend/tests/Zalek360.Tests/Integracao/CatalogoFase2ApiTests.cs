@@ -48,6 +48,8 @@ public sealed class CatalogoFase2ApiTests
         var copia = await Ler<ProdutoDto>(await c.PostAsJsonAsync($"/api/produtos/{p.Id}/duplicar", new DuplicarProdutoRequest("Cópia do produto")));
         Assert.NotEqual(p.Id, copia.Id); Assert.Equal(p.Custo, copia.Custo); Assert.Equal(p.PrecoVenda, copia.PrecoVenda);
         Assert.Equal(p.Materiais![0], Assert.Single(copia.Materiais!)); Assert.False(copia.Usado);
+        // A cópia nunca herda a referência: recebe uma nova pela sequência (PRD-NNNN).
+        Assert.Matches("^PRD-[0-9]{4,}$", copia.Referencia); Assert.NotEqual(p.Referencia, copia.Referencia);
         Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync($"/api/produtos/{p.Id}/duplicar", new DuplicarProdutoRequest(" cópia DO produto "))).StatusCode);
 
         var atualizado = await Ler<ProdutoDto>(await c.PutAsJsonAsync($"/api/produtos/{p.Id}", request with { PrecoVenda = 55, Versao = p.Versao }));

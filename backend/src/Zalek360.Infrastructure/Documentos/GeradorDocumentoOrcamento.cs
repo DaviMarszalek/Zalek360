@@ -103,7 +103,7 @@ public sealed class GeradorDocumentoOrcamento : IGeradorDocumentoOrcamento
                                 linha.Cell().PaddingHorizontal(4).Text(i.Numero);
                                 linha.Cell().PaddingHorizontal(4).Column(prod =>
                                 {
-                                    prod.Item().Text(i.Produto).SemiBold();
+                                    prod.Item().Text(i.Titulo).SemiBold();
                                     if (!string.IsNullOrWhiteSpace(i.Descricao)) prod.Item().Text(i.Descricao).FontSize(8).FontColor(Cinza);
                                 });
                                 foreach (var valor in new[] { i.Quantidade, i.ValorUnitario, i.PersonalizacaoUnitaria, i.Total })
