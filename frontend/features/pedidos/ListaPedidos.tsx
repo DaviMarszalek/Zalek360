@@ -5,10 +5,11 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Eye, Info, Package, Search } from "lucide-react";
 import { AcoesLinha, Abas, BadgePedido, Botao, CabecalhoPagina, Cartao, Entrada, ErroCarregamento, Esqueleto, EstadoVazio, Etiqueta, Paginacao, Selecao } from "@/components/ui";
-import { intervaloDoPeriodo, opcoesPeriodo, Periodo, periodoDaUrl } from "@/features/comum";
+import { intervaloDoPeriodo, opcoesPeriodo, Periodo } from "@/features/comum";
 import { pedidosService } from "@/services";
 import { FiltroCliente } from "./FiltroCliente";
 import { AlertasDoPedido } from "./AlertasPedido";
+import { filtrosPedidosDaUrl } from "./filtrosUrl";
 import { useDebounce, useResponsaveis } from "@/hooks";
 import { erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -16,15 +17,18 @@ import { rotuloSituacaoPedido, situacoesPedido } from "@/lib/status";
 import { data, dataIsoDeInstante, diasEntre, hojeIso, moeda, numeroDocumento } from "@/utils/formatos";
 import type { SituacaoPedido } from "@/types/api";
 
-/** Prazo com destaque quando o pedido ainda não foi entregue e está atrasado ou vence em até 2 dias. */
-function Prazo({ prazo, situacao }: { prazo: string; situacao: SituacaoPedido }) {
+/**
+ * Prazo com destaque quando o pedido ainda não foi entregue e está atrasado ou vence em até 2 dias.
+ * Atrasado: só a cor; o sinal textual é o selo "Prazo vencido" da coluna Status (vem da API), para não repetir.
+ */
+function Prazo({ prazo, situacao, seloVencido }: { prazo: string; situacao: SituacaoPedido; seloVencido: boolean }) {
   const emAndamento = situacao !== "Entregue" && situacao !== "Cancelado";
   const dias = diasEntre(hojeIso(), prazo);
-  const atrasado = emAndamento && dias < 0;
-  const proximo = emAndamento && dias >= 0 && dias <= 2;
+  const atrasado = seloVencido || emAndamento && dias < 0;
+  const proximo = !atrasado && emAndamento && dias >= 0 && dias <= 2;
   return (
     <span className={cn("numero", atrasado ? "font-medium text-red-700" : proximo ? "font-medium text-amber-700" : "text-texto-suave")}>
-      {data(prazo)}{atrasado && <span className="ml-1 text-xs">(atrasado)</span>}{proximo && <span className="ml-1 text-xs">({dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `${dias} dias`})</span>}
+      {data(prazo)}{atrasado && !seloVencido && <span className="ml-1 text-xs">(atrasado)</span>}{proximo && <span className="ml-1 text-xs">({dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `${dias} dias`})</span>}
     </span>
   );
 }
@@ -32,27 +36,43 @@ function Prazo({ prazo, situacao }: { prazo: string; situacao: SituacaoPedido })
 export function ListaPedidos() {
   const params = useSearchParams();
   const router = useRouter();
-  const [status, setStatus] = useState<SituacaoPedido | "">((params.get("status") as SituacaoPedido) ?? "");
+  const [inicial] = useState(() => filtrosPedidosDaUrl(params));
+  const [status, setStatus] = useState<SituacaoPedido | "">(inicial.status);
   // Protótipo: período padrão "Últimos 30 dias"; ao chegar filtrando por status (ex.: dashboard), mostra todo o período.
-  const [periodo, setPeriodo] = useState<Periodo | "personalizado">(periodoDaUrl(params.get("periodo"), true) ?? (params.get("status") ? "todos" : "30"));
-  const [clienteId, setClienteId] = useState(params.get("clienteId") ?? "");
-  const [dataReferencia, setDataReferencia] = useState<"Criacao" | "Entrega">(params.get("dataReferencia") === "Entrega" ? "Entrega" : "Criacao");
-  const [de, setDe] = useState(params.get("de") ?? "");
-  const [ate, setAte] = useState(params.get("ate") ?? "");
+  const [periodo, setPeriodo] = useState<Periodo | "personalizado">(inicial.periodo);
+  const [clienteId, setClienteId] = useState(inicial.clienteId);
+  const [dataReferencia, setDataReferencia] = useState<"Criacao" | "Entrega">(inicial.dataReferencia);
+  const [de, setDe] = useState(inicial.de);
+  const [ate, setAte] = useState(inicial.ate);
   const periodoInvalido = periodo === "personalizado" && !!de && !!ate && de > ate;
   const intervalo = periodo === "personalizado" ? { de: de || undefined, ate: ate || undefined } : intervaloDoPeriodo(periodo);
   // "Com pendência" (sem ficha técnica, falta de material ou prazo vencido): lido da URL e mantido nela ao alternar.
-  const [comPendencia, setComPendenciaEstado] = useState(params.get("comPendencia") === "true");
+  const [comPendencia, setComPendenciaEstado] = useState(inicial.comPendencia);
+  const [busca, setBusca] = useState("");
+  const [responsavelId, setResponsavelId] = useState("");
+  const [pagina, setPagina] = useState(1);
+  // Sincronia com a URL: navegação externa (menu "Pedidos", links do dashboard/cliente, voltar do navegador) reaplica os
+  // filtros da URL e limpa os demais; a URL que a própria tela grava (filtro "Com pendência") não reinicia nada.
+  const chaveUrl = params.toString();
+  const [urlAplicada, setUrlAplicada] = useState(chaveUrl);
+  const [urlPropria, setUrlPropria] = useState<string | null>(null);
+  if (chaveUrl !== urlAplicada) {
+    setUrlAplicada(chaveUrl);
+    if (chaveUrl === urlPropria) setUrlPropria(null);
+    else {
+      const f = filtrosPedidosDaUrl(params);
+      setStatus(f.status); setPeriodo(f.periodo); setClienteId(f.clienteId); setDataReferencia(f.dataReferencia);
+      setDe(f.de); setAte(f.ate); setComPendenciaEstado(f.comPendencia); setBusca(""); setResponsavelId(""); setPagina(1);
+    }
+  }
   const setComPendencia = (valor: boolean) => {
     setComPendenciaEstado(valor);
     const novos = new URLSearchParams(params.toString());
     if (valor) novos.set("comPendencia", "true"); else novos.delete("comPendencia");
     const consulta = novos.toString();
+    setUrlPropria(consulta);
     router.replace(`/pedidos${consulta ? `?${consulta}` : ""}`, { scroll: false });
   };
-  const [busca, setBusca] = useState("");
-  const [responsavelId, setResponsavelId] = useState("");
-  const [pagina, setPagina] = useState(1);
   const termo = useDebounce(busca.trim());
   const responsaveis = useResponsaveis();
   const q = useQuery({
@@ -118,7 +138,7 @@ export function ListaPedidos() {
                         {dataIsoDeInstante(p.criadoEm) === hojeIso() && <Etiqueta className="border-emerald-200 bg-emerald-50 text-emerald-700">Novo</Etiqueta>}</div>
                         <div className="mt-0.5 text-xs text-texto-fraco">Orçamento <Link href={`/orcamentos/${p.orcamentoId}`} className="numero hover:text-primaria hover:underline" onClick={(e) => e.stopPropagation()}>{numeroDocumento(p.orcamentoNumero)}</Link></div></td>
                       <td className="max-w-[280px] truncate">{p.cliente}<div className="mt-0.5 truncate text-xs text-texto-fraco">Responsável: {p.responsavel}</div></td>
-                      <td className="whitespace-nowrap"><div className="numero text-texto-suave">Criado {data(p.data)}</div><div className="mt-0.5 text-xs text-texto-fraco">Prazo <Prazo prazo={p.prazoEntrega} situacao={p.situacao} /></div></td>
+                      <td className="whitespace-nowrap"><div className="numero text-texto-suave">Criado {data(p.data)}</div><div className="mt-0.5 text-xs text-texto-fraco">Prazo <Prazo prazo={p.prazoEntrega} situacao={p.situacao} seloVencido={!!p.alertas?.prazoVencido} /></div></td>
                       <td className="min-w-0 overflow-hidden text-center"><span className="numero inline-block max-w-full truncate align-middle font-medium" title={moeda(p.valorTotal)}>{moeda(p.valorTotal)}</span></td>
                       <td className="overflow-hidden"><BadgePedido situacao={p.situacao} /><AlertasDoPedido alertas={p.alertas} className="mt-1" /></td>
                       <td><AcoesLinha acoes={[{
