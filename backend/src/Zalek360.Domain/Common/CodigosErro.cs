@@ -11,6 +11,7 @@ public static class CodigosErro
     public const string ConflitoConcorrencia = "CONFLITO_CONCORRENCIA";
     public const string RegistroDuplicado = "REGISTRO_DUPLICADO";
     public const string RegistroRelacionado = "REGISTRO_RELACIONADO";
+    public const string ReferenciaDuplicada = "REFERENCIA_DUPLICADA";
     public const string ErroInterno = "ERRO_INTERNO";
 
     public const string ClienteDadosInvalidos = "CLIENTE_DADOS_INVALIDOS";
