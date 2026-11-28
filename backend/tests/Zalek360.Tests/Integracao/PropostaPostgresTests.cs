@@ -24,15 +24,15 @@ public sealed class PropostaPostgresTests
             var entrou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var sender = new EmailPropostaTeste { Aguardar = () => { entrou.TrySetResult(); return liberar.Task.WaitAsync(TimeSpan.FromSeconds(20)); } };
             var cs = new NpgsqlConnectionStringBuilder(admin) { Database = nome }.ConnectionString;
-            await using var anterior = new ZalekDbContext(new DbContextOptionsBuilder<ZalekDbContext>().UseNpgsql(cs).Options);
+            ZalekDbContext Contexto() => new(new DbContextOptionsBuilder<ZalekDbContext>().UseNpgsql(cs).Options);
             // Seed e orçamento são gravados pelo modelo atual (esquema completo); depois o banco volta ao esquema anterior
             // a ModelosEEnviosProposta, preservando os dados, e o upgrade abaixo é aplicado sobre eles.
-            await anterior.Database.MigrateAsync();
+            await using (var completo = Contexto()) await completo.Database.MigrateAsync();
             await using var f = new ApiPdfFactory(email: sender, postgres: cs);
             await f.PrepararSeedAsync();
             using var c = await PropostaApiTests.Login(f);
             var o = await PropostaApiTests.Criar(f, c);
-            await anterior.GetService<IMigrator>().MigrateAsync("20261124231443_CustoInternoNoItemOrcamento");
+            await using (var anterior = Contexto()) await anterior.GetService<IMigrator>().MigrateAsync("20261124231443_CustoInternoNoItemOrcamento");
             Assert.Equal(0L, await ContarAsync(cs, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'modelos_mensagem_proposta'"));
             using (var scope = f.Services.CreateScope())
             {
