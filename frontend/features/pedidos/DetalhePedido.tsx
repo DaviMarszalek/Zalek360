@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Ban, Check, FileText, Info } from "lucide-react";
-import { AreaTexto, Aviso, BadgePedido, Botao, CabecalhoPagina, Campo, Cartao, Carregando, ErroCarregamento, Etiqueta, Info2, Modal } from "@/components/ui";
+import { ArrowRight, Ban, Check, FileText, Info, Receipt } from "lucide-react";
+import { AreaTexto, Aviso, Entrada, BadgePedido, Botao, CabecalhoPagina, Campo, Cartao, Carregando, ErroCarregamento, Etiqueta, Info2, Modal } from "@/components/ui";
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, LinhaDoTempo, Voltar } from "@/features/comum";
 import { MateriaisDoPedido } from "@/features/pedidos/MateriaisDoPedido";
+import { descricaoNotaFiscal, errosNotaFiscal, requisicaoNotaFiscal, TAMANHO_MAXIMO_NUMERO_NF } from "@/features/pedidos/notaFiscal";
 import { useUsuarioAtual } from "@/hooks";
 import { anexosService, pedidosService } from "@/services";
 import { erroCampo, erroDaApi } from "@/lib/api";
@@ -59,15 +60,24 @@ function FaixaOrigem({ p }: { p: PedidoDetalhe }) {
   );
 }
 
-/** Avisos de situação que exigem atenção (o protótipo mostra o fluxo; aqui ficam cancelamento, entrega e atraso). */
+/** Mostra a NF quando o pedido está na etapa ou já tem número/data registrados (inclusive depois de entregue ou cancelado). */
+const temNotaFiscal = (p: PedidoDetalhe) => p.situacao === "NotaFiscalEmitida" || !!(p.numeroNotaFiscal || p.dataEmissaoNotaFiscal);
+
+/** Avisos de situação que exigem atenção (o protótipo mostra o fluxo; aqui ficam cancelamento, entrega, nota fiscal e atraso). */
 function AvisoSituacao({ p }: { p: PedidoDetalhe }) {
   if (p.situacao === "Cancelado")
     return <Aviso tipo="erro" className="bg-white" titulo={`Pedido cancelado em ${p.canceladoEm ? dataHora(p.canceladoEm) : ""}`}>Motivo: {p.motivoCancelamento}</Aviso>;
   if (p.situacao === "Entregue")
-    return <Aviso tipo="sucesso" titulo={`Pedido entregue em ${p.entregueEm ? dataHora(p.entregueEm) : ""}`}>Fluxo concluído. O pedido não pode mais mudar de status.</Aviso>;
+    return <Aviso tipo="sucesso" titulo={`Pedido entregue em ${p.entregueEm ? dataHora(p.entregueEm) : ""}`}>
+      Fluxo concluído. O pedido não pode mais mudar de status.{temNotaFiscal(p) && <> {descricaoNotaFiscal(p.numeroNotaFiscal, p.dataEmissaoNotaFiscal)}.</>}
+    </Aviso>;
   const dias = diasEntre(hojeIso(), p.prazoEntrega);
   if (dias < 0)
     return <Aviso tipo="erro" titulo={`Prazo de entrega vencido em ${data(p.prazoEntrega)}`}>O pedido está {rotuloSituacaoPedido[p.situacao].toLowerCase()} e passou {Math.abs(dias)} {Math.abs(dias) === 1 ? "dia" : "dias"} do prazo combinado com o cliente.</Aviso>;
+  if (p.situacao === "Pronto")
+    return <Aviso tipo="info" titulo="Próxima etapa: nota fiscal emitida">Antes de marcar como entregue, registre que a nota fiscal foi emitida. O Zalek360 não emite a nota; só guarda o número e a data para acompanhamento.</Aviso>;
+  if (p.situacao === "NotaFiscalEmitida")
+    return <Aviso tipo="info" titulo={descricaoNotaFiscal(p.numeroNotaFiscal, p.dataEmissaoNotaFiscal)}>Próxima etapa: marcar o pedido como entregue ao cliente.</Aviso>;
   return null;
 }
 
@@ -78,10 +88,15 @@ function ModalStatus({ p, alvo, aoFechar }: { p: PedidoDetalhe; alvo: SituacaoPe
   const toast = useToast();
   const [obs, setObs] = useState("");
   const [erro, setErro] = useState<ErroApi | null>(null);
+  const hoje = hojeIso();
+  const [notaFiscal, setNotaFiscal] = useState({ numero: "", dataEmissao: hoje });
   const cancelando = alvo === "Cancelado";
-  const fechar = () => { setObs(""); setErro(null); aoFechar(); };
+  const emitindoNf = alvo === "NotaFiscalEmitida";
+  const errosNf = emitindoNf ? errosNotaFiscal(notaFiscal, hoje) : {};
+  const nfInvalida = !!(errosNf.numero || errosNf.dataEmissao);
+  const fechar = () => { setObs(""); setErro(null); setNotaFiscal({ numero: "", dataEmissao: hoje }); aoFechar(); };
   const m = useMutation({
-    mutationFn: () => pedidosService.atualizarStatus(p.id, alvo!, obs, p.versao),
+    mutationFn: () => pedidosService.atualizarStatus(p.id, alvo!, obs, p.versao, emitindoNf ? requisicaoNotaFiscal(notaFiscal) : undefined),
     onSuccess: (d) => {
       qc.setQueryData(["pedido", p.id], d);
       for (const k of [["pedido", p.id], ["pedidos"], ["dashboard"], ["cliente", p.cliente.id], ["estoque"]]) qc.invalidateQueries({ queryKey: k });
@@ -96,10 +111,23 @@ function ModalStatus({ p, alvo, aoFechar }: { p: PedidoDetalhe; alvo: SituacaoPe
       descricao={cancelando ? "O cancelamento é definitivo e fica registrado no histórico do pedido e do cliente."
         : `${rotuloSituacaoPedido[p.situacao]} → ${alvo ? rotuloSituacaoPedido[alvo] : ""}. O status avança uma etapa por vez.`}
       rodape={<><Botao variante="secundaria" onClick={fechar}>Voltar</Botao>
-        <Botao variante={cancelando ? "perigo" : "primaria"} carregando={m.isPending} onClick={() => m.mutate()}
+        <Botao variante={cancelando ? "perigo" : "primaria"} carregando={m.isPending} disabled={nfInvalida} onClick={() => m.mutate()}
           icone={cancelando ? <Ban className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}>{cancelando ? "Cancelar pedido" : `Mover para ${alvo ? rotuloSituacaoPedido[alvo] : ""}`}</Botao></>}>
       <div className="space-y-4">
         {erro && <Aviso tipo="erro">{erro.message}{erro.errors.materiais?.map((mensagem, i) => <p key={i} className="mt-1">{mensagem}</p>)}</Aviso>}
+        {emitindoNf && <>
+          <Aviso tipo="info" titulo="O Zalek360 não emite nota fiscal">Emita a nota no seu sistema fiscal e registre aqui só o acompanhamento. Número e data são opcionais; depois desta etapa o pedido pode ser marcado como entregue.</Aviso>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo rotulo="Número da nota fiscal" erro={errosNf.numero ?? erroCampo(erro, "numeroNotaFiscal")} ajuda="Opcional.">
+              <Entrada value={notaFiscal.numero} maxLength={TAMANHO_MAXIMO_NUMERO_NF} autoComplete="off" placeholder="Ex.: 1234"
+                onChange={(e) => setNotaFiscal({ ...notaFiscal, numero: e.target.value })} invalido={!!(errosNf.numero || erroCampo(erro, "numeroNotaFiscal"))} />
+            </Campo>
+            <Campo rotulo="Data de emissão" erro={errosNf.dataEmissao ?? erroCampo(erro, "dataEmissaoNotaFiscal")} ajuda="Opcional; até hoje.">
+              <Entrada type="date" value={notaFiscal.dataEmissao} max={hoje}
+                onChange={(e) => setNotaFiscal({ ...notaFiscal, dataEmissao: e.target.value })} invalido={!!(errosNf.dataEmissao || erroCampo(erro, "dataEmissaoNotaFiscal"))} />
+            </Campo>
+          </div>
+        </>}
         <Campo rotulo={cancelando ? "Motivo do cancelamento" : "Observação (opcional)"} obrigatorio={cancelando} erro={erroCampo(erro, "observacao") ?? erroCampo(erro, "novaSituacao")}>
           <AreaTexto value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} invalido={!!erroCampo(erro, "observacao")}
             placeholder={cancelando ? "Ex.: cliente desistiu da compra após a aprovação." : "Ex.: arte liberada pela produção."} />
@@ -182,6 +210,13 @@ export function DetalhePedido() {
 
         <aside className="space-y-5">
           <Cartao titulo="Cliente"><CartaoCliente cliente={p.cliente} /></Cartao>
+          {temNotaFiscal(p) && <Cartao titulo={<span className="flex items-center gap-2"><Receipt className="h-4 w-4 text-texto-fraco" aria-hidden />Nota fiscal</span>}>
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <Info2 rotulo="Número"><span className="numero">{p.numeroNotaFiscal || "Não informado"}</span></Info2>
+              <Info2 rotulo="Data de emissão"><span className="numero">{p.dataEmissaoNotaFiscal ? data(p.dataEmissaoNotaFiscal) : "Não informada"}</span></Info2>
+            </dl>
+            <p className="mt-3 text-xs text-texto-fraco">Registro de acompanhamento. A nota é emitida fora do Zalek360.</p>
+          </Cartao>}
           <Cartao titulo={<span className="flex items-center gap-2">Resumo financeiro <Herdado /></span>}>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-texto-fraco">Subtotal dos produtos</dt><dd className="numero">{moeda(p.resumo.subtotalProdutos)}</dd></div>
