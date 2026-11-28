@@ -6,6 +6,7 @@ import { History } from "lucide-react";
 import { Cartao, ErroCarregamento, Esqueleto, EstadoVazio, Paginacao, Selecao } from "@/components/ui";
 import { estoqueService } from "@/services";
 import { erroDaApi } from "@/lib/api";
+import { numeroDocumento } from "@/utils/formatos";
 import type { MateriaPrima } from "@/types/api";
 import { numero } from "./apoio";
 
@@ -39,7 +40,7 @@ export function AbaMovimentacoes({ materias }: { materias: MateriaPrima[] }) {
                   <td>{x.tipoDescricao}{x.observacao && <p className="text-xs text-texto-fraco">{x.observacao}</p>}</td>
                   <td className={`numero whitespace-nowrap text-right font-medium ${x.variacao < 0 ? "text-red-700" : "text-emerald-700"}`}>{x.variacao > 0 ? "+" : ""}{numero(x.variacao)} {unidades.get(x.materiaPrimaId) ?? ""}</td>
                   <td className="numero whitespace-nowrap text-right text-texto-suave">{x.saldoFisicoApos === null ? "—" : `${numero(x.saldoFisicoApos)} ${unidades.get(x.materiaPrimaId) ?? ""}`}</td>
-                  <td>{x.pedidoId ? <Link href={`/pedidos/${x.pedidoId}`} className="text-primaria hover:underline">Pedido #{x.pedidoNumero}</Link> : "—"}</td>
+                  <td>{x.pedidoId ? <Link href={`/pedidos/${x.pedidoId}`} className="text-primaria hover:underline">Pedido {x.pedidoNumero != null ? numeroDocumento(x.pedidoNumero) : ""}</Link> : "—"}</td>
                 </tr>)}
               </tbody></table></div>
               <Paginacao pagina={q.data.pagina} totalPaginas={q.data.totalPaginas} total={q.data.total} exibindo={q.data.itens.length} nome={["movimentação", "movimentações"]} aoMudar={setPagina} />

@@ -9,11 +9,15 @@ export const api = axios.create({
   headers: { Accept: "application/json" },
 });
 
+/** Saída voluntária em andamento: respostas 401 não viram "sessão expirada" com redirect. */
+let saindo = false;
+export function marcarSaidaVoluntaria(valor: boolean) { saindo = valor; }
+
 api.interceptors.response.use(
   (resposta) => resposta,
   (erro: AxiosError<ErroApi>) => {
     const url = erro.config?.url ?? "";
-    if (erro.response?.status === 401 && typeof window !== "undefined" && !url.includes("/auth/login") && !url.includes("/auth/me")) {
+    if (erro.response?.status === 401 && !saindo && typeof window !== "undefined" && !url.includes("/auth/login") && !url.includes("/auth/me")) {
       const destino = window.location.pathname + window.location.search;
       window.location.href = `/login?redirect=${encodeURIComponent(destino)}`;
     }

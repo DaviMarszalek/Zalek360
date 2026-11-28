@@ -68,7 +68,7 @@ public sealed class PedidoAlertasPostgresTests
             using var c = await PropostaApiTests.Login(f, "gestao@zalekpersonalizados.com.br");
             var hoje = f.Relogio.HojeLocal; var agora = f.Relogio.AgoraUtc;
 
-            Guid semFicha, comFalta, semAlerta, vencido, entregue, cancelado, legado;
+            Guid semFicha, comFalta, semAlerta, vencido, entregue, cancelado, legado, semReserva = Guid.Empty;
             using (var scope = f.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ZalekDbContext>();
@@ -94,6 +94,10 @@ public sealed class PedidoAlertasPostgresTests
 
                 var antigo = hoje.AddDays(-60);
                 var d = NovoPedido(db, 9804, antigo, agora, u.Id, cliente.Id, produto.Id);
+                db.Add(ReservaMateriaPrimaPedido.Criar(d.Id, botao.Id, 1, agora, 1));           // completa: só o prazo sinaliza
+
+                // Aberto sem nenhuma reserva ativa e sem pendência de ficha: materiais ainda não definidos.
+                var sr = NovoPedido(db, 9808, hoje, agora, u.Id, cliente.Id, produto.Id);
 
                 var e = NovoPedido(db, 9805, antigo, agora, u.Id, cliente.Id, produto.Id);
                 foreach (var s in new[] { SituacaoPedido.EmProducao, SituacaoPedido.Pronto, SituacaoPedido.Entregue }) e.AtualizarSituacao(s, null, agora, u.Id);
@@ -114,6 +118,7 @@ public sealed class PedidoAlertasPostgresTests
                 await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE pedidos SET controle_materiais = false WHERE id = {h.Id}");
                 Assert.True(a.PrazoEntrega >= hoje && d.PrazoEntrega < hoje);
                 (semFicha, comFalta, semAlerta, vencido, entregue, cancelado, legado) = (a.Id, b.Id, cOk.Id, d.Id, e.Id, g.Id, h.Id);
+                semReserva = sr.Id;
             }
 
             var todos = (await Todos(c, "")).ToDictionary(x => x.Id);
@@ -126,6 +131,9 @@ public sealed class PedidoAlertasPostgresTests
             Assert.False(nenhum.SemFichaTecnica || nenhum.FaltaMaterial || nenhum.PrazoVencido); Assert.Empty(nenhum.MateriaisEmFalta);
             var prazo = todos[vencido].Alertas;
             Assert.True(prazo.PrazoVencido); Assert.False(prazo.SemFichaTecnica || prazo.FaltaMaterial);
+            var naoDefinidos = todos[semReserva].Alertas;
+            Assert.True(naoDefinidos.FaltaMaterial); Assert.False(naoDefinidos.SemFichaTecnica || naoDefinidos.PrazoVencido);
+            Assert.Equal(["Materiais ainda não definidos"], naoDefinidos.MateriaisEmFalta);
             foreach (var fechado in new[] { entregue, cancelado, legado })
             {
                 var al = todos[fechado].Alertas;
@@ -134,7 +142,7 @@ public sealed class PedidoAlertasPostgresTests
 
             var com = await Ler<ListaComContagemDto<PedidoListaItemDto>>(await c.GetAsync("/api/pedidos?comPendencia=true&tamanhoPagina=100"));
             var idsCom = (await Todos(c, "&comPendencia=true")).Select(x => x.Id).ToHashSet();
-            Assert.Subset(idsCom, new HashSet<Guid> { semFicha, comFalta, vencido });
+            Assert.Subset(idsCom, new HashSet<Guid> { semFicha, comFalta, vencido, semReserva });
             Assert.DoesNotContain(semAlerta, idsCom); Assert.DoesNotContain(entregue, idsCom); Assert.DoesNotContain(cancelado, idsCom);
             Assert.DoesNotContain(legado, idsCom);
             Assert.Equal(0, com.ContagemPorSituacao["Entregue"]); Assert.Equal(0, com.ContagemPorSituacao["Cancelado"]);

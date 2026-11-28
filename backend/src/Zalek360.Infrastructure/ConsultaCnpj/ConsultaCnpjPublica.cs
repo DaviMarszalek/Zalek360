@@ -17,6 +17,7 @@ namespace Zalek360.Infrastructure.ConsultaCnpj;
 internal sealed class ConsultaCnpjPublica : IConsultaCnpj
 {
     public static readonly TimeSpan TimeoutPadrao = TimeSpan.FromSeconds(5);
+    internal const long TamanhoMaximoResposta = 256 * 1024;
     public static readonly TimeSpan DuracaoCache = TimeSpan.FromMinutes(10);
 
     public const string MensagemNaoEncontrado = "CNPJ não encontrado nas bases públicas. Preencha os dados manualmente.";
@@ -117,8 +118,27 @@ internal sealed class ConsultaCnpjPublica : IConsultaCnpj
                 _logger.LogWarning("Consulta de CNPJ: {Provedor} respondeu {Status}.", provedor, (int)resposta.StatusCode);
                 return RespostaProvedorCnpj.Falha;
             }
+            // Resposta limitada a 256 KB: um cadastro de CNPJ tem poucos KB; acima disso é descartado.
+            if (resposta.Content.Headers.ContentLength > TamanhoMaximoResposta)
+            {
+                _logger.LogWarning("Consulta de CNPJ: resposta grande demais em {Provedor}.", provedor);
+                return RespostaProvedorCnpj.Falha;
+            }
             await using var corpo = await resposta.Content.ReadAsStreamAsync(limite.Token);
-            using var json = await JsonDocument.ParseAsync(corpo, cancellationToken: limite.Token);
+            using var copia = new MemoryStream();
+            var buffer = new byte[16 * 1024];
+            int lidos;
+            while ((lidos = await corpo.ReadAsync(buffer, limite.Token)) > 0)
+            {
+                if (copia.Length + lidos > TamanhoMaximoResposta)
+                {
+                    _logger.LogWarning("Consulta de CNPJ: resposta grande demais em {Provedor}.", provedor);
+                    return RespostaProvedorCnpj.Falha;
+                }
+                copia.Write(buffer, 0, lidos);
+            }
+            copia.Position = 0;
+            using var json = await JsonDocument.ParseAsync(copia, cancellationToken: limite.Token);
             return json.RootElement.ValueKind == JsonValueKind.Object ? mapear(json.RootElement) : RespostaProvedorCnpj.Falha;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -152,7 +172,9 @@ public static class ConsultaCnpjRegistro
                 c.Timeout = TimeSpan.FromSeconds(10); // salvaguarda; o limite efetivo é de 5 s por provedor
                 c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
                 c.DefaultRequestHeaders.UserAgent.ParseAdd("Zalek360/1.0");
-            });
+            })
+            // Sem seguir redirecionamentos: a consulta nunca sai do host fixo do provedor.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddSingleton<IConsultaCnpj, ConsultaCnpjPublica>();
         return services;
     }
