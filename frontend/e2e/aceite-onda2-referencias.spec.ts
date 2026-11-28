@@ -118,6 +118,9 @@ for (const admin of [false, true]) {
     const s = sufixo();
     const nome = `Material Ref ${perfil} ${s}`;
     const propria = `MPE2E-${s}`;
+    // A busca de matérias-primas filtra a lista já carregada: a segunda matéria-prima é criada antes de abrir a tela.
+    const outroNome = `Outro Material Ref ${perfil} ${s}`;
+    await postar(page, "/api/estoque/materias-primas", { nome: outroNome, unidade: "un", quantidadeDisponivel: 0, estoqueMinimo: 0 });
 
     await page.goto("/estoque");
     await page.getByRole("button", { name: "Nova matéria-prima", exact: true }).click();
@@ -157,8 +160,6 @@ for (const admin of [false, true]) {
     await expect(linha.getByRole("cell").first()).toHaveText(propria);
 
     // Duplicada: outra matéria-prima tentando usar a mesma referência.
-    const outroNome = `Outro Material Ref ${perfil} ${s}`;
-    await postar(page, "/api/estoque/materias-primas", { nome: outroNome, unidade: "un", quantidadeDisponivel: 0, estoqueMinimo: 0 });
     await page.getByRole("textbox", { name: "Buscar matérias-primas" }).fill(outroNome);
     const outraLinha = painel.getByRole("row").filter({ has: page.getByText(outroNome, { exact: true }) });
     await outraLinha.getByRole("button", { name: `Editar matéria-prima ${outroNome}`, exact: true }).click();
