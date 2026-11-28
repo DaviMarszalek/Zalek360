@@ -22,13 +22,14 @@ internal sealed class PedidoQueries : IPedidoQueries
     /// Pedido em andamento (nem entregue nem cancelado) com ao menos um alerta da lista: pendência de ficha técnica
     /// não resolvida, reserva com quantidade pendente (mesma regra de "falta" da aba de materiais) ou prazo anterior a
     /// <paramref name="hoje"/> (data local do fuso do sistema). Usado no filtro "Com pendência" e no indicador do dashboard.
+    /// Ficha e falta só valem com controle de materiais ativo, como no detalhe do pedido (pedidos legados não sinalizam).
     /// </summary>
     internal static Expression<Func<Pedido, bool>> TemPendencia(ZalekDbContext db, DateOnly hoje) =>
         p => p.Situacao != SituacaoPedido.Entregue && p.Situacao != SituacaoPedido.Cancelado
              && (p.PrazoEntrega < hoje
-                 || db.PendenciasFichaTecnicaPedido.Any(x => x.PedidoId == p.Id && x.ResolvidaEm == null)
-                 || db.ReservasMateriasPrimasPedido.Any(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada
-                                                             && x.QuantidadeReservada < x.Quantidade));
+                 || p.ControleMateriais && db.PendenciasFichaTecnicaPedido.Any(x => x.PedidoId == p.Id && x.ResolvidaEm == null)
+                 || p.ControleMateriais && db.ReservasMateriasPrimasPedido.Any(x => x.PedidoId == p.Id && x.Situacao == SituacaoReservaMaterial.Reservada
+                                                                                && x.QuantidadeReservada < x.Quantidade));
 
     private static Expression<Func<T, bool>> Negar<T>(Expression<Func<T, bool>> condicao) =>
         Expression.Lambda<Func<T, bool>>(Expression.Not(condicao.Body), condicao.Parameters);
@@ -101,7 +102,7 @@ internal sealed class PedidoQueries : IPedidoQueries
             {
                 p.Id, p.Numero, p.OrcamentoOrigemId, OrcamentoNumero = p.OrcamentoOrigem!.Numero, p.ClienteId,
                 ClienteTipo = p.Cliente!.TipoPessoa, ClienteRazao = p.Cliente.NomeRazaoSocial, ClienteFantasia = p.Cliente.NomeFantasia,
-                p.DataPedido, p.ValorTotal, p.PrazoEntrega, p.ResponsavelId, Responsavel = p.Responsavel!.Nome, p.Situacao, p.CriadoEm,
+                p.DataPedido, p.ValorTotal, p.PrazoEntrega, p.ResponsavelId, Responsavel = p.Responsavel!.Nome, p.Situacao, p.CriadoEm, p.ControleMateriais,
                 // Alertas no mesmo comando SQL da página (subconsulta EXISTS + coleção correlacionada): sem N+1.
                 SemFicha = _db.PendenciasFichaTecnicaPedido.Any(x => x.PedidoId == p.Id && x.ResolvidaEm == null),
                 Faltas = _db.ReservasMateriasPrimasPedido
@@ -115,10 +116,11 @@ internal sealed class PedidoQueries : IPedidoQueries
         {
             var emAndamento = p.Situacao is not (SituacaoPedido.Entregue or SituacaoPedido.Cancelado);
             // Diferença calculada em memória: o SQLite dos testes não soma/subtrai decimal no banco.
-            var faltas = p.Faltas.OrderBy(x => TextoBusca.Normalizar(x.Nome), StringComparer.Ordinal)
+            // Pedido legado (sem controle de materiais): o detalhe não aponta pendência de materiais/ficha; a lista também não.
+            var faltas = !p.ControleMateriais ? new List<string>() : p.Faltas.OrderBy(x => TextoBusca.Normalizar(x.Nome), StringComparer.Ordinal)
                 .Select(x => TextoFalta(x.Nome, x.Unidade, x.Quantidade - x.QuantidadeReservada)).ToList();
             var alertas = emAndamento
-                ? new AlertasPedidoDto(p.SemFicha, faltas.Count > 0, faltas, p.PrazoEntrega < hoje)
+                ? new AlertasPedidoDto(p.ControleMateriais && p.SemFicha, faltas.Count > 0, faltas, p.PrazoEntrega < hoje)
                 : AlertasPedidoDto.Nenhum;
             return new PedidoListaItemDto(
                 p.Id, p.Numero, p.OrcamentoOrigemId, p.OrcamentoNumero, p.ClienteId,
