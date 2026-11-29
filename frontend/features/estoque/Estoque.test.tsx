@@ -21,7 +21,16 @@ const servico = vi.hoisted(() => ({
   materias: vi.fn(), pendencias: vi.fn(), compras: vi.fn(), fichas: vi.fn(), listarMovimentos: vi.fn(), movimentos: vi.fn(),
   criarMateria: vi.fn(), atualizarMateria: vi.fn(),
 }));
-vi.mock("@/services", () => ({ estoqueService: servico }));
+const apoio = vi.hoisted(() => ({ perfil: "Gestor" }));
+vi.mock("@/services", () => ({
+  estoqueService: servico,
+  authService: { me: vi.fn(async () => ({ id: "u1", nome: "Usuário", perfil: apoio.perfil })) },
+  catalogoService: { opcoesAtivas: vi.fn(async () => [
+    { id: "c1", tipo: "CategoriaMateriaPrima", nome: "Tecidos", ativo: true, ordem: 0, versao: 1 },
+    { id: "c2", tipo: "CategoriaMateriaPrima", nome: "Tintas", ativo: true, ordem: 1, versao: 1 },
+    { id: "x1", tipo: "CorPeca", nome: "Azul", ativo: true, ordem: 0, versao: 1 },
+  ]) },
+}));
 
 function renderizar() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -124,5 +133,38 @@ describe("Estoque em abas", () => {
     await user.clear(referencia);
     await user.click(within(dialogo).getByRole("button", { name: "Salvar matéria-prima" }));
     await waitFor(() => expect(servico.atualizarMateria).toHaveBeenCalledWith("m1", expect.objectContaining({ referencia: null })));
+  });
+
+  it("categoria: coluna, filtro e select com as categorias ativas, mantendo a categoria antiga como atual", async () => {
+    const user = userEvent.setup();
+    servico.materias.mockResolvedValue([material("m1", "Tecido", { categoria: "Tecidos", categoriaOpcaoId: "c1" }), material("m2", "Linha", { categoria: "Aviamentos antigos" })]);
+    servico.atualizarMateria.mockResolvedValue(material("m2", "Linha"));
+    renderizar();
+    expect(await screen.findByRole("columnheader", { name: "Categoria" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Tecidos" })).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por categoria" }), "Tecidos");
+    expect(screen.queryByText("Linha")).toBeNull();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar por categoria" }), "");
+
+    await user.click(screen.getByRole("button", { name: "Editar matéria-prima Linha" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Editar matéria-prima" });
+    const categoria = within(dialogo).getByLabelText("Categoria") as HTMLSelectElement;
+    await waitFor(() => expect(within(categoria).getAllByRole("option").map((o) => o.textContent)).toEqual(["Sem categoria", "Aviamentos antigos (atual)", "Tecidos", "Tintas"]));
+    expect(categoria.selectedOptions[0].textContent).toBe("Aviamentos antigos (atual)");
+    // Gestor só escolhe: sem link para gerenciar.
+    expect(within(dialogo).queryByRole("link", { name: "Gerenciar categorias" })).toBeNull();
+    await user.selectOptions(categoria, "c2");
+    await user.click(within(dialogo).getByRole("button", { name: "Salvar matéria-prima" }));
+    await waitFor(() => expect(servico.atualizarMateria).toHaveBeenCalledWith("m2", expect.objectContaining({ categoria: "Tintas", categoriaOpcaoId: "c2" })));
+  });
+
+  it("Administrador vê o link para gerenciar as categorias em Configurações", async () => {
+    apoio.perfil = "Administrador";
+    const user = userEvent.setup();
+    renderizar();
+    await user.click(await screen.findByRole("button", { name: "Nova matéria-prima" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Nova matéria-prima" });
+    expect((await within(dialogo).findByRole("link", { name: "Gerenciar categorias" })).getAttribute("href")).toBe("/configuracoes?grupo=CategoriaMateriaPrima");
+    apoio.perfil = "Gestor";
   });
 });

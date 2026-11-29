@@ -11,7 +11,7 @@ export function TabelaMaterias({ itens, reposicao, aoVerHistorico, aoEditar, aoP
   aoDefinirAtivo: (m: MateriaPrima, ativo: boolean) => void;
 }) {
   return (
-    <div className="overflow-x-auto"><table className="tabela w-full min-w-[1180px] text-sm"><thead><tr><th>Referência</th><th>Matéria-prima</th><th className="text-right">Saldo físico</th><th className="text-right">Reservado</th><th className="text-right">Livre p/ pedidos</th><th className="text-right">Estoque mínimo</th><th className="text-right">Reposição sugerida</th><th className="text-right">A receber</th><th className="text-right">Falta comprar</th><th>Status</th><th className="w-36 text-right">Ações</th></tr></thead><tbody>
+    <div className="overflow-x-auto"><table className="tabela w-full min-w-[1280px] text-sm"><thead><tr><th>Referência</th><th>Matéria-prima</th><th>Categoria</th><th className="text-right">Saldo físico</th><th className="text-right">Reservado</th><th className="text-right">Livre p/ pedidos</th><th className="text-right">Estoque mínimo</th><th className="text-right">Reposição sugerida</th><th className="text-right">A receber</th><th className="text-right">Falta comprar</th><th>Status</th><th className="w-36 text-right">Ações</th></tr></thead><tbody>
       {itens.map((m) => {
         const livre = m.saldoDisponivel;
         const falta = m.faltaComprar;
@@ -19,6 +19,7 @@ export function TabelaMaterias({ itens, reposicao, aoVerHistorico, aoEditar, aoP
         return <tr key={m.id} className={`group ${!m.ativo ? "opacity-60" : ""}`}>
           <td className="numero whitespace-nowrap text-texto-suave">{m.referencia || "—"}</td>
           <td><span className="font-medium text-texto">{m.nome}</span><span className="ml-2 text-xs text-texto-fraco">({m.unidade})</span></td>
+          <td className="text-texto-suave">{m.categoria || "—"}</td>
           <td className="numero text-right font-medium whitespace-nowrap">{numero(m.quantidadeDisponivel)} <span className="text-xs font-normal text-texto-fraco">{m.unidade}</span></td>
           <td className="numero text-right text-texto-suave whitespace-nowrap">{numero(m.quantidadeReservada)} {m.unidade}{m.quantidadePendente > 0 && <p className="text-xs text-amber-700">Pendente: {numero(m.quantidadePendente)} {m.unidade}</p>}</td>
           <td className={`numero text-right font-medium whitespace-nowrap ${livre < 0 ? "text-red-700" : "text-texto"}`}>{numero(livre)} {m.unidade}</td>

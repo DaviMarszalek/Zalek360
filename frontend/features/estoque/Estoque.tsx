@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ClipboardList, History, PackageCheck, Plus, Search, Truck } from "lucide-react";
 import { Abas, AcoesLinha, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
-import { estoqueService } from "@/services";
+import { catalogoService, estoqueService } from "@/services";
+import { useUsuarioAtual } from "@/hooks";
+import { opcoesDoSelect, valorDoSelect } from "@/features/orcamentos/SelecaoOpcao";
 import { useToast } from "@/components/ui/toast";
 import { erroCampo, erroDaApi } from "@/lib/api";
 import { comReferencia, maiusculas, numeroDocumento } from "@/utils/formatos";
@@ -18,8 +20,8 @@ import { dataHoje, numero } from "./apoio";
 import { PendenciasMateriais } from "./PendenciasMateriais";
 import { TabelaMaterias } from "./TabelaMaterias";
 
-type MaterialForm = { nome: string; referencia: string; quantidadeDisponivel: number; estoqueMinimo: number };
-const materialVazio: MaterialForm = { nome: "", referencia: "", quantidadeDisponivel: 0, estoqueMinimo: 0 };
+type MaterialForm = { nome: string; referencia: string; quantidadeDisponivel: number; estoqueMinimo: number; categoria: string; categoriaOpcaoId: string };
+const materialVazio: MaterialForm = { nome: "", referencia: "", quantidadeDisponivel: 0, estoqueMinimo: 0, categoria: "", categoriaOpcaoId: "" };
 type CompraForm = { materiaPrimaId: string; quantidade: number; fornecedor: string; dataPrevista: string };
 
 /**
@@ -32,6 +34,11 @@ export function Estoque() {
   const aba = abaEstoqueDaUrl(params.get("aba"), params.get("filtro"));
   const mudarAba = (nova: AbaEstoque) => router.replace(urlDaAbaEstoque(nova), { scroll: false });
   const [filtroMaterias, setFiltroMaterias] = useState<"todos" | "abaixo">(params.get("filtro") === "abaixo" ? "abaixo" : "todos");
+  const [filtroCategoria, setFiltroCategoria] = useState("");
+  const { data: usuario } = useUsuarioAtual();
+  // Item 9: categorias de matéria-prima (lista gerenciável; o Administrador cadastra em Configurações).
+  const listas = useQuery({ queryKey: ["catalogo", "opcoes-ativas"], queryFn: catalogoService.opcoesAtivas });
+  const categoriasAtivas = (listas.data ?? []).filter((o) => o.tipo === "CategoriaMateriaPrima");
   const qc = useQueryClient();
   const toast = useToast();
   const [busca, setBusca] = useState("");
@@ -47,7 +54,8 @@ export function Estoque() {
   const movimentos = useQuery({ queryKey: ["estoque", "movimentos", historicoMaterial?.id], queryFn: () => estoqueService.movimentos(historicoMaterial!.id), enabled: !!historicoMaterial });
   const atualizar = async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["estoque"] }), qc.invalidateQueries({ queryKey: ["dashboard"] })]); };
   // Referência em branco: na criação a API gera (MP-0001); na edição mantém a atual.
-  const dadosMaterial = () => ({ ...materialForm, referencia: materialForm.referencia.trim() || null });
+  // Categoria: com opção, a API grava o nome da opção; sem opção, o texto atual (vazio limpa a categoria).
+  const dadosMaterial = () => ({ ...materialForm, referencia: materialForm.referencia.trim() || null, categoria: materialForm.categoria, categoriaOpcaoId: materialForm.categoriaOpcaoId || null });
   const salvarMaterial = useMutation({ mutationFn: () => materialAtual ? estoqueService.atualizarMateria(materialAtual.id, dadosMaterial()) : estoqueService.criarMateria(dadosMaterial()), onSuccess: async () => { await atualizar(); setModal(null); setErro(null); } });
   const salvarCompra = useMutation({ mutationFn: () => estoqueService.criarCompra(compraForm), onSuccess: async () => { await atualizar(); setModal(null); setErro(null); } });
   const mudarCompra = useMutation({ mutationFn: ({ id, situacao }: { id: string; situacao: SituacaoCompraMateriaPrima }) => estoqueService.atualizarSituacaoCompra(id, situacao), onSuccess: async (_, variaveis) => {
@@ -60,10 +68,12 @@ export function Estoque() {
   const repor = ativos.filter((m) => m.quantidadeSugerida > 0);
   const termo = busca.toLocaleLowerCase("pt-BR");
   const correspondeBusca = (m: MateriaPrima) => `${m.referencia ?? ""} ${m.nome} ${m.unidade}`.toLocaleLowerCase("pt-BR").includes(termo);
-  const itensMaterias = (materias.data ?? []).filter((m) => (mostrarInativos || m.ativo) && (filtroMaterias === "todos" || m.ativo && m.abaixoDoMinimo) && correspondeBusca(m));
+  const categoriasUsadas = [...new Set((materias.data ?? []).map((m) => m.categoria).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const correspondeCategoria = (m: MateriaPrima) => !filtroCategoria || (filtroCategoria === "-" ? !m.categoria : m.categoria === filtroCategoria);
+  const itensMaterias = (materias.data ?? []).filter((m) => (mostrarInativos || m.ativo) && (filtroMaterias === "todos" || m.ativo && m.abaixoDoMinimo) && correspondeCategoria(m) && correspondeBusca(m));
   const itensRepor = repor.filter(correspondeBusca);
 
-  function abrirMaterial(m?: MateriaPrima) { setMaterialAtual(m ?? null); setMaterialForm(m ? { nome: m.nome, referencia: m.referencia ?? "", quantidadeDisponivel: m.quantidadeDisponivel, estoqueMinimo: m.estoqueMinimo } : { ...materialVazio }); setErro(null); setModal("material"); }
+  function abrirMaterial(m?: MateriaPrima) { setMaterialAtual(m ?? null); setMaterialForm(m ? { nome: m.nome, referencia: m.referencia ?? "", categoria: m.categoria ?? "", categoriaOpcaoId: m.categoriaOpcaoId ?? "", quantidadeDisponivel: m.quantidadeDisponivel, estoqueMinimo: m.estoqueMinimo } : { ...materialVazio }); setErro(null); setModal("material"); }
   function abrirCompra(m?: MateriaPrima) { setCompraForm({ materiaPrimaId: m?.id ?? ativos[0]?.id ?? "", quantidade: Math.max(1, m?.faltaComprar ?? 1), fornecedor: "", dataPrevista: dataHoje() }); setErro(null); setModal("compra"); }
   async function submeter(e: React.FormEvent) { e.preventDefault(); setErro(null); try {
     if (modal === "material") await salvarMaterial.mutateAsync();
@@ -89,6 +99,7 @@ export function Estoque() {
         <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">
           {buscaMaterias}
           <Selecao aria-label="Filtrar estoque" className="w-auto max-w-full" value={filtroMaterias} onChange={(e) => setFiltroMaterias(e.target.value as "todos" | "abaixo")}><option value="todos">Todas as matérias-primas</option><option value="abaixo">Abaixo do mínimo</option></Selecao>
+          {categoriasUsadas.length > 0 && <Selecao aria-label="Filtrar por categoria" className="w-auto max-w-full" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}><option value="">Todas as categorias</option>{categoriasUsadas.map((c) => <option key={c} value={c}>{c}</option>)}<option value="-">Sem categoria</option></Selecao>}
           <label className="flex items-center gap-2 text-sm text-texto-suave"><input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} />Mostrar inativas</label>
           {materias.data && <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-fraco">
             <span><span className="numero font-medium text-texto">{ativos.length}</span> {ativos.length === 1 ? "ativa" : "ativas"}</span>
@@ -130,6 +141,14 @@ export function Estoque() {
                 placeholder={materialAtual?.referencia ?? "Gerada automaticamente"} value={materialForm.referencia} onChange={(e) => setMaterialForm({ ...materialForm, referencia: maiusculas(e.target.value) })} />
             </Campo>
           </div>
+          <Campo rotulo="Categoria" htmlFor="materia-categoria" erro={erroCampo(erro, "categoriaOpcaoId") ?? erroCampo(erro, "categoria")}
+            ajuda={usuario?.perfil === "Administrador" ? <Link href="/configuracoes?grupo=CategoriaMateriaPrima" className="text-primaria hover:underline">Gerenciar categorias</Link> : "As categorias são cadastradas pelo Administrador em Configurações."}>
+            <Selecao id="materia-categoria" disabled={carregando} value={valorDoSelect({ opcaoId: materialForm.categoriaOpcaoId, texto: materialForm.categoria })}
+              onChange={(e) => { const escolhida = categoriasAtivas.find((o) => o.id === e.target.value); if (!e.target.value) setMaterialForm({ ...materialForm, categoria: "", categoriaOpcaoId: "" }); else if (escolhida) setMaterialForm({ ...materialForm, categoria: escolhida.nome, categoriaOpcaoId: escolhida.id }); }}>
+              <option value="">Sem categoria</option>
+              {opcoesDoSelect(categoriasAtivas, { opcaoId: materialForm.categoriaOpcaoId, texto: materialForm.categoria }).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+            </Selecao>
+          </Campo>
           <div className="grid gap-4 sm:grid-cols-3">
             <Campo rotulo="Unidade"><p className="flex h-9 items-center rounded-md border border-borda bg-slate-50 px-3 text-sm text-texto">un</p></Campo>
             <Campo rotulo="Saldo físico"><Entrada type="number" min="0" step="1" disabled={carregando} value={materialForm.quantidadeDisponivel} onChange={(e) => setMaterialForm({ ...materialForm, quantidadeDisponivel: Number(e.target.value) })} /></Campo>
