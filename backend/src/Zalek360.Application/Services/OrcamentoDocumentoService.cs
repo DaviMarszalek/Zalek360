@@ -26,8 +26,8 @@ public sealed class OrcamentoDocumentoService(
         var cliente = await clientes.ObterDetalheAsync(o.Cliente.Id, ct);
         var instante = clock.AgoraUtc;
         // Dados da empresa: banco → Empresa__* → vazio (o logo gravado no banco vai em bytes; senão, CaminhoLogo).
-        var (dadosEmpresa, logo) = await empresa.ObterParaDocumentoAsync(ct);
-        var dto = Montar(o, cliente, dadosEmpresa, clock, instante) with { Logo = logo };
+        var (dadosEmpresa, logo, ieEmpresa) = await empresa.ObterParaDocumentoAsync(ct);
+        var dto = Montar(o, cliente, dadosEmpresa, clock, instante, ieEmpresa) with { Logo = logo };
         if (paraApresentacao && dto.Rascunho) dto = dto with { Rascunho = false, Selo = null };
         var bytes = await gerador.GerarAsync(dto, ct);
         if (agregado is not null)
@@ -41,7 +41,7 @@ public sealed class OrcamentoDocumentoService(
 
     /// <summary>Projeção pura: usa os valores persistidos, sem cálculo financeiro ou dependência de PDF.</summary>
     public static OrcamentoDocumentoDto Montar(OrcamentoDetalheDto o, ClienteDetalheDto cliente,
-        EmpresaOptions empresa, IClock clock, DateTime instanteUtc)
+        EmpresaOptions empresa, IClock clock, DateTime instanteUtc, string? inscricaoEstadualEmpresa = null)
     {
         var hoje = clock.ParaDataLocal(instanteUtc);
         var dias = o.PrazoEstimadoDiasUteis;
@@ -82,7 +82,10 @@ public sealed class OrcamentoDocumentoService(
             ("E-mail", empresa.Email), ("Site", empresa.Site)).Select(c => $"{c.Rotulo}: {c.Valor}").ToArray();
         var rodape = new List<string>();
         if (!string.IsNullOrWhiteSpace(empresa.RazaoSocial)) rodape.Add(empresa.RazaoSocial);
-        if (!string.IsNullOrWhiteSpace(empresa.Cnpj)) rodape.Add($"CNPJ: {Documento(empresa.Cnpj)}");
+        // CNPJ e IE da empresa na mesma linha: "CNPJ: 00.000.000/0000-00 · IE 123.456.789" (IE só quando informada).
+        var ieEmpresa = string.IsNullOrWhiteSpace(inscricaoEstadualEmpresa) ? null : $"IE {inscricaoEstadualEmpresa.Trim()}";
+        if (!string.IsNullOrWhiteSpace(empresa.Cnpj)) rodape.Add($"CNPJ: {Documento(empresa.Cnpj)}{(ieEmpresa is null ? "" : $" · {ieEmpresa}")}");
+        else if (ieEmpresa is not null) rodape.Add(ieEmpresa);
         if (!string.IsNullOrWhiteSpace(empresa.Endereco)) rodape.Add(empresa.Endereco);
         if (!string.IsNullOrWhiteSpace(empresa.TextoRodape)) rodape.Add(empresa.TextoRodape);
         // PJ com IE: "CNPJ: 00.000.000/0000-00 · IE 123.456.789"; PF ou PJ sem IE ficam como antes.

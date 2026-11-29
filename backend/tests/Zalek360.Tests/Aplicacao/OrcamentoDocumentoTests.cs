@@ -105,6 +105,18 @@ public class OrcamentoDocumentoTests
     }
 
     [Theory]
+    [InlineData("38221907000153", " 123.456.789 ", "CNPJ: 38.221.907/0001-53 · IE 123.456.789")]
+    [InlineData("38221907000153", null, "CNPJ: 38.221.907/0001-53")]
+    [InlineData("38221907000153", "  ", "CNPJ: 38.221.907/0001-53")]
+    [InlineData("", "123.456.789", "IE 123.456.789")]
+    public void Ie_da_empresa_fica_junto_do_cnpj_no_documento(string cnpj, string? ie, string linha)
+    {
+        var d = OrcamentoDocumentoService.Montar(Orcamento(), Cliente(), new EmpresaOptions { Cnpj = cnpj }, new RelogioFixo(), Dados.Agora, ie);
+        Assert.Contains(linha, d.Rodape);
+        Assert.Single(d.Rodape, l => l.Contains("CNPJ") || l.StartsWith("IE "));
+    }
+
+    [Theory]
     [InlineData("PRD-0001", "PRD-0001 · Camisa Polo")]
     [InlineData(null, "Camisa Polo")]
     [InlineData("  ", "Camisa Polo")]
