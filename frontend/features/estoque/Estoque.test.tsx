@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Estoque } from "./Estoque";
 import type { MateriaPrima } from "@/types/api";
@@ -18,6 +19,7 @@ const material = (id: string, nome: string, extra: Partial<MateriaPrima> = {}): 
 
 const servico = vi.hoisted(() => ({
   materias: vi.fn(), pendencias: vi.fn(), compras: vi.fn(), fichas: vi.fn(), listarMovimentos: vi.fn(), movimentos: vi.fn(),
+  criarMateria: vi.fn(), atualizarMateria: vi.fn(),
 }));
 vi.mock("@/services", () => ({ estoqueService: servico }));
 
@@ -27,7 +29,7 @@ function renderizar() {
 }
 
 beforeEach(() => {
-  servico.materias.mockResolvedValue([material("m1", "Tecido"), material("m2", "Linha", { quantidadeSugerida: 0, faltaComprar: 0, abaixoDoMinimo: false, noMinimo: false })]);
+  servico.materias.mockResolvedValue([material("m1", "Tecido", { referencia: "MP-0001" }), material("m2", "Linha", { quantidadeSugerida: 0, faltaComprar: 0, abaixoDoMinimo: false, noMinimo: false })]);
   servico.pendencias.mockResolvedValue([]);
   servico.compras.mockResolvedValue([]);
   servico.fichas.mockResolvedValue([]);
@@ -86,5 +88,41 @@ describe("Estoque em abas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(await screen.findByText("Nenhuma compra a caminho")).toBeTruthy();
     expect(servico.pendencias).not.toHaveBeenCalled();
+  });
+
+  it("mostra a referência na tabela e no formulário, em maiúsculas, com o erro da API no campo", async () => {
+    const user = userEvent.setup();
+    const duplicada = Object.assign(new Error("409"), { isAxiosError: true, response: { status: 409, data: {
+      status: 409, code: "REFERENCIA_DUPLICADA", message: "Já existe uma matéria-prima com essa referência.",
+      errors: { referencia: ["Escolha uma referência que ainda não esteja cadastrada."] } } } });
+    servico.criarMateria.mockRejectedValueOnce(duplicada);
+    renderizar();
+    expect(await screen.findByRole("columnheader", { name: "Referência" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "MP-0001" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Nova matéria-prima" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Nova matéria-prima" });
+    const referencia = within(dialogo).getByLabelText("Referência");
+    expect(referencia.getAttribute("placeholder")).toBe("Gerada automaticamente");
+    await user.type(within(dialogo).getByLabelText(/Nome do material/), "Botão");
+    await user.type(referencia, "mp-0001");
+    expect((referencia as HTMLInputElement).value).toBe("MP-0001");
+    await user.click(within(dialogo).getByRole("button", { name: "Salvar matéria-prima" }));
+    await waitFor(() => expect(servico.criarMateria).toHaveBeenCalledWith(expect.objectContaining({ nome: "Botão", referencia: "MP-0001" })));
+    expect(await within(dialogo).findByText("Escolha uma referência que ainda não esteja cadastrada.")).toBeTruthy();
+    expect(referencia.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("na edição mostra a referência atual e envia nula quando o campo fica em branco (mantém a atual)", async () => {
+    const user = userEvent.setup();
+    servico.atualizarMateria.mockResolvedValueOnce(material("m1", "Tecido", { referencia: "MP-0001" }));
+    renderizar();
+    await user.click(await screen.findByRole("button", { name: "Editar matéria-prima Tecido" }));
+    const dialogo = await screen.findByRole("dialog", { name: "Editar matéria-prima" });
+    const referencia = within(dialogo).getByLabelText("Referência") as HTMLInputElement;
+    expect(referencia.value).toBe("MP-0001");
+    await user.clear(referencia);
+    await user.click(within(dialogo).getByRole("button", { name: "Salvar matéria-prima" }));
+    await waitFor(() => expect(servico.atualizarMateria).toHaveBeenCalledWith("m1", expect.objectContaining({ referencia: null })));
   });
 });

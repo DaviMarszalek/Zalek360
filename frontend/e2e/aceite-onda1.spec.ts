@@ -195,7 +195,8 @@ for (const perfil of perfis) {
     const painel = page.getByRole("tabpanel");
     await expect(painel.getByRole("row").nth(1)).toContainText(nome);
     await expect(painel.getByRole("row").nth(1)).toContainText("+3");
-    await painel.getByRole("combobox", { name: "Filtrar movimentações por matéria-prima" }).selectOption({ label: nome });
+    // Seleciona pelo id: o texto da opção é "MP-0001 · Nome" desde o item 8.
+    await painel.getByRole("combobox", { name: "Filtrar movimentações por matéria-prima" }).selectOption(material.id);
     const linhas = painel.getByRole("row").filter({ hasText: nome });
     await expect(linhas).toHaveCount(2);
     await expect(linhas.nth(0)).toContainText("+3");

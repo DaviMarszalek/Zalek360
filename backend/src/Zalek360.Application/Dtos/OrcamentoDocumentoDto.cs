@@ -5,7 +5,11 @@ public sealed record CampoDocumentoDto(string Rotulo, string Valor);
 public sealed record ItemDocumentoDto(
     string Numero, string Produto, string? Descricao, string Quantidade, string ValorUnitario,
     string PersonalizacaoUnitaria, string Total, IReadOnlyList<CampoDocumentoDto> Personalizacao,
-    IReadOnlyList<string> Artes);
+    IReadOnlyList<string> Artes, string? Referencia = null)
+{
+    /// <summary>Título do item no documento: "PRD-0001 · Camiseta" ou só o nome, quando o item não tem referência.</summary>
+    public string Titulo => string.IsNullOrWhiteSpace(Referencia) ? Produto : $"{Referencia.Trim()} · {Produto}";
+}
 public sealed record OrcamentoDocumentoDto(
     string NomeArquivo, string Numero, string Emissao, string GeradoEm, string Empresa,
     string? CaminhoLogo, IReadOnlyList<string> ContatosEmpresa, IReadOnlyList<string> Rodape,

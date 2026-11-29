@@ -275,7 +275,7 @@ export function DetalheOrcamento() {
             <ul className="divide-y divide-borda">{o.itens.map((i) => (
               <li key={i.id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="font-medium">{i.ordem}. {i.produtoNome}</p>{i.descricao && <p className="mt-0.5 text-[13px] text-texto-fraco">{i.descricao}</p>}</div>
+                  <div><p className="font-medium">{i.ordem}. {i.produtoReferencia && <span className="numero font-normal text-texto-suave">{i.produtoReferencia} · </span>}{i.produtoNome}</p>{i.descricao && <p className="mt-0.5 text-[13px] text-texto-fraco">{i.descricao}</p>}</div>
                   <div className="text-right"><p className="numero font-semibold">{moeda(i.valorTotal)}</p>
                     <p className="numero text-xs text-texto-fraco">{i.quantidade} × ({moeda(i.valorUnitario)} + {moeda(i.valorPersonalizacaoUnitario)})</p></div>
                 </div>

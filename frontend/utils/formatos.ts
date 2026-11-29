@@ -11,6 +11,10 @@ export const moeda = (valor: number | null | undefined) => moedaFmt.format(valor
 export const numero = (valor: number) => numeroFmt.format(valor);
 export const numeroDocumento = (n: number) => `#${String(n).padStart(6, "0")}`;
 export const somenteDigitos = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
+/** Texto de opção/título com a referência do cadastro: "PRD-0001 · Camiseta" (só o nome quando não há referência). */
+export const comReferencia = (referencia: string | null | undefined, nome: string) => (referencia?.trim() ? `${referencia.trim()} · ${nome}` : nome);
+/** Referência é digitada em maiúsculas; formato ([A-Z0-9-], 1–20) e unicidade são validados pela API. */
+export const maiusculas = (valor: string) => valor.toLocaleUpperCase("pt-BR");
 
 /** "2026-09-24" → "24/09/2026" (DateOnly, sem conversão de fuso). */
 export function data(valor: string | null | undefined): string {

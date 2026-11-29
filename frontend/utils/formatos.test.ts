@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paraNumero } from "./formatos";
+import { comReferencia, maiusculas, paraNumero } from "./formatos";
 
 describe("paraNumero", () => {
   it.each([
@@ -24,5 +24,21 @@ describe("paraNumero", () => {
 
   it("não multiplica por 100 um valor digitado com ponto decimal (revisão M1)", () => {
     expect(paraNumero("40.50")).not.toBe(4050);
+  });
+});
+
+describe("comReferencia", () => {
+  it.each([
+    ["PRD-0001", "Camiseta", "PRD-0001 · Camiseta"],
+    [" MP-0002 ", "Linha", "MP-0002 · Linha"],
+    [null, "Camiseta", "Camiseta"],
+    [undefined, "Camiseta", "Camiseta"],
+    ["  ", "Camiseta", "Camiseta"],
+  ])("monta %s + %s como %s", (referencia, nome, esperado) => {
+    expect(comReferencia(referencia, nome)).toBe(esperado);
+  });
+
+  it("converte a referência digitada para maiúsculas", () => {
+    expect(maiusculas("prd-abc1")).toBe("PRD-ABC1");
   });
 });

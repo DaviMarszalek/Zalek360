@@ -63,6 +63,22 @@ public class DocumentoPdfTests
         var seguro = TextoPdf.Sanitizar(dto);
         Assert.Contains(seguro.DadosCliente, c => c.Rotulo == "CNPJ" && c.Valor == "38.221.907/0001-53 · IE 123.456.789");
     }
+
+    [Fact]
+    public async Task Pdf_real_com_referencia_do_produto_no_item_e_gerado_com_texto_seguro_e_sem_custo()
+    {
+        var relogio = new RelogioFixo();
+        var o = OrcamentoDocumentoTests.Orcamento();
+        o = o with { Itens = o.Itens.Select(i => i with { ProdutoReferencia = "PRD-0001😀" }).ToArray() };
+        var dto = OrcamentoDocumentoService.Montar(o, OrcamentoDocumentoTests.Cliente(), new EmpresaOptions(), relogio, relogio.AgoraUtc);
+        var bytes = await new GeradorDocumentoOrcamento().GerarAsync(dto, default);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+        var item = Assert.Single(TextoPdf.Sanitizar(dto).Itens);
+        Assert.Equal("PRD-0001", item.Referencia);
+        Assert.Equal("PRD-0001 · Camisa Polo", item.Titulo);
+        // O item do documento continua sem custo/margem: só os campos públicos do contrato.
+        Assert.DoesNotContain(typeof(ItemDocumentoDto).GetProperties(), p => p.Name.Contains("Custo") || p.Name.Contains("Margem"));
+    }
 }
 
 /// <summary>Pipeline HTTP e autenticação reais, banco relacional isolado e os dados reais do seed.</summary>

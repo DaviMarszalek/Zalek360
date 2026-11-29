@@ -104,6 +104,20 @@ public class OrcamentoDocumentoTests
         Assert.DoesNotContain(d.DadosCliente, c => c.Valor.Contains(" · IE "));
     }
 
+    [Theory]
+    [InlineData("PRD-0001", "PRD-0001 · Camisa Polo")]
+    [InlineData(null, "Camisa Polo")]
+    [InlineData("  ", "Camisa Polo")]
+    public void Item_mostra_a_referencia_do_produto_antes_do_nome_quando_existe(string? referencia, string titulo)
+    {
+        var o = Orcamento();
+        o = o with { Itens = o.Itens.Select(i => i with { ProdutoReferencia = referencia }).ToArray() };
+        var item = Assert.Single(Montar(o).Itens);
+        Assert.Equal(referencia, item.Referencia);
+        Assert.Equal("Camisa Polo", item.Produto);
+        Assert.Equal(titulo, item.Titulo);
+    }
+
     [Fact]
     public void Rascunho_e_marcado_e_aprovado_usa_data_real_do_pedido()
     {
