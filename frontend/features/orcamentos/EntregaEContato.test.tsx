@@ -105,5 +105,8 @@ describe("Orçamento — endereço de entrega e contato (item 1)", { timeout: 30
     expect(screen.getByText("Depósito")).toBeTruthy();
     expect(screen.getByText(/Rua B, 2 – Centro – Florianópolis\/SC · CEP 88010-000/)).toBeTruthy();
     expect(screen.getByText(/Bia · Financeiro/)).toBeTruthy();
+    cleanup();
+    render(<ResumoEntregaContato endereco={cliente.enderecos![0]} contato={null} />);
+    expect(screen.getByText("Sede/Comercial")).toBeTruthy(); // tipo Principal exibido sem confundir com o endereço principal
   });
 });
