@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
-import { AcoesLinha, Aviso, Botao, CabecalhoPagina, Campo, Carregando, Cartao, Entrada, ErroCarregamento, Modal, Selecao } from "@/components/ui";
+import { Abas, AcoesLinha, Aviso, Botao, CabecalhoPagina, Campo, Carregando, Cartao, Entrada, ErroCarregamento, Modal, Selecao } from "@/components/ui";
+import { abaConfiguracoesDaUrl, abasConfiguracoes, urlDaAbaConfiguracoes, type AbaConfiguracoes } from "./abas";
+import { DadosEmpresaFormulario } from "./DadosEmpresa";
 import { ModelosProposta } from "./ModelosProposta";
 import { useUsuarioAtual } from "@/hooks";
 import { configuracoesService } from "@/services";
@@ -30,25 +33,35 @@ function FormularioOpcao({ opcao, tipo, aoSalvar }: { opcao?: OpcaoCatalogo; tip
   </form>;
 }
 
+/** Configurações em abas (`?aba=`): Opções, Modelos de mensagem e Dados da empresa. Só o Administrador acessa. */
 export function Configuracoes() {
   const qc = useQueryClient();
+  const router = useRouter();
+  const params = useSearchParams();
+  const aba = abaConfiguracoesDaUrl(params.get("aba"));
+  const mudarAba = (nova: AbaConfiguracoes) => router.replace(urlDaAbaConfiguracoes(nova), { scroll: false });
   const { data: usuario, isPending } = useUsuarioAtual();
   const admin = usuario?.perfil === "Administrador";
-  const q = useQuery({ queryKey: ["configuracoes", "opcoes"], queryFn: configuracoesService.opcoes, enabled: admin });
+  const q = useQuery({ queryKey: ["configuracoes", "opcoes"], queryFn: configuracoesService.opcoes, enabled: admin && aba === "opcoes" });
   const [tipo, setTipo] = useState<TipoOpcaoCatalogo>("CategoriaProduto");
   const [edicao, setEdicao] = useState<OpcaoCatalogo | "nova" | null>(null);
   if (isPending) return <Carregando />;
   if (!admin) return <Aviso tipo="erro" titulo="Acesso restrito">Somente o Administrador pode acessar as configurações.</Aviso>;
   return <>
-    <CabecalhoPagina titulo="Configurações" subtitulo="Gerencie as opções usadas no catálogo e no fluxo comercial." acoes={<Botao icone={<Plus className="h-4 w-4" />} onClick={() => setEdicao("nova")}>Nova opção</Botao>} />
-    <Cartao>
+    <CabecalhoPagina titulo="Configurações" subtitulo="Gerencie as opções do catálogo e do fluxo comercial, as mensagens de proposta e os dados da empresa."
+      acoes={aba === "opcoes" && <Botao icone={<Plus className="h-4 w-4" />} onClick={() => setEdicao("nova")}>Nova opção</Botao>} />
+    <Abas<AbaConfiguracoes> ativa={aba} aoMudar={mudarAba} abas={abasConfiguracoes} />
+    <div role="tabpanel" aria-label={abasConfiguracoes.find((a) => a.id === aba)!.rotulo} className="mt-5">
+    {aba === "opcoes" && <Cartao titulo="Opções gerenciáveis">
       <Campo rotulo="Grupo de opções" htmlFor="grupo-opcoes"><Selecao id="grupo-opcoes" value={tipo} onChange={ev => setTipo(ev.target.value as TipoOpcaoCatalogo)}>{Object.entries(tipos).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}</Selecao></Campo>
       {q.isError ? <ErroCarregamento mensagem={erroDaApi(q.error).message} aoTentar={() => q.refetch()} /> : q.isPending ? <Carregando /> : <div className="mt-5 divide-y divide-borda">
         {!q.data.some(x => x.tipo === tipo) && <p className="text-sm text-texto-fraco">Nenhuma opção cadastrada neste grupo.</p>}
         {q.data.filter(x => x.tipo === tipo).map(x => <div key={x.id} className="group flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="break-words font-medium">{x.nome}</p><p className="text-xs text-texto-fraco">Ordem {x.ordem} · {x.ativo ? "Ativa" : "Inativa"}</p></div><AcoesLinha acoes={[{ rotulo: `Editar ${x.nome}`, icone: <Pencil className="h-4 w-4" />, aoAcionar: () => setEdicao(x) }]} /></div>)}
       </div>}
-    </Cartao>
-    <ModelosProposta />
+    </Cartao>}
+    {aba === "modelos" && <ModelosProposta />}
+    {aba === "empresa" && <DadosEmpresaFormulario />}
+    </div>
     <Modal aberto={!!edicao} aoFechar={() => setEdicao(null)} titulo={edicao === "nova" ? "Nova opção" : "Editar opção"} descricao={tipos[tipo]}>
       {edicao && <FormularioOpcao key={edicao === "nova" ? `nova-${tipo}` : `${edicao.id}-${edicao.versao}`} opcao={edicao === "nova" ? undefined : edicao} tipo={tipo} aoSalvar={async () => { await Promise.all([qc.invalidateQueries({ queryKey: ["configuracoes"] }), qc.invalidateQueries({ queryKey: ["catalogo"] }), qc.invalidateQueries({ queryKey: ["motivos-decisao"] })]); setEdicao(null); }} />}
     </Modal>

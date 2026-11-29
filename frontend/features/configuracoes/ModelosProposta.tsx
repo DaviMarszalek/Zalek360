@@ -24,7 +24,7 @@ export function ModelosProposta() {
   const q = useQuery({ queryKey: ["configuracoes", "modelos-proposta"], queryFn: propostaService.modelos });
   const [edicao, setEdicao] = useState<ModeloProposta | null>(null);
   return <>
-    <Cartao titulo="Mensagens de proposta" className="mt-6">
+    <Cartao titulo="Mensagens de proposta">
       {q.isError ? <ErroCarregamento mensagem={erroDaApi(q.error).message} aoTentar={() => q.refetch()} /> : !q.data ? <Carregando /> : <div className="space-y-4">
         <p className="text-sm text-texto-suave">E-mail: {q.data.emailDisponivel ? "envio direto disponível" : "envio pelo aplicativo de e-mail; configuração do servidor pendente"}. As credenciais são configuradas no servidor e não são exibidas aqui.</p>
         {q.data.modelos.map(m => <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-borda p-3"><p className="font-medium">{m.canal === "Email" ? "E-mail" : "WhatsApp"}</p><Botao variante="secundaria" onClick={() => setEdicao(m)}>Editar modelo de {m.canal === "Email" ? "e-mail" : "WhatsApp"}</Botao></div>)}
