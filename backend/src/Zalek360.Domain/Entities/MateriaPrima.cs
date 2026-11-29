@@ -13,6 +13,9 @@ public sealed class MateriaPrima : Entidade
     public decimal EstoqueMinimo { get; private set; }
     public bool Ativo { get; private set; } = true;
     public int Versao { get; private set; }
+    /// <summary>Categoria (texto no momento do uso, até 50) e a opção gerenciável correspondente, quando houver.</summary>
+    public string? Categoria { get; private set; }
+    public Guid? CategoriaOpcaoId { get; private set; }
     /// <summary>Código único (MP-0001 gerado pelo serviço, ou editado: maiúsculas, [A-Z0-9-], 1–20).</summary>
     public string Referencia { get; private set; } = string.Empty;
     /// <summary>Nome e referência normalizados (TextoBusca). Recalculado ao criar/alterar.</summary>
@@ -40,6 +43,18 @@ public sealed class MateriaPrima : Entidade
     /// (paridade testada). A referência vem por último para o valor anterior continuar sendo prefixo.
     /// </summary>
     private void AtualizarBusca() => BuscaNormalizada = TextoBusca.Juntar(Nome, Referencia);
+    /// <summary>Categoria resolvida pelo serviço (nome da opção ativa ou texto livre associado por chave).</summary>
+    public void DefinirCategoria(string? categoria, Guid? opcaoId)
+    {
+        var texto = TextoOpcional.Limpar(categoria);
+        if (texto?.Length > 50)
+            throw new DomainException(CodigosErro.Validacao, "Categoria muito longa.", CategoriaErro.Validacao,
+                new Dictionary<string, string[]> { ["categoria"] = new[] { "Use no máximo 50 caracteres." } });
+        if (texto == Categoria && opcaoId == CategoriaOpcaoId) return;
+        Categoria = texto;
+        CategoriaOpcaoId = texto is null ? null : opcaoId;
+        Versao++;
+    }
     public void AlterarQuantidade(decimal variacao)
     {
         GarantirSaldo(QuantidadeDisponivel + variacao);

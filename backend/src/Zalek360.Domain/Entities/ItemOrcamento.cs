@@ -23,7 +23,11 @@ public sealed record DadosItemOrcamento(
     DadosPersonalizacao Personalizacao,
     IReadOnlyList<ArquivoAnexo> Anexos,
     decimal? CustoUnitarioInterno = null,
-    string? ProdutoReferencia = null);
+    string? ProdutoReferencia = null,
+    OpcoesItem? Opcoes = null);
+
+/// <summary>Opções das listas gerenciáveis associadas ao texto do item (null = texto livre sem opção correspondente).</summary>
+public sealed record OpcoesItem(Guid? CorPecaOpcaoId, Guid? CorArteOpcaoId, Guid? LocalAplicacaoOpcaoId);
 
 /// <summary>RF 4.1.2.1 / 4.1.2.2 — item do orçamento com valores e especificação de personalização.</summary>
 public class ItemOrcamento : Entidade
@@ -57,6 +61,10 @@ public class ItemOrcamento : Entidade
     public string? LocalAplicacao { get; private set; }
     public string? ReferenciaArte { get; private set; }
     public string? ObservacoesTecnicas { get; private set; }
+    /// <summary>Referências às opções gerenciáveis; o texto acima continua gravado como estava no momento do uso.</summary>
+    public Guid? CorPecaOpcaoId { get; private set; }
+    public Guid? CorArteOpcaoId { get; private set; }
+    public Guid? LocalAplicacaoOpcaoId { get; private set; }
 
     public IReadOnlyCollection<ArquivoAnexo> Anexos => _anexos;
 
@@ -155,6 +163,9 @@ public class ItemOrcamento : Entidade
         LocalAplicacao = TextoOpcional.Limpar(d.Personalizacao.LocalAplicacao);
         ReferenciaArte = TextoOpcional.Limpar(d.Personalizacao.ReferenciaArte);
         ObservacoesTecnicas = TextoOpcional.Limpar(d.Personalizacao.ObservacoesTecnicas);
+        CorPecaOpcaoId = d.Opcoes?.CorPecaOpcaoId;
+        CorArteOpcaoId = CoresArte is null ? null : d.Opcoes?.CorArteOpcaoId;
+        LocalAplicacaoOpcaoId = LocalAplicacao is null ? null : d.Opcoes?.LocalAplicacaoOpcaoId;
     }
 
     /// <summary>Mantém somente os anexos informados. Anexos removidos voltam a ser pendentes e são limpos depois.</summary>

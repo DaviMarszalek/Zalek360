@@ -49,6 +49,14 @@ public static class TextoBusca
     public static string Juntar(params string?[] termos) =>
         string.Join(' ', termos.Select(Normalizar).Where(t => t.Length > 0));
 
+    /// <summary>
+    /// Chave conservadora das listas gerenciáveis: <see cref="Normalizar"/> com espaços internos colapsados em um só
+    /// ("Azul  MARINHO" = "azul marinho"; "Preto" e "preta" continuam diferentes). Igual ao SQL da migration ListasGerenciaveis.
+    /// </summary>
+    public static string Chave(string? texto) => EspacosRegex.Replace(Normalizar(texto), " ");
+
+    private static readonly System.Text.RegularExpressions.Regex EspacosRegex = new(@"\s+", System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public static string SomenteDigitos(string? texto) =>
         texto is null ? string.Empty : new string(texto.Where(char.IsAsciiDigit).ToArray());
 }

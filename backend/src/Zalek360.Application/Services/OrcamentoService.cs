@@ -203,6 +203,8 @@ public sealed class OrcamentoService
         var anexos = (await _anexos.ObterPorIdsAsync(anexoIds, ct)).ToDictionary(a => a.Id);
         var usados = new HashSet<Guid>();
         var resultado = new List<DadosItemOrcamento>();
+        var opcoes = await _produtos.OpcoesAsync(
+            [TipoOpcaoCatalogo.CorPeca, TipoOpcaoCatalogo.CorArte, TipoOpcaoCatalogo.LocalAplicacao], ct);
 
         for (var i = 0; i < requests.Count; i++)
         {
@@ -246,6 +248,13 @@ public sealed class OrcamentoService
                 anexosItem.Add(anexo);
             }
 
+            // Item 9: cor da peça, cores da arte e local de aplicação ligados às listas gerenciáveis.
+            var cor = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.CorPeca, r.CorPecaOpcaoId, r.CorPeca, anterior?.CorPecaOpcaoId, opcoes);
+            var arte = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.CorArte, r.CorArteOpcaoId, r.CoresArte, anterior?.CorArteOpcaoId, opcoes);
+            var local = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.LocalAplicacao, r.LocalAplicacaoOpcaoId, r.LocalAplicacao, anterior?.LocalAplicacaoOpcaoId, opcoes);
+            foreach (var (resolvido, campo) in new[] { (cor, "corPecaOpcaoId"), (arte, "corArteOpcaoId"), (local, "localAplicacaoOpcaoId") })
+                if (resolvido.Erro is not null) erros.Adicionar(prefixo + campo, resolvido.Erro);
+
             resultado.Add(new DadosItemOrcamento(
                 r.Id,
                 r.ProdutoId ?? Guid.Empty,
@@ -254,9 +263,10 @@ public sealed class OrcamentoService
                 r.Quantidade ?? 0,
                 r.ValorUnitario ?? 0,
                 r.ValorPersonalizacaoUnitario ?? 0,
-                new DadosPersonalizacao(r.TipoPersonalizacao, r.CorPeca, r.CoresArte, r.Medidas,
-                    r.LocalAplicacao, r.ReferenciaArte, r.ObservacoesTecnicas),
-                anexosItem, custoInterno, produtoReferencia));
+                new DadosPersonalizacao(r.TipoPersonalizacao, cor.Texto, arte.Texto, r.Medidas,
+                    local.Texto, r.ReferenciaArte, r.ObservacoesTecnicas),
+                anexosItem, custoInterno, produtoReferencia,
+                new OpcoesItem(cor.OpcaoId, arte.OpcaoId, local.OpcaoId)));
         }
         return resultado;
     }

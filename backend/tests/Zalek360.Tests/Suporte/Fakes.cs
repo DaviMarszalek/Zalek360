@@ -104,6 +104,8 @@ public sealed class RepositoriosFake : IUsuarioRepository, IClienteRepository, I
     Task<bool> IProdutoRepository.NomeProdutoExisteAsync(string nome, CancellationToken ct) =>
         Task.FromResult(_b.Produtos.Any(p => string.Equals(p.Nome, nome.Trim(), StringComparison.OrdinalIgnoreCase)));
     void IProdutoRepository.Adicionar(Produto produto) => _b.Produtos.Add(produto);
+    Task<IReadOnlyList<OpcaoCatalogo>> IProdutoRepository.OpcoesAsync(IReadOnlyCollection<TipoOpcaoCatalogo> tipos, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<OpcaoCatalogo>>(Array.Empty<OpcaoCatalogo>());
 
     Task<Orcamento?> IOrcamentoRepository.ObterParaAlteracaoAsync(Guid id, CancellationToken ct) => Task.FromResult(_b.Orcamentos.FirstOrDefault(o => o.Id == id));
     public Task<IReadOnlyList<Orcamento>> ListarParaExpiracaoAsync(DateOnly hojeLocal, CancellationToken ct) =>

@@ -26,6 +26,9 @@ public class ItemPedido : Entidade
     public string? CoresArte { get; private set; }
     public string? Medidas { get; private set; }
     public string? LocalAplicacao { get; private set; }
+    public Guid? CorPecaOpcaoId { get; private set; }
+    public Guid? CorArteOpcaoId { get; private set; }
+    public Guid? LocalAplicacaoOpcaoId { get; private set; }
     public string? ReferenciaArte { get; private set; }
     public string? ObservacoesTecnicas { get; private set; }
 
@@ -55,6 +58,9 @@ public class ItemPedido : Entidade
             CoresArte = origem.CoresArte,
             Medidas = origem.Medidas,
             LocalAplicacao = origem.LocalAplicacao,
+            CorPecaOpcaoId = origem.CorPecaOpcaoId,
+            CorArteOpcaoId = origem.CorArteOpcaoId,
+            LocalAplicacaoOpcaoId = origem.LocalAplicacaoOpcaoId,
             ReferenciaArte = origem.ReferenciaArte,
             ObservacoesTecnicas = origem.ObservacoesTecnicas
         };

@@ -27,12 +27,14 @@ export interface LoginResposta { usuario: Usuario; accessToken: string; expiraEm
 
 export interface Produto { id: string; nome: string; categoria: string; descricaoBase: string | null; precoVenda?: number | null; custo?: number | null; ativo?: boolean; usado?: boolean; versao?: number; materiais?: { materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidadePorUnidade: number }[]; referencia?: string | null }
 export interface ProdutoRequisicao { nome: string; categoria: string; descricaoBase: string; precoVenda?: number | null; custo?: number | null; materiais?: { materiaPrimaId: string; quantidadePorUnidade: number }[]; versao?: number; /** Vazia na criação = gerar (PRD-0001); vazia na edição = manter. */ referencia?: string | null }
-export type TipoOpcaoCatalogo = "TipoPersonalizacao" | "CondicaoPagamento" | "MotivoDecisao" | "CategoriaProduto";
+export type TipoOpcaoCatalogo = "TipoPersonalizacao" | "CondicaoPagamento" | "MotivoDecisao" | "CategoriaProduto" | "CorPeca" | "CorArte" | "LocalAplicacao" | "CategoriaMateriaPrima";
 export interface OpcaoCatalogo { id: string; tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao: number }
 export interface OpcaoCatalogoRequisicao { tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao?: number }
-export interface MateriaPrima { id: string; nome: string; unidade: string; quantidadeDisponivel: number; estoqueMinimo: number; quantidadeAReceber: number; quantidadeReservada: number; ativo: boolean; saldoDisponivel: number; quantidadePendente: number; noMinimo: boolean; faltaComprar: number; abaixoDoMinimo: boolean; quantidadeSugerida: number; referencia?: string | null }
+export interface MateriaPrima { id: string; nome: string; unidade: string; quantidadeDisponivel: number; estoqueMinimo: number; quantidadeAReceber: number; quantidadeReservada: number; ativo: boolean; saldoDisponivel: number; quantidadePendente: number; noMinimo: boolean; faltaComprar: number; abaixoDoMinimo: boolean; quantidadeSugerida: number; referencia?: string | null; categoria?: string | null; categoriaOpcaoId?: string | null }
 /** Vazia na criação = gerar (MP-0001); vazia na edição = manter. */
-export interface MateriaPrimaRequisicao { nome: string; unidade?: string; quantidadeDisponivel: number; estoqueMinimo: number; referencia?: string | null }
+export interface MateriaPrimaRequisicao { nome: string; unidade?: string; quantidadeDisponivel: number; estoqueMinimo: number; referencia?: string | null;
+  /** Item 9: com categoriaOpcaoId, a categoria é o nome da opção ativa; só texto, associado por nome; ambos omitidos na edição = manter. */
+  categoria?: string | null; categoriaOpcaoId?: string | null }
 export type SituacaoCompraMateriaPrima = "Planejada" | "Pedido" | "Recebida" | "Cancelada";
 export interface CompraMateriaPrima { id: string; materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidade: number; fornecedor: string | null; dataPrevista: string; situacao: SituacaoCompraMateriaPrima; criadaEm: string; aberta: boolean; situacaoDescricao: string; situacoesPermitidas: { valor: SituacaoCompraMateriaPrima; rotulo: string }[] }
 export interface FichaTecnicaLinha { materiaPrimaId: string; materiaPrimaNome: string; unidade: string; quantidadePorUnidade: number }
@@ -104,7 +106,8 @@ export interface ClienteVisaoGeral {
 
 export interface ObservacaoCliente { id: string; texto: string; criadoEm: string; autor: string; autorIniciais: string }
 
-export interface Personalizacao { tipoPersonalizacao: string; corPeca: string; coresArte: string | null; medidas: string | null; localAplicacao: string | null; referenciaArte: string | null; observacoesTecnicas: string | null }
+export interface Personalizacao { tipoPersonalizacao: string; corPeca: string; coresArte: string | null; medidas: string | null; localAplicacao: string | null; referenciaArte: string | null; observacoesTecnicas: string | null;
+  corPecaOpcaoId?: string | null; corArteOpcaoId?: string | null; localAplicacaoOpcaoId?: string | null }
 
 export interface ItemDetalhe {
   id: string; ordem: number; produtoId: string; produtoNome: string; descricao: string | null; quantidade: number; valorUnitario: number;
@@ -134,6 +137,8 @@ export interface ItemOrcamentoRequisicao {
   id?: string | null; produtoId: string | null; descricao: string; quantidade: number | null; valorUnitario: number | null;
   valorPersonalizacaoUnitario: number | null; tipoPersonalizacao: string; corPeca: string; coresArte: string; medidas: string;
   localAplicacao: string; referenciaArte: string; observacoesTecnicas: string; anexoIds: string[];
+  /** Item 9: com id, o texto vira o nome da opção ativa (senão 400); sem id, o texto é associado à opção ativa de mesmo nome normalizado. */
+  corPecaOpcaoId?: string | null; corArteOpcaoId?: string | null; localAplicacaoOpcaoId?: string | null;
 }
 
 export interface OrcamentoRequisicao {
