@@ -26,6 +26,7 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
         // Cada cliente ganha o endereço principal (se tiver algum campo de endereço) e o contato principal (nome, cargo,
         // telefone, WhatsApp, e-mail atuais). Nada é apagado: as colunas de clientes continuam como espelho do principal.
+        // telefone/whatsapp com 15 caracteres, como em clientes: dado legado mais longo que 11 não pode abortar a cópia.
         private static readonly string BackfillUp = $"""
             INSERT INTO clientes_enderecos (id, cliente_id, tipo, apelido, cep, logradouro, numero, complemento, bairro, cidade, uf, principal, ordem)
             SELECT gen_random_uuid(), c.id, 'Principal', NULL, c.endereco_cep, c.endereco_logradouro, c.endereco_numero, c.endereco_complemento,
@@ -83,8 +84,8 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     cliente_id = table.Column<Guid>(type: "uuid", nullable: false),
                     nome = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     cargo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true),
-                    telefone = table.Column<string>(type: "character varying(11)", maxLength: 11, nullable: true),
-                    whatsapp = table.Column<string>(type: "character varying(11)", maxLength: 11, nullable: true),
+                    telefone = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: true),
+                    whatsapp = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: true),
                     email = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
                     principal = table.Column<bool>(type: "boolean", nullable: false),
                     ordem = table.Column<int>(type: "integer", nullable: false)
