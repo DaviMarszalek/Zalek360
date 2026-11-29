@@ -13,7 +13,7 @@
 | Onda 0 — plano, contratos, linha de base | concluída | `integracao/melhorias-cadastro-pedidos` (inclui `item/00-base-e2e-estavel`) |
 | Onda 1 | **mesclada no main** (itens 00, 02 backend, 03, 05, 06, 10 + QA) | [PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16), merge `5a52995` |
 | Onda 2 | **mesclada no main** (modelo M2–M6; telas dos itens 1, 2, 4, 7, 8 e 9; QA) | [PR #17](https://github.com/DaviMarszalek/Zalek360/pull/17), merge `fbf8773` |
-| Onda 3 | concluída na integração (acabamento, QA final e documentação); PR para o main no fim desta sessão | ver seção 10 |
+| Onda 3 | **mesclada no main** (acabamento, QA final e documentação) | [PR #18](https://github.com/DaviMarszalek/Zalek360/pull/18), merge `1779eac` |
 
 ## 2. Reconciliação do pedido com o repositório
 
@@ -38,7 +38,7 @@ O pedido foi escrito antes das Fases 2–7. O que cada item encontra hoje:
 - Frontend: typecheck OK; Vitest **50/50** nas 3 execuções; build OK (`npm ci` + tudo ~6 min).
 - E2E Edge: **22/24** (~7,7 min). Falhas pré-existentes, que passam isoladas:
   - `acabamento.spec.ts:118` — corrida no "Sair": `qc.clear()` refaz `/auth/me`, o 401 aciona o redirecionamento de sessão expirada e a URL fica `/login?redirect=...`. Corrigido em `item/00-base-e2e-estavel` (ver seção 8).
-  - `catalogo.spec.ts:59` — opção recém-criada não aparece na lista sob carga. Em investigação.
+  - `catalogo.spec.ts:59` — opção recém-criada não aparece na lista sob carga. Não se repetiu em nenhuma execução posterior (Ondas 0–3); a Onda 3 acrescentou nova tentativa às listas do catálogo.
 - Backup do banco da revisão antes das migrations: `C:\dev\zalek360-agentes\backups\banco-zalek360-revisao-20261128-132714.dump` (22 tabelas com dados) e anexos (81 arquivos). Fora do repositório.
 
 ## 4. Regras para todos os agentes (vão em cada briefing)
@@ -81,7 +81,7 @@ Toda migration que gravar texto normalizado usa essa expressão e há teste de p
 
 - `TipoEnderecoCliente { Principal = 1, Entrega = 2, Cobranca = 3, Outro = 4 }`.
 - Tabela `clientes_enderecos`: `id`, `cliente_id` (FK cascade), `tipo` (texto), `apelido` (60, null), `cep` (8), `logradouro` (150), `numero` (20), `complemento` (100), `bairro` (100), `cidade` (100), `uf` (2), `principal` (bool), `ordem` (int). Índice único parcial `(cliente_id) WHERE principal`.
-- Tabela `clientes_contatos`: `id`, `cliente_id` (FK cascade), `nome` (100, null), `cargo` (60, null), `telefone` (11, null), `whatsapp` (11, null), `email` (150, null), `principal`, `ordem`. Índice único parcial `(cliente_id) WHERE principal`.
+- Tabela `clientes_contatos`: `id`, `cliente_id` (FK cascade), `nome` (100, null), `cargo` (60, null), `telefone` (15, null), `whatsapp` (15, null) — 15 para caber os telefones legados de `clientes` (correção I2 do QA da Onda 2), `email` (150, null), `principal`, `ordem`. Índice único parcial `(cliente_id) WHERE principal`.
 - As colunas atuais de endereço/contato em `clientes` **continuam** e passam a ser **espelho do principal**, mantido pelo domínio. Quem já lê essas colunas continua funcionando.
 - Migration: para cada cliente, cria 1 endereço principal (tipo `Principal`) se houver qualquer campo de endereço, e 1 contato principal com `contato_nome`, `contato_cargo`, `telefone`, `whatsapp`, `email`. Nada é apagado.
 - Regras: exatamente um principal em cada lista quando a lista não estiver vazia; remover o principal promove o próximo por `ordem`; ao menos um meio de contato (telefone, WhatsApp ou e-mail) em algum contato; validações de tamanho/formato atuais aplicadas por item (erros com chave `enderecos[i].campo` / `contatos[i].campo`).
@@ -305,10 +305,11 @@ Textos parecidos que ficaram em opções **separadas** (diferem além da chave �
 
 - 29/11/2026 — Onda 2 mesclada (PR #17, `fbf8773`). Onda 3: acabamento do catálogo (`item/90-acabamento-catalogo`: listas com nova tentativa, corrida do cadastro de opção, IE da empresa no rodapé do PDF, logo validado antes do upload, `Suspense`, abas com `aria-controls`) e de clientes (`item/91-acabamento-clientes`: rádios com nome único, "Sede/Comercial", erro no apelido); documentação (`item/92-documentacao`). QA final: nenhum bloqueante; o importante I1 (no guia de atualização, a prévia vinha antes do `git pull` que traz o arquivo) foi corrigido, com a seção 8.6 sobre como voltar.
 - 29/11/2026 — Portões finais da Onda 3 (máquina livre): backend **337/0/0**; typecheck OK; Vitest **159/159** ×3; build OK; comparador **0 divergências** (sem migration nova na Onda 3); Compose saudável; E2E **53/53** (7,7 min); Selenium **9/9**.
+- 29/11/2026 — Onda 3 mesclada (PR #18, `1779eac`). Conferências pós-merge: 3 bancos temporários `schema_test_%` deixados pelo comparador (pipeline interrompido) removidos do PostgreSQL da revisão; prévia da seção 8.3 executada como escrita no PowerShell contra a revisão; constatado que o checkout do ambiente principal ainda não tem `.env` (Fase 7.1 pendente), então o guia ganhou a ordem combinada passos 0–7 + seção 8. Selenium regenerado no `main` (**9/9**).
 
 ## 10. Estado final (entrega)
 
-- **PRs:** [#16](https://github.com/DaviMarszalek/Zalek360/pull/16) (Onda 1) e [#17](https://github.com/DaviMarszalek/Zalek360/pull/17) (Onda 2) mesclados; Onda 3 em PR próprio aberto e mesclado ao fim, se os portões continuarem verdes.
+- **PRs:** [#16](https://github.com/DaviMarszalek/Zalek360/pull/16) (Onda 1), [#17](https://github.com/DaviMarszalek/Zalek360/pull/17) (Onda 2) e [#18](https://github.com/DaviMarszalek/Zalek360/pull/18) (Onda 3, merge `1779eac`) mesclados; encerramento só de documentação em PR próprio (guia de atualização para quem ainda não fez a Fase 7.1, este registro e o relatório Selenium regenerado).
 - **Itens bloqueados:** nenhum. Os 10 itens da Parte D foram entregues.
 - **Migrations criadas (6):** `20261128171633_BuscaNormalizadaProdutosMateriasItens`, `20261128181902_ReferenciasProdutosMateriasPrimas`, `20261128191641_NotaFiscalPedido`, `20261128201131_DadosEmpresa`, `20261129012805_EnderecosEContatosCliente`, `20261129014355_ListasGerenciaveis`.
 - **Não verificado:**

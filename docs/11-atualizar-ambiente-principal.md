@@ -6,6 +6,17 @@
 **Testado:** procedimento completo executado no ambiente de revisão (`zalek360-revisao`) em 25/11/2026, com os comandos abaixo e os nomes de container da revisão.
 
 > **Já fez os passos 0–7 (Fase 7.1)?** Para trazer o pacote de melhorias de 29/11/2026 (endereços e contatos, consulta de CNPJ, dados da empresa, nota fiscal, referências, listas gerenciáveis, pesquisa, alertas e estoque em abas), vá direto para a [seção 8](#8-pacote-de-melhorias-de-29112026).
+>
+> **Ainda não fez os passos 0–7?** (Não existe `.env` na pasta do repositório: `Test-Path .env` responde `False`.) Faça tudo de uma vez, **nesta ordem**, porque as migrations do pacote rodam assim que a API nova sobe no passo 4:
+>
+> 1. passo 0 (conferir o ponto de partida);
+> 2. seção 8.1 (backup com `infra/backup/backup.ps1`; ele não usa `docker compose` e funciona sem `.env`) — substitui o passo 1;
+> 3. seção 8.3 (prévia das listas, somente leitura) — **antes** do passo 4;
+> 4. passo 2 (`git switch main` / `git pull`; se o repositório já estiver no `main` atualizado, não muda nada);
+> 5. passos 3, 4, 5 e 6 — as migrations rodam no passo 4; confira o log como na seção 8.4;
+> 6. passo 7 e a lista da seção 8.5.
+>
+> Se precisar voltar depois do passo 4, siga a seção 8.6 (restaurar o backup da 8.1), mantendo o `.env` novo.
 
 ## Por que é preciso
 
@@ -171,7 +182,7 @@ Depois, entre no sistema com cada conta e a senha nova.
 
 ## 8. Pacote de melhorias de 29/11/2026
 
-Traz as Ondas 1 e 2 do plano em `docs/11-plano-agentes.md`, com **seis migrations novas**, todas só acrescentam (não apagam colunas nem dados):
+Traz as Ondas 1 a 3 do plano em `docs/11-plano-agentes.md` (PRs #16, #17 e #18), com **seis migrations novas**, todas só acrescentam (não apagam colunas nem dados):
 
 | Migration | O que faz no banco |
 |---|---|

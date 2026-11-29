@@ -121,7 +121,7 @@ Executado com autorização do usuário, por agentes em worktrees, integrado em 
 
 - **Onda 1 — [PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16):** alertas na lista de pedidos (sem ficha, falta de material, prazo vencido) e indicador no dashboard; estoque em abas com movimentações gerais; pesquisa universal no servidor (clientes, produtos e orçamentos, com a regra de valor decidida); IE do cliente no orçamento, pedido e PDF; consulta de CNPJ no backend. Migration `BuscaNormalizadaProdutosMateriasItens` (`pg_trgm`).
 - **Onda 2 — [PR #17](https://github.com/DaviMarszalek/Zalek360/pull/17):** endereços e contatos múltiplos (orçamento escolhe entrega e contato); tela da consulta de CNPJ; dados da empresa em Configurações (PDF e proposta); etapa Nota fiscal emitida; referências `PRD-`/`MP-`; listas gerenciáveis. Migrations `ReferenciasProdutosMateriasPrimas`, `NotaFiscalPedido`, `DadosEmpresa`, `EnderecosEContatosCliente`, `ListasGerenciaveis`.
-- **Onda 3:** acabamento, QA completo e documentação (ver `docs/11-plano-agentes.md`).
+- **Onda 3 — [PR #18](https://github.com/DaviMarszalek/Zalek360/pull/18):** acabamento, QA completo e documentação (ver `docs/11-plano-agentes.md`). Sem migration nova.
 - Atualização do ambiente principal: `docs/11-atualizar-ambiente-principal.md` seção 8 (inclui prévia somente leitura das listas).
 
 ### Ambiente
