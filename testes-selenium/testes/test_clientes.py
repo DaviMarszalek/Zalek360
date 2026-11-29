@@ -33,7 +33,7 @@ def test_ct07_cliente_sem_meio_de_contato(formulario):
 
     formulario.salvar()
 
-    assert "Contato: Informe ao menos um meio de contato." in formulario.aviso_erro()
+    assert "Contato: Informe ao menos um meio de contato" in formulario.aviso_erro()
     assert formulario.aba_selecionada("Contato")
     assert formulario.caminho_atual() == "/clientes/novo"
 

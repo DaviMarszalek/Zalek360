@@ -8,6 +8,7 @@ import { Aviso, AreaTexto, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroC
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { FormularioProduto } from "@/features/produtos/FormularioProduto";
 import { DisponibilidadeItem, ResumoAnaliseInterna } from "./AnaliseInterna";
+import { SeletoresEntregaContato } from "./EntregaEContato";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, Voltar } from "@/features/comum";
 import { anexosService, catalogoService, clientesService, orcamentosService } from "@/services";
@@ -114,6 +115,10 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
   const clienteInicial = useQuery({ queryKey: ["cliente", clienteParam], queryFn: () => clientesService.obter(clienteParam!), enabled: !edicao && !!clienteParam });
 
   const [cliente, setCliente] = useState<ClienteCard | null>(orcamento?.cliente ?? null);
+  // Item 1 — "" = principal do cliente (enviado como null).
+  const [enderecoEntregaId, setEnderecoEntregaId] = useState(orcamento?.enderecoEntregaId ?? "");
+  const [contatoClienteId, setContatoClienteId] = useState(orcamento?.contatoClienteId ?? "");
+  const escolherCliente = (c: ClienteCard | null) => { setCliente(c); setEnderecoEntregaId(""); setContatoClienteId(""); };
   const [validade, setValidade] = useState(orcamento?.validade ?? somarDias(hoje, 15));
   const [prazo, setPrazo] = useState(String(orcamento?.prazoEstimadoDiasUteis ?? 15));
   const [condicao, setCondicao] = useState(orcamento?.condicaoPagamento ?? "");
@@ -184,6 +189,7 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
       const corpo: OrcamentoRequisicao = {
         clienteId: cliente?.id ?? null, responsavelId: edicao ? orcamento!.responsavelId : usuario?.id ?? null, validade: validade || null, prazoEstimadoDiasUteis: paraNumero(prazo),
         condicaoPagamento: condicao || null, observacoesComerciais: observacoes, desconto: paraNumero(desconto) ?? 0, versao: orcamento?.versao,
+        enderecoEntregaId: enderecoEntregaId || null, contatoClienteId: contatoClienteId || null,
         itens: itens.map((i) => ({ id: i.id ?? null, produtoId: i.produtoId || null, descricao: i.descricao, quantidade: paraNumero(i.quantidade),
           valorUnitario: paraNumero(i.valorUnitario), valorPersonalizacaoUnitario: paraNumero(i.valorPersonalizacao) ?? 0,
           tipoPersonalizacao: i.tipoPersonalizacao, corPeca: i.corPeca, coresArte: i.coresArte, medidas: i.medidas, localAplicacao: i.localAplicacao,
@@ -222,7 +228,9 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
         {(produtos.isPending || opcoes.isPending) && <p role="status" className="text-sm text-texto-fraco">Carregando produtos e opções…</p>}
         {clienteInicial.isError && <ErroCarregamento mensagem="Não foi possível carregar o cliente indicado." aoTentar={() => clienteInicial.refetch()} />}
         <Cartao titulo="Cliente">
-          {edicao ? <CartaoCliente cliente={orcamento!.cliente} /> : <SeletorCliente cliente={cliente} aoSelecionar={setCliente} erro={e("clienteId")} />}
+          {edicao ? <CartaoCliente cliente={orcamento!.cliente} /> : <SeletorCliente cliente={cliente} aoSelecionar={escolherCliente} erro={e("clienteId")} />}
+          {cliente && <SeletoresEntregaContato clienteId={cliente.id} enderecoId={enderecoEntregaId} contatoId={contatoClienteId}
+            aoMudarEndereco={setEnderecoEntregaId} aoMudarContato={setContatoClienteId} erroEndereco={e("enderecoEntregaId")} erroContato={e("contatoClienteId")} />}
           {!edicao && !cliente && <p className="mt-2 text-xs text-texto-fraco">O orçamento só pode ser criado para um cliente já cadastrado.</p>}
         </Cartao>
 
