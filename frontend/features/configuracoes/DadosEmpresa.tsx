@@ -143,7 +143,7 @@ function FormularioEmpresa({ dados, aoRecarregar, recarregando }: { dados: Dados
             : <span className="text-xs text-texto-fraco">Sem logo</span>}
         </div>
         <div className="min-w-0 space-y-2">
-          <input ref={arquivo} id="empresa-logo" type="file" accept="image/png,image/jpeg" className="sr-only" aria-describedby="empresa-logo-ajuda"
+          <input ref={arquivo} id="empresa-logo" type="file" accept="image/png,image/jpeg" className="sr-only" tabIndex={-1} aria-label="Arquivo do logo" aria-describedby="empresa-logo-ajuda"
             onChange={(ev) => void enviarLogo(ev.target.files?.[0])} />
           <div className="flex flex-wrap gap-2">
             <Botao variante="secundaria" tamanho="sm" icone={<ImagePlus className="h-4 w-4" />} carregando={enviandoLogo} onClick={() => arquivo.current?.click()}>{logo ? "Trocar logo" : "Enviar logo"}</Botao>

@@ -21,6 +21,13 @@ async function semRolagemHorizontal(page: Page) {
   }
 }
 
+/** Bytes do logo atual (para restaurar); só quando o download responde com sucesso. */
+async function baixarLogo(request: APIRequestContext, d: DadosEmpresa): Promise<Buffer | null> {
+  if (!d.logoAnexoId) return null;
+  const r = await request.get(`/api/anexos/${d.logoAnexoId}/download`);
+  return r.ok() ? Buffer.from(await r.body()) : null;
+}
+
 async function lerEmpresa(request: APIRequestContext): Promise<DadosEmpresa> {
   const r = await request.get("/api/configuracoes/empresa"); expect(r.status(), await r.text()).toBe(200); return r.json();
 }
@@ -47,7 +54,7 @@ test("Administrador preenche e salva os dados da empresa com logo; orçamento mo
   const erros = errosDaPagina(page);
   await entrar(page, true);
   const original = await lerEmpresa(page.request);
-  const logoOriginal = original.logoAnexoId ? Buffer.from(await (await page.request.get(`/api/anexos/${original.logoAnexoId}/download`)).body()) : null;
+  const logoOriginal = await baixarLogo(page.request, original);
   const sufixo = Date.now().toString(36).toUpperCase();
   const nome = `Zalek Aceite ${sufixo}`;
   try {
@@ -119,7 +126,7 @@ test("Administrador sem dados salvos vê o aviso no orçamento com link para Con
   test.setTimeout(90_000);
   await entrar(page, true);
   const original = await lerEmpresa(page.request);
-  const logoOriginal = original.logoAnexoId ? Buffer.from(await (await page.request.get(`/api/anexos/${original.logoAnexoId}/download`)).body()) : null;
+  const logoOriginal = await baixarLogo(page.request, original);
   try {
     // "Não configurado" = sem nome fantasia e sem razão social gravados no banco.
     const limpo = await page.request.put("/api/configuracoes/empresa", { data: { ...Object.fromEntries(CAMPOS.map(c => [c, original[c] ?? null])), nomeFantasia: null, razaoSocial: null, logoAnexoId: original.logoAnexoId, versao: original.versao } });
