@@ -118,9 +118,9 @@ for (const perfil of perfis) {
 
     // Orçamento: na criação os selects aparecem com o principal; na edição escolhe entrega e contato não principais.
     await page.goto(`/orcamentos/novo?clienteId=${clienteId}`);
-    await expect(page.getByLabel("Endereço de entrega")).toHaveValue("");
-    await expect(page.getByLabel("Endereço de entrega").locator("option")).toHaveCount(2);
-    await expect(page.getByLabel("Contato", { exact: true })).toHaveValue("");
+    await expect(page.locator("#enderecoEntrega")).toHaveValue("");
+    await expect(page.locator("#enderecoEntrega").locator("option")).toHaveCount(2);
+    await expect(page.locator("#contatoCliente")).toHaveValue("");
     await semRolagemHorizontal(page);
 
     const produtos = await (await page.request.get("/api/produtos")).json();
@@ -134,8 +134,8 @@ for (const perfil of perfis) {
     const contatoUm = c.contatos.find((x) => !x.principal)!;
 
     await page.goto(`/orcamentos/${orcamento.id}/editar`);
-    await page.getByLabel("Endereço de entrega").selectOption(filial.id);
-    await page.getByLabel("Contato", { exact: true }).selectOption(contatoUm.id);
+    await page.locator("#enderecoEntrega").selectOption(filial.id);
+    await page.locator("#contatoCliente").selectOption(contatoUm.id);
     const salvoOrcamento = page.waitForResponse((r) => r.url().endsWith(`/api/orcamentos/${orcamento.id}`) && r.request().method() === "PUT");
     await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
     expect((await salvoOrcamento).status()).toBe(200);

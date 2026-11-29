@@ -31,14 +31,14 @@ export function SeletoresEntregaContato({ clienteId, enderecoId, contatoId, aoMu
     <div className="mt-4 grid gap-4 md:grid-cols-2">
       <Campo rotulo="Endereço de entrega" htmlFor="enderecoEntrega" erro={erroEndereco}>
         <Selecao id="enderecoEntrega" className="min-w-0 max-w-full truncate" value={enderecoId} onChange={(ev) => aoMudarEndereco(ev.target.value)} invalido={!!erroEndereco}>
-          <option value="">{ePrincipal ? `Principal: ${rotuloEndereco(ePrincipal)}` : "Endereço principal (nenhum cadastrado)"}</option>
-          {enderecos.filter((e) => !e.principal).map((e) => <option key={e.id} value={e.id}>{rotuloEndereco(e)}</option>)}
+          <option value="">{ePrincipal ? `Principal${ePrincipal.apelido ? ` (${ePrincipal.apelido})` : ""} — ${resumoEndereco(ePrincipal)}` : "Endereço principal (nenhum cadastrado)"}</option>
+          {enderecos.filter((e) => !e.principal || e.id === enderecoId).map((e) => <option key={e.id} value={e.id}>{rotuloEndereco(e)}</option>)}
         </Selecao>
       </Campo>
       <Campo rotulo="Contato" htmlFor="contatoCliente" erro={erroContato}>
         <Selecao id="contatoCliente" className="min-w-0 max-w-full truncate" value={contatoId} onChange={(ev) => aoMudarContato(ev.target.value)} invalido={!!erroContato}>
-          <option value="">{cPrincipal ? `Principal: ${rotuloContato(cPrincipal)}` : "Contato principal"}</option>
-          {contatos.filter((c) => !c.principal).map((c) => <option key={c.id} value={c.id}>{rotuloContato(c)}</option>)}
+          <option value="">{cPrincipal ? `Principal — ${rotuloContato(cPrincipal)}` : "Contato principal"}</option>
+          {contatos.filter((c) => !c.principal || c.id === contatoId).map((c) => <option key={c.id} value={c.id}>{rotuloContato(c)}</option>)}
         </Selecao>
       </Campo>
     </div>
