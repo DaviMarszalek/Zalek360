@@ -154,13 +154,20 @@ Os dados de demonstração usam **datas relativas**: o "hoje" do protótipo (24/
 7. **Registrar decisão → Aprovado**, informando o meio de contato e a data/hora. Depois confirme **"Aprovar orçamento e gerar pedido?"**.
    - Na mesma transação, o orçamento vira Aprovado e o **pedido #000057 — Aberto** é criado.
    - O pedido herda itens, personalização, artes, valores e condições. O prazo de entrega é contado em dias úteis a partir da aprovação.
-8. **Pedidos → #000057**: na Fase 2.0, configure fichas e saldo em **Estoque** antes de iniciar produção; ausência de ficha ou saldo mantém a aprovação e gera pendência. Pedidos legados com controle_materiais=false conservam o fluxo manual. No detalhe: faixa de origem com link para o orçamento, **Atualizar status** (Aberto → Em produção → Pronto → Entregue, uma etapa por vez) e **Cancelar pedido** (com motivo obrigatório).
+8. **Pedidos → #000057**: na Fase 2.0, configure fichas e saldo em **Estoque** antes de iniciar produção; ausência de ficha ou saldo mantém a aprovação e gera pendência. Pedidos legados com controle_materiais=false conservam o fluxo manual. No detalhe: faixa de origem com link para o orçamento, **Atualizar status** (Aberto → Em produção → Pronto → **Nota fiscal emitida** → Entregue, uma etapa por vez; na etapa de NF, número e data são opcionais e o sistema não emite nota) e **Cancelar pedido** (com motivo obrigatório).
 9. **Cliente Metalúrgica Horizonte**: veja as abas Visão geral, Orçamentos, Pedidos, Observações e Histórico (6 orçamentos e 3 pedidos, como no protótipo). Filtre Orçamentos por período e por "Aprovado".
 10. Outros exemplos:
     - #000116 **Expirado**: expiração automática, sem ação do Gestor;
     - um orçamento **Recusado**, com motivo;
     - `/pedidos/novo`: a criação manual é bloqueada. `POST /api/pedidos` retorna 422 `PEDIDO_CRIACAO_DIRETA_NAO_PERMITIDA`.
 
+11. **Novidades de 29/11/2026** (detalhes em `docs/11-plano-agentes.md`):
+    - **Clientes:** vários endereços (Sede/Comercial, Entrega, Cobrança, Outro) e contatos, um principal em cada lista. No cadastro de PJ, **Buscar dados do CNPJ** preenche só os campos vazios e pede confirmação para os preenchidos.
+    - **Orçamento:** escolha o endereço de entrega e o contato. Cor da peça, cores da arte e local de aplicação vêm de listas, com **+** para cadastrar uma opção nova. Referência do produto (`PRD-0001`) nos itens e no PDF; IE do cliente PJ junto do CNPJ.
+    - **Pesquisa:** clientes (nome, fantasia, CPF/CNPJ, telefone, e-mail, cidade, IE), produtos (nome, referência, descrição, matéria-prima) e orçamentos (número, cliente, produto, status, data ou valor).
+    - **Pedidos:** selos "Sem ficha técnica", "Falta material" e "Prazo vencido", filtro **Com pendência** e indicador no dashboard; etapa **Nota fiscal emitida**.
+    - **Estoque:** abas Matérias-primas, Produtos e fichas técnicas, Compras e entradas, Movimentações e Repor estoque; referência `MP-0001` e categoria nas matérias-primas.
+    - **Configurações** (só Administrador): abas Opções, Modelos de mensagem e **Dados da empresa** (usados no PDF e na proposta).
 > **CPF/CNPJ do protótipo:** vários documentos das telas têm dígito verificador inválido. Por exemplo, o protótipo mostra `38.221.907/0001-64` para a Academia, mas o DV correto é `-53`. Como o sistema valida o DV (RN2), o seed usa os mesmos números-base com o DV corrigido. A tabela completa está em [`docs/03-alteracoes-e-complementos-na-modelagem.md`](docs/03-alteracoes-e-complementos-na-modelagem.md).
 
 ## 4. Arquitetura
