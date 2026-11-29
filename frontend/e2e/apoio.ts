@@ -10,6 +10,15 @@ export async function entrar(page: Page, admin = false) {
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
+/**
+ * Item 9: garante a opção ativa na lista gerenciável (cor da peça, cores da arte, local de aplicação) pelo POST
+ * do orçamento: 201 cria; 200 devolve a existente de mesma chave. Chame antes de abrir o formulário do orçamento.
+ */
+export async function garantirOpcao(page: Page, tipo: "CorPeca" | "CorArte" | "LocalAplicacao", nome: string): Promise<{ id: string; nome: string }> {
+  const r = await page.request.post("/api/catalogo/opcoes", { data: { tipo, nome } });
+  expect([200, 201], `opção ${tipo} "${nome}": ${await r.text()}`).toContain(r.status());
+  return r.json();
+}
 export function cpfNovo() {
   let cpf = String(Date.now()).slice(-9);
   for (let peso = 10; peso <= 11; peso++) {

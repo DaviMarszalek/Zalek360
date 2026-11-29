@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { garantirOpcao } from "./apoio";
 
 // PNG colorido de 16 × 16; fixture de referência, sem dependência externa.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHElEQVR4nGNQc7yDFX2dz4UVMYxqGNXANWw1AABgfnCQSrM/TAAAAABJRU5ErkJggg==", "base64");
@@ -16,6 +17,7 @@ for (const perfil of ["Gestor", "Administrador"]) {
     await page.getByRole("textbox", { name: "Senha" }).fill("Zalek@2026");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    const [azul, preta] = [await garantirOpcao(page, "CorPeca", "Azul"), await garantirOpcao(page, "CorPeca", "Preta")];
     const nome = `Orçamento fase 3 ${perfil} ${Date.now()}`;
     const pasta = path.resolve("../data/revisao-fase3");
     await mkdir(pasta, { recursive: true });
@@ -53,7 +55,7 @@ for (const perfil of ["Gestor", "Administrador"]) {
     await primeiro.getByRole("button", { name: "Restaurar preço cadastrado" }).click();
     await expect(campo(primeiro, "Valor unitário (R$)").getByRole("textbox")).toHaveValue("25,00");
     await campo(primeiro, "Tipo de personalização").getByRole("combobox").selectOption({ index: 1 });
-    await campo(primeiro, "Cor da peça").getByRole("textbox").fill("Azul");
+    await campo(primeiro, "Cor da peça").getByRole("combobox").selectOption(azul.id);
 
     await page.getByRole("button", { name: "Adicionar item", exact: true }).click();
     const segundo = item(2);
@@ -61,7 +63,7 @@ for (const perfil of ["Gestor", "Administrador"]) {
     await campo(segundo, "Descrição").getByRole("textbox").fill("Descrição mantida do orçamento");
     await campo(segundo, "Personalização por unidade (R$)").getByRole("textbox").fill("5,00");
     await campo(segundo, "Tipo de personalização").getByRole("combobox").selectOption({ index: 1 });
-    await campo(segundo, "Cor da peça").getByRole("textbox").fill("Preta");
+    await campo(segundo, "Cor da peça").getByRole("combobox").selectOption(preta.id);
     await segundo.locator('input[type="file"]').setInputFiles({ name: "referencia.png", mimeType: "image/png", buffer: png });
     const previa = page.getByRole("img", { name: "Prévia de referencia.png" });
     await expect(previa).toBeVisible();
@@ -91,7 +93,7 @@ for (const perfil of ["Gestor", "Administrador"]) {
     await expect(campo(segundo, "Produto").getByRole("combobox")).toHaveValue(novoProduto.id);
     await expect(campo(segundo, "Descrição").getByRole("textbox")).toHaveValue("Descrição mantida do orçamento");
     await expect(campo(segundo, "Quantidade").getByRole("textbox")).toHaveValue("2");
-    await expect(campo(segundo, "Cor da peça").getByRole("textbox")).toHaveValue("Preta");
+    await expect(campo(segundo, "Cor da peça").getByRole("combobox")).toHaveValue(preta.id);
     await expect(campo(segundo, "Valor unitário (R$)").getByRole("textbox")).toHaveValue("40,00");
     await expect(campo(primeiro, "Produto").getByRole("combobox")).toHaveValue(produto.id);
     await expect(page.getByRole("textbox", { name: "Desconto", exact: true })).toHaveValue("5,00");

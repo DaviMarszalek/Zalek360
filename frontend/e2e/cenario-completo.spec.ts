@@ -1,12 +1,13 @@
 import type { MateriaPrima } from "../types/api";
 import { expect, test } from "@playwright/test";
-import { capturar, cpfNovo, entrar, png, tecladoModal } from "./apoio";
+import { capturar, cpfNovo, entrar, garantirOpcao, png, tecladoModal } from "./apoio";
 
 for (const admin of [false, true]) {
   test(`${admin ? "Administrador" : "Gestor"}: Homem-Aranha da compra à entrega, com falta e cancelamento`, async ({ page }) => {
     test.setTimeout(150_000);
     const erros: string[] = []; page.on("pageerror", e => erros.push(e.message));
     await entrar(page, admin);
+    const preta = await garantirOpcao(page, "CorPeca", "Preta");
     const perfil = admin ? "Admin" : "Gestor", marca = `${perfil} ${Date.now()}`;
     const antes = (await (await page.request.get("/api/dashboard")).json()).indicadores;
     // Estoque próprio da execução; duas matérias-primas, uma com falta inicial.
@@ -53,7 +54,7 @@ for (const admin of [false, true]) {
     await expect(produtoModal).toHaveCount(0);
     await page.getByLabel("Quantidade", { exact: false }).fill("2");
     await page.getByLabel("Tipo de personalização").selectOption({ index: 1 });
-    await page.getByLabel("Cor da peça").fill("Preta");
+    await page.getByRole("combobox", { name: "Cor da peça" }).selectOption(preta.id);
     await page.locator('input[type="file"]').setInputFiles({ name: "homem-aranha.png", mimeType: "image/png", buffer: png });
     await expect(page.getByRole("img", { name: "Prévia de homem-aranha.png" })).toBeVisible();
     const salvando = page.waitForResponse(r => r.url().endsWith("/api/orcamentos") && r.request().method() === "POST");
