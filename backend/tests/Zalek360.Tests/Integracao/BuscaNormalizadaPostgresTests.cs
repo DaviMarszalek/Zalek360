@@ -105,9 +105,10 @@ public sealed class BuscaNormalizadaPostgresTests
         Assert.Equal(new[] { 3, 7 }, clientes.Select(x => x.Versao));
         foreach (var c in clientes)
             Assert.Equal(Cliente.Criar(DadosDe(c), Dados.Agora, Dados.UsuarioId).BuscaNormalizada, c.BuscaNormalizada);
-        Assert.Equal("acai & cia. nandu ltda. otica impar jose conceicao compras@acai.com.br 38221907000153 4730001122 47999887766 254.123.abc sao jose",
+        // Depois da M5 a composição continua com dígitos da IE, endereços e contatos (o valor da M1 é prefixo).
+        Assert.StartsWith("acai & cia. nandu ltda. otica impar jose conceicao compras@acai.com.br 38221907000153 4730001122 47999887766 254.123.abc sao jose 254123 sao jose jose conceicao",
             clientes.Single(x => x.Id == pj).BuscaNormalizada);
-        Assert.Equal($"joao martins {Dados.CpfJoao} 47996547781", clientes.Single(x => x.Id == pf).BuscaNormalizada);
+        Assert.Equal($"joao martins {Dados.CpfJoao} 47996547781 47996547781", clientes.Single(x => x.Id == pf).BuscaNormalizada);
 
         var produtos = await db.Produtos.AsNoTracking().ToListAsync();
         foreach (var p in produtos)

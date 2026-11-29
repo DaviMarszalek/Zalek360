@@ -35,6 +35,10 @@ public class Orcamento : RaizAgregado
     public int PrazoEstimadoDiasUteis { get; private set; }
     public string? CondicaoPagamento { get; private set; }
     public string? ObservacoesComerciais { get; private set; }
+    /// <summary>Endereço de entrega escolhido entre os do cliente; null = endereço principal.</summary>
+    public Guid? EnderecoEntregaId { get; private set; }
+    /// <summary>Contato do cliente escolhido para o orçamento; null = contato principal.</summary>
+    public Guid? ContatoClienteId { get; private set; }
     public SituacaoOrcamento Situacao { get; private set; }
     public decimal SubtotalProdutos { get; private set; }
     public decimal ValorPersonalizacao { get; private set; }
@@ -374,6 +378,13 @@ public class Orcamento : RaizAgregado
             $"Pedido {Formatos.NumeroDocumento(numeroPedido)} gerado automaticamente",
             "Cliente, itens, personalização, artes, valores, prazo e condições copiados deste orçamento",
             Decisao?.DataHora ?? agoraUtc, agoraUtc, null));
+    }
+
+    /// <summary>Endereço de entrega e contato do cliente (o serviço confere que pertencem ao cliente); null = principal.</summary>
+    public void DefinirEnderecoEContato(Guid? enderecoEntregaId, Guid? contatoClienteId)
+    {
+        EnderecoEntregaId = enderecoEntregaId;
+        ContatoClienteId = contatoClienteId;
     }
 
     /// <summary>Auditoria da exportação, sem alterar situação, versão ou data de edição comercial.</summary>

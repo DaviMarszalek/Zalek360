@@ -58,13 +58,14 @@ public class BuscaNormalizadaTests
         var dados = Dados.ClientePj() with { NomeFantasia = "AÇAÍ Movimento", InscricaoEstadual = "254.123.ABC", Cidade = "São JOSÉ" };
         var cliente = Cliente.Criar(dados, Dados.Agora, Dados.UsuarioId);
 
-        Assert.Equal(
+        // Depois da M5 seguem os dígitos da IE, os endereços e os contatos (o formato da M1 continua prefixo).
+        Assert.StartsWith(
             "academia movimento ltda. acai movimento rafael costa contato@academiamovimento.com.br 38221907000153 " +
-            "4730001122 47999887766 254.123.abc sao jose",
+            "4730001122 47999887766 254.123.abc sao jose 254123 rua das palmeiras",
             cliente.BuscaNormalizada);
 
         cliente.Atualizar(dados with { InscricaoEstadual = null, Cidade = "Joinville" }, Dados.Agora, Dados.UsuarioId);
-        Assert.EndsWith(" 47999887766 joinville", cliente.BuscaNormalizada);
+        Assert.Contains(" 47999887766 joinville rua das palmeiras centro joinville ", cliente.BuscaNormalizada);
     }
 
     [Fact]
@@ -72,6 +73,6 @@ public class BuscaNormalizadaTests
     {
         var cliente = Cliente.Criar(Dados.ClientePf() with { Cidade = null, Uf = null }, Dados.Agora, Dados.UsuarioId);
         Assert.Equal(TipoPessoa.PessoaFisica, cliente.TipoPessoa);
-        Assert.Equal($"joao martins joao.martins@gmail.com {Dados.CpfJoao} 47996547781", cliente.BuscaNormalizada);
+        Assert.Equal($"joao martins joao.martins@gmail.com {Dados.CpfJoao} 47996547781 joao.martins@gmail.com 47996547781", cliente.BuscaNormalizada);
     }
 }

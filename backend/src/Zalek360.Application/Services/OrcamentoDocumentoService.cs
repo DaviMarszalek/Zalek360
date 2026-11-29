@@ -88,9 +88,15 @@ public sealed class OrcamentoDocumentoService(
         // PJ com IE: "CNPJ: 00.000.000/0000-00 · IE 123.456.789"; PF ou PJ sem IE ficam como antes.
         var ie = cliente.TipoPessoa == TipoPessoa.PessoaJuridica && !string.IsNullOrWhiteSpace(cliente.InscricaoEstadual)
             ? $" · IE {cliente.InscricaoEstadual.Trim()}" : "";
+        // Contato e endereço do orçamento (selecionados ou principais); sem eles, os campos planos do cliente, como antes.
+        var contato = o.ContatoCliente;
         var dadosCliente = Campos((cliente.TipoPessoa == TipoPessoa.PessoaFisica ? "CPF" : "CNPJ", Documento(cliente.Documento) + ie),
-            ("Nome fantasia", cliente.NomeFantasia), ("Contato", cliente.ContatoNome), ("Cargo", cliente.ContatoCargo),
-            ("Telefone", Telefone(cliente.Telefone)), ("WhatsApp", Telefone(cliente.WhatsApp)), ("E-mail", cliente.Email));
+            ("Nome fantasia", cliente.NomeFantasia),
+            ("Contato", contato is null ? cliente.ContatoNome : contato.Nome), ("Cargo", contato is null ? cliente.ContatoCargo : contato.Cargo),
+            ("Telefone", Telefone(contato is null ? cliente.Telefone : contato.Telefone)),
+            ("WhatsApp", Telefone(contato is null ? cliente.WhatsApp : contato.WhatsApp)),
+            ("E-mail", contato is null ? cliente.Email : contato.Email),
+            ("Endereço de entrega", o.EnderecoEntrega is { } entrega ? EnderecoFormatado(entrega) : null));
         var itens = o.Itens.Select((i, index) => new ItemDocumentoDto((index + 1).ToString(CultureInfo.InvariantCulture),
             i.ProdutoNome, i.Descricao, i.Quantidade.ToString(CultureInfo.InvariantCulture), Formatos.Moeda(i.ValorUnitario),
             Formatos.Moeda(i.ValorPersonalizacaoUnitario), Formatos.Moeda(i.ValorTotal),
@@ -123,6 +129,15 @@ public sealed class OrcamentoDocumentoService(
         if (nome.Length == 0) nome = "Cliente";
         nome = nome[..Math.Min(nome.Length, 90)].TrimEnd('-');
         return $"Orcamento-{numero:D6}-{nome}.pdf";
+    }
+
+    private static string? EnderecoFormatado(EnderecoClienteDto e)
+    {
+        var rua = string.Join(", ", new[] { e.Logradouro, e.Numero }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var cidadeUf = string.IsNullOrWhiteSpace(e.Cidade) ? e.Uf : string.IsNullOrWhiteSpace(e.Uf) ? e.Cidade : $"{e.Cidade}/{e.Uf}";
+        var cep = e.Cep is { Length: 8 } c ? $"CEP {c[..5]}-{c[5..]}" : null;
+        var partes = new[] { rua.Length > 0 ? rua : null, e.Complemento, e.Bairro, cidadeUf, cep }.Where(x => !string.IsNullOrWhiteSpace(x)).ToArray();
+        return partes.Length == 0 ? null : string.Join(" - ", partes);
     }
 
     private static string Documento(string valor)

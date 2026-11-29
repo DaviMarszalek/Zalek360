@@ -17,6 +17,8 @@ public interface IClienteRepository
 {
     Task<Cliente?> ObterParaAlteracaoAsync(Guid id, CancellationToken ct);
     Task<bool> ExisteAsync(Guid id, CancellationToken ct);
+    /// <summary>Confere se o endereço e o contato informados (quando informados) pertencem ao cliente.</summary>
+    Task<(bool EnderecoValido, bool ContatoValido)> PertencemAoClienteAsync(Guid clienteId, Guid? enderecoId, Guid? contatoId, CancellationToken ct);
     void Adicionar(Cliente cliente);
     void AdicionarObservacao(ObservacaoCliente observacao);
 }

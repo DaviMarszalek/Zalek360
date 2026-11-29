@@ -17,6 +17,11 @@ internal static class Projecoes
         c.Id, c.NomeExibicao, c.TipoPessoa, c.Documento, c.ContatoNome, c.ContatoCargo, c.Telefone, c.WhatsApp, c.Email, c.CidadeUf,
         c.TipoPessoa == TipoPessoa.PessoaJuridica ? c.InscricaoEstadual : null);
 
+    public static EnderecoClienteDto Endereco(EnderecoCliente e) => new(
+        e.Id, e.Tipo, e.Apelido, e.Cep, e.Logradouro, e.Numero, e.Complemento, e.Bairro, e.Cidade, e.Uf, e.Principal, e.Ordem);
+
+    public static ContatoClienteDto Contato(ContatoCliente c) => new(c.Id, c.Nome, c.Cargo, c.Telefone, c.WhatsApp, c.Email, c.Principal, c.Ordem);
+
     public static PersonalizacaoDto Personalizacao(ItemOrcamento i) => new(
         i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas);
 

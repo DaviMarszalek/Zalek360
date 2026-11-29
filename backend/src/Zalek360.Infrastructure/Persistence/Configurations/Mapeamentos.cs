@@ -196,7 +196,8 @@ internal sealed class ClienteMap : IEntityTypeConfiguration<Cliente>
         b.Property(x => x.EnderecoBairro).HasMaxLength(100);
         b.Property(x => x.EnderecoCidade).HasMaxLength(100);
         b.Property(x => x.EnderecoUf).HasMaxLength(2);
-        b.Property(x => x.BuscaNormalizada).HasMaxLength(1000).IsRequired();
+        // Texto livre: inclui todos os endereços e contatos (item 1).
+        b.Property(x => x.BuscaNormalizada).IsRequired();
         b.Property(x => x.Versao).IsConcurrencyToken();
         b.Property(x => x.CriadoEm).HasColumnName("data_cadastro");
 
@@ -206,6 +207,13 @@ internal sealed class ClienteMap : IEntityTypeConfiguration<Cliente>
         b.HasIndex(x => x.TipoPessoa);
         Busca.Indexar(b, x => x.BuscaNormalizada);
         b.ToTable(t => t.HasCheckConstraint("ck_clientes_cpf_cnpj_tamanho", "length(cpf_cnpj) IN (11, 14)"));
+        b.HasMany(x => x.Enderecos).WithOne().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Contatos).WithOne().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.Cascade);
+        // Agregado sempre completo: sem as listas, editar o cliente criaria um segundo principal.
+        b.Navigation(x => x.Enderecos).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        b.Navigation(x => x.Contatos).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        b.Ignore(x => x.EnderecoPrincipal);
+        b.Ignore(x => x.ContatoPrincipal);
     }
 }
 
@@ -248,6 +256,9 @@ internal sealed class OrcamentoMap : IEntityTypeConfiguration<Orcamento>
         b.HasOne(x => x.Responsavel).WithMany().HasForeignKey(x => x.ResponsavelId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Itens).WithOne().HasForeignKey(i => i.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Contatos).WithOne().HasForeignKey(c => c.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
+        // Endereço/contato do cliente escolhidos no orçamento; removidos do cadastro, o orçamento volta ao principal.
+        b.HasOne<EnderecoCliente>().WithMany().HasForeignKey(x => x.EnderecoEntregaId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne<ContatoCliente>().WithMany().HasForeignKey(x => x.ContatoClienteId).OnDelete(DeleteBehavior.SetNull);
         b.HasOne(x => x.Decisao).WithOne().HasForeignKey<DecisaoOrcamento>(d => d.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Itens).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.Navigation(x => x.Contatos).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -464,5 +475,43 @@ internal sealed class DadosEmpresaMap : IEntityTypeConfiguration<DadosEmpresa>
         b.Ignore(x => x.Configurado);
         b.HasOne<ArquivoAnexo>().WithMany().HasForeignKey(x => x.LogoAnexoId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AtualizadoPorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class EnderecoClienteMap : IEntityTypeConfiguration<EnderecoCliente>
+{
+    public void Configure(EntityTypeBuilder<EnderecoCliente> b)
+    {
+        b.ToTable("clientes_enderecos");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(Tipos.Enum).IsRequired();
+        b.Property(x => x.Apelido).HasMaxLength(60);
+        b.Property(x => x.Cep).HasMaxLength(8);
+        b.Property(x => x.Logradouro).HasMaxLength(150);
+        b.Property(x => x.Numero).HasMaxLength(20);
+        b.Property(x => x.Complemento).HasMaxLength(100);
+        b.Property(x => x.Bairro).HasMaxLength(100);
+        b.Property(x => x.Cidade).HasMaxLength(100);
+        b.Property(x => x.Uf).HasMaxLength(2);
+        b.Property(x => x.Principal).ValueGeneratedNever();
+        b.HasIndex(x => x.ClienteId).IsUnique().HasFilter("principal");
+        b.HasIndex(x => new { x.ClienteId, x.Ordem });
+    }
+}
+
+internal sealed class ContatoClienteMap : IEntityTypeConfiguration<ContatoCliente>
+{
+    public void Configure(EntityTypeBuilder<ContatoCliente> b)
+    {
+        b.ToTable("clientes_contatos");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Nome).HasMaxLength(100);
+        b.Property(x => x.Cargo).HasMaxLength(60);
+        b.Property(x => x.Telefone).HasMaxLength(11);
+        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(11);
+        b.Property(x => x.Email).HasMaxLength(150);
+        b.Property(x => x.Principal).ValueGeneratedNever();
+        b.HasIndex(x => x.ClienteId).IsUnique().HasFilter("principal");
+        b.HasIndex(x => new { x.ClienteId, x.Ordem });
     }
 }

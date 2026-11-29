@@ -41,7 +41,8 @@ public sealed class PropostaService(IPropostaRepository propostas, IOrcamentoQue
             ["prazo"] = o.PrazoEstimadoDiasUteis.ToString(), ["empresa"] = await empresa.NomeEmpresaAsync(ct) };
         string Expandir(string texto) => Regex.Replace(texto, @"\{([^{}]+)\}", m => valores.GetValueOrDefault(m.Groups[1].Value, m.Value));
         var ultimo = await propostas.UltimoEnvioAsync(id, ct);
-        return new(email.Disponivel, o.Cliente.Email, o.Cliente.WhatsApp, Expandir(em.Assunto), Expandir(em.Mensagem), Expandir(wa.Mensagem), o.Versao, ultimo is null ? null : Mapear(ultimo));
+        // Destino: contato do orçamento (selecionado ou principal); sem contato, os campos planos do cliente.
+        return new(email.Disponivel, o.ContatoCliente?.Email ?? o.Cliente.Email, o.ContatoCliente?.WhatsApp ?? o.Cliente.WhatsApp, Expandir(em.Assunto), Expandir(em.Mensagem), Expandir(wa.Mensagem), o.Versao, ultimo is null ? null : Mapear(ultimo));
     }
 
     public async Task<EnvioPropostaDto> ConsultarEnvioAsync(Guid id, Guid chave, CancellationToken ct)
