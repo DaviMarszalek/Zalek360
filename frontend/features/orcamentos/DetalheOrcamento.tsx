@@ -9,6 +9,7 @@ import { useUsuarioAtual } from "@/hooks";
 import { Abas, AreaTexto, Aviso, BadgeOrcamento, Botao, CabecalhoPagina, Campo, Cartao, Carregando, Entrada, ErroCarregamento, Info2, Modal, Selecao } from "@/components/ui";
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { ModalProposta } from "./ModalProposta";
+import { EmpresaDoOrcamento } from "./EmpresaDoOrcamento";
 import { DisponibilidadeItem, ResumoAnaliseInterna } from "./AnaliseInterna";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, IconeMeio, LinhaDoTempo, Voltar } from "@/features/comum";
@@ -267,7 +268,7 @@ export function DetalheOrcamento() {
           {podeEditar && ["Recusado", "Expirado", "Cancelado"].includes(o.situacao) && <Link href={`/orcamentos/novo?clienteId=${o.cliente.id}`}><Botao icone={<Plus className="h-4 w-4" />}>Novo orçamento para o cliente</Botao></Link>}
         </>} />
 
-      <div className="mb-5 space-y-4"><Etapas o={o} /><Faixa o={o} /></div>
+      <div className="mb-5 space-y-4"><EmpresaDoOrcamento /><Etapas o={o} /><Faixa o={o} /></div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">
