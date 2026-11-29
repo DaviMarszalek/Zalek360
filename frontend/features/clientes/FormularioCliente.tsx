@@ -4,16 +4,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Loader2, Search, User } from "lucide-react";
-import { Aviso, Botao, CabecalhoPagina, Campo, Cartao, Entrada, AreaTexto, Selecao } from "@/components/ui";
+import { Aviso, Botao, CabecalhoPagina, Campo, Cartao, Entrada, AreaTexto } from "@/components/ui";
 import { Voltar } from "@/features/comum";
 import { useToast } from "@/components/ui/toast";
 import { cepService, clientesService } from "@/services";
 import { useUsuarioAtual } from "@/hooks";
 import { erroCampo, erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { documento as fmtDocumento, mascaraCep, mascaraDocumento, mascaraTelefone, numeroDocumento, somenteDigitos, telefone } from "@/utils/formatos";
+import { documento as fmtDocumento, mascaraCep, mascaraDocumento, numeroDocumento, somenteDigitos, telefone } from "@/utils/formatos";
 import type { ClienteDetalhe, ClienteExistente, ClienteRequisicao, ErroApi, TipoPessoa, VerificacaoDocumento } from "@/types/api";
-import { aplicarConsulta, cnpjValido, UFS } from "./consultaCnpj";
+import { aplicarConsulta, cnpjValido } from "./consultaCnpj";
+import { ListaContatos, ListaEnderecos } from "./ListasContatosEnderecos";
+import {
+  contatosIniciais, contatoVazio, deVisaoPlana, enderecosIniciais, enderecoVazio, marcarPrincipal, paraEnvio, religarErros, removerItem, visaoPlana,
+  type ContatoForm, type EnderecoForm,
+} from "./regrasListas";
 import { PainelConsultaCnpj } from "./PainelConsultaCnpj";
 
 type AbaFormulario = "identificacao" | "contato" | "endereco" | "observacoes";
@@ -25,7 +30,8 @@ const abaPorCampo: Record<string, AbaFormulario> = {
 };
 const ordemAbas: AbaFormulario[] = ["identificacao", "contato", "endereco", "observacoes"];
 const rotuloAba: Record<AbaFormulario, string> = { identificacao: "Identificação", contato: "Contato", endereco: "Endereço", observacoes: "Observações" };
-const abaDoCampo = (campo: string) => abaPorCampo[campo];
+const abaDoCampo = (campo: string): AbaFormulario | undefined =>
+  campo.startsWith("contatos") ? "contato" : campo.startsWith("enderecos") ? "endereco" : abaPorCampo[campo];
 function primeiraAbaComErro(erros: Record<string, string[]>): AbaFormulario | undefined {
   return ordemAbas.find((aba) => Object.entries(erros).some(([campo, mensagens]) => abaDoCampo(campo) === aba && mensagens.length > 0));
 }
@@ -75,8 +81,12 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   const [erroVerificacao, setErroVerificacao] = useState(false);
   const [criarOrcamento, setCriarOrcamento] = useState(false);
   const [aba, setAba] = useState<"identificacao" | "contato" | "endereco" | "observacoes">("identificacao");
-  // CEP digitado pelo usuário: só ele dispara o ViaCEP. Valor vindo da consulta de CNPJ nunca aciona o preenchimento automático.
-  const [cepDigitado, setCepDigitado] = useState("");
+  // Item 1 — listas de contatos e endereços (o 1º item de cada lista mantém os ids históricos dos campos).
+  const [contatos, setContatos] = useState<ContatoForm[]>(() => contatosIniciais(cliente));
+  const [enderecos, setEnderecos] = useState<EnderecoForm[]>(() => enderecosIniciais(cliente));
+  const indicesEnviados = useRef<{ contatos: number[]; enderecos: number[] }>({ contatos: [], enderecos: [] });
+  // CEP digitado pelo usuário (e em qual endereço): só ele dispara o ViaCEP. CEP vindo da consulta de CNPJ nunca aciona o preenchimento.
+  const [cepDigitado, setCepDigitado] = useState<{ chave: string; cep: string } | null>(null);
   const pj = f.tipoPessoa === "PessoaJuridica";
   const fAtual = useRef(f);
   fAtual.current = f;
@@ -108,37 +118,61 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
 
   const set = <K extends keyof ClienteRequisicao>(campo: K, valor: ClienteRequisicao[K]) => {
     setF((v) => ({ ...v, [campo]: valor }));
-    const camposContato = ["telefone", "whatsApp", "email"];
-    if (erro?.errors[campo as string] || (camposContato.includes(campo as string) && erro?.errors.contato)) {
-      setErro({ ...erro, errors: Object.fromEntries(Object.entries(erro.errors).filter(([k]) =>
-        k !== campo && !(k === "contato" && camposContato.includes(campo as string)))) });
-    }
+    limparErros((k) => k === campo);
   };
 
-  // UC01 — preenchimento automático de endereço pelo CEP (ViaCEP). A chave da consulta inclui os dígitos do CEP,
-  // então uma resposta de um CEP antigo nunca sobrescreve o CEP atualmente digitado.
-  const cepDigitos = somenteDigitos(f.cep);
+  /** Remove do resumo de erros as chaves indicadas (ex.: o campo editado). */
+  function limparErros(remover: (chave: string) => boolean) {
+    setErro((atual) => {
+      if (!atual || !Object.keys(atual.errors).some(remover)) return atual;
+      return { ...atual, errors: Object.fromEntries(Object.entries(atual.errors).filter(([k]) => !remover(k))) };
+    });
+  }
+
+  const meiosContato = ["telefone", "whatsApp", "email"];
+  function alterarContato(indice: number, campo: keyof ContatoForm, valor: string) {
+    setContatos((lista) => lista.map((c, i) => (i === indice ? { ...c, [campo]: valor } : c)));
+    limparErros((k) => k === `contatos[${indice}].${campo}` || k === `contatos[${indice}]` || (meiosContato.includes(campo) && (k === "contatos" || k === "contato")));
+  }
+  function alterarEndereco(indice: number, campo: keyof EnderecoForm, valor: string) {
+    setEnderecos((lista) => lista.map((e, i) => (i === indice ? { ...e, [campo]: valor } : e)));
+    limparErros((k) => k === `enderecos[${indice}].${campo}` || k === `enderecos[${indice}]`);
+  }
+  function digitarCep(indice: number, valor: string) {
+    alterarEndereco(indice, "cep", valor);
+    setCepDigitado({ chave: enderecos[indice].chave, cep: somenteDigitos(valor) });
+  }
+  // Remover ou incluir itens muda os índices: os erros por item daquela lista deixam de valer.
+  const limparErrosDaLista = (lista: "contatos" | "enderecos") => limparErros((k) => k.startsWith(lista) || (lista === "contatos" && k === "contato"));
+
+  // UC01 — preenchimento automático de endereço pelo CEP (ViaCEP), no endereço em que o CEP foi digitado. A chave da consulta
+  // inclui os dígitos, e a resposta só é aplicada se aquele endereço ainda tiver o mesmo CEP.
+  const cepConsulta = cepDigitado?.cep ?? "";
   const consultaCep = useQuery({
-    queryKey: ["cep", cepDigitado],
-    queryFn: ({ signal }) => cepService.consultar(cepDigitado, signal),
-    enabled: cepDigitado.length === 8,
+    queryKey: ["cep", cepConsulta],
+    queryFn: ({ signal }) => cepService.consultar(cepConsulta, signal),
+    enabled: cepConsulta.length === 8,
     staleTime: 30 * 60_000,
     retry: false,
   });
 
   useEffect(() => {
     const endereco = consultaCep.data;
-    if (!endereco) return;
-    setF((v) => somenteDigitos(v.cep) !== cepDigitado ? v : ({
+    if (!endereco || !cepDigitado) return;
+    setEnderecos((lista) => lista.map((v) => v.chave !== cepDigitado.chave || somenteDigitos(v.cep) !== cepDigitado.cep ? v : ({
       ...v,
       logradouro: endereco.logradouro || v.logradouro,
       bairro: endereco.bairro || v.bairro,
       cidade: endereco.localidade || v.cidade,
       uf: endereco.uf || v.uf,
       complemento: endereco.complemento || v.complemento,
-    }));
+    })));
   }, [consultaCep.data]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cepDoUsuario = cepDigitado.length === 8 && cepDigitado === cepDigitos;
+  const enderecoDoCep = cepDigitado && cepConsulta.length === 8 ? enderecos.find((e) => e.chave === cepDigitado.chave) : undefined;
+  const situacaoCep = enderecoDoCep && somenteDigitos(enderecoDoCep.cep) === cepConsulta ? {
+    chave: enderecoDoCep.chave, buscando: consultaCep.isFetching, falhou: consultaCep.isError,
+    naoEncontrado: consultaCep.data === null, preenchido: !!consultaCep.data,
+  } : null;
 
   /** Verifica duplicidade uma vez por documento (blur e clique no botão compartilham a mesma chamada). */
   function garantirVerificacao(d: string, tipo: TipoPessoa): Promise<VerificacaoDocumento | null> {
@@ -189,10 +223,18 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   }
 
   function aplicarDadosCnpj(resultado: ReturnType<typeof aplicarConsulta>) {
+    // A consulta trabalha com a visão plana: identificação no formulário; contato e endereço vão para os principais.
+    const plano = resultado.formulario;
+    setF((v) => ({ ...v, nomeRazaoSocial: plano.nomeRazaoSocial, nomeFantasia: plano.nomeFantasia, inscricaoEstadual: plano.inscricaoEstadual }));
+    const listas = deVisaoPlana(plano, contatos, enderecos);
+    setContatos(listas.contatos);
+    setEnderecos(listas.enderecos);
     const campos = new Set<string>(resultado.campos);
-    setF(resultado.formulario);
-    if (erro) setErro({ ...erro, errors: Object.fromEntries(Object.entries(erro.errors).filter(([k]) =>
-      !campos.has(k) && !(k === "contato" && (campos.has("telefone") || campos.has("email"))))) });
+    const iContato = contatos.findIndex((c) => c.principal);
+    const iEndereco = enderecos.findIndex((e) => e.principal);
+    limparErros((k) => campos.has(k)
+      || [...campos].some((c) => k === `contatos[${iContato}].${c}` || k === `enderecos[${iEndereco}].${c}`)
+      || ((k === "contatos" || k === "contato") && (campos.has("telefone") || campos.has("email"))));
     setPreenchidosPorAba(resultado.porAba);
     setCnpjDispensado(alvoCnpj);
     const resumo = ordemAbas.filter((a) => resultado.porAba[a]).map((a) => `${rotuloAba[a]} (${resultado.porAba[a]})`);
@@ -206,8 +248,15 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
 
   const salvar = useMutation({
     mutationFn: () => {
-      const corpo: ClienteRequisicao = { ...f, documento: somenteDigitos(f.documento), telefone: somenteDigitos(f.telefone), whatsApp: somenteDigitos(f.whatsApp),
-        cep: somenteDigitos(f.cep), nomeFantasia: pj ? f.nomeFantasia : "", inscricaoEstadual: pj ? f.inscricaoEstadual : "", contatoCargo: pj ? f.contatoCargo : "" };
+      // Sempre envia as listas (sem itens totalmente vazios); os campos planos espelham os principais (compatibilidade).
+      const envio = paraEnvio(contatos, enderecos, pj);
+      indicesEnviados.current = { contatos: envio.indicesContatos, enderecos: envio.indicesEnderecos };
+      const c = envio.contatos.find((x) => x.principal);
+      const e = envio.enderecos.find((x) => x.principal);
+      const corpo: ClienteRequisicao = { ...f, documento: somenteDigitos(f.documento), nomeFantasia: pj ? f.nomeFantasia : "", inscricaoEstadual: pj ? f.inscricaoEstadual : "",
+        contatoNome: c?.nome ?? "", contatoCargo: c?.cargo ?? "", telefone: c?.telefone ?? "", whatsApp: c?.whatsApp ?? "", email: c?.email ?? "",
+        cep: e?.cep ?? "", logradouro: e?.logradouro ?? "", numero: e?.numero ?? "", complemento: e?.complemento ?? "", bairro: e?.bairro ?? "",
+        cidade: e?.cidade ?? "", uf: e?.uf ?? "", contatos: envio.contatos, enderecos: envio.enderecos };
       return edicao ? clientesService.atualizar(cliente!.id, corpo) : clientesService.criar(corpo);
     },
     onSuccess: (c) => {
@@ -217,7 +266,8 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
       router.push(criarOrcamento ? `/orcamentos/novo?clienteId=${c.id}` : `/clientes/${c.id}`);
     },
     onError: (e) => {
-      const api = erroDaApi(e);
+      const bruto = erroDaApi(e);
+      const api = { ...bruto, errors: religarErros(bruto.errors ?? {}, indicesEnviados.current.contatos, indicesEnviados.current.enderecos) };
       setErro(api);
       const primeiraAba = primeiraAbaComErro(api.errors);
       if (primeiraAba) setAba(primeiraAba);
@@ -288,7 +338,7 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
 
       <div ref={regiaoAnuncio} tabIndex={-1} role="status" aria-live="polite" data-testid="status-consulta-cnpj"
         className={cn("text-[13px] text-texto-suave outline-none", !mensagemCnpj && "sr-only")}>{mensagemCnpj}</div>
-      {painelVisivel && consultaCnpj.data && <PainelConsultaCnpj key={alvoCnpj} consulta={consultaCnpj.data} formulario={f}
+      {painelVisivel && consultaCnpj.data && <PainelConsultaCnpj key={alvoCnpj} consulta={consultaCnpj.data} formulario={visaoPlana(f, contatos, enderecos)}
         pedidoFoco={pedidoFocoPainel.cnpj === alvoCnpj ? pedidoFocoPainel.n : 0} aoAplicar={aplicarDadosCnpj} aoDescartar={() => { setCnpjDispensado(alvoCnpj); setAnuncio(""); }} />}
 
       {aba === "identificacao" && <Cartao titulo="Identificação">
@@ -332,42 +382,20 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
         </div>
       </Cartao>}
 
-      {aba === "contato" && <Cartao titulo="Contato">
-        {e("contato") && <Aviso tipo="erro" className="mb-4">{e("contato")}</Aviso>}
-        <div className="grid gap-4 md:grid-cols-2">
-          {pj && <>
-            <Campo rotulo="Nome do contato" htmlFor="contato" erro={e("contatoNome")}><Entrada id="contato" value={f.contatoNome} onChange={(ev) => set("contatoNome", ev.target.value)} maxLength={100} /></Campo>
-            <Campo rotulo="Cargo do contato" htmlFor="cargo" erro={e("contatoCargo")}><Entrada id="cargo" placeholder="Ex.: Compras" value={f.contatoCargo} onChange={(ev) => set("contatoCargo", ev.target.value)} maxLength={60} /></Campo>
-          </>}
-          <Campo rotulo="WhatsApp" htmlFor="whatsapp" erro={e("whatsApp")}><Entrada id="whatsapp" className="numero" inputMode="tel" placeholder="(00) 00000-0000" value={f.whatsApp} onChange={(ev) => set("whatsApp", mascaraTelefone(ev.target.value))} invalido={!!e("whatsApp")} /></Campo>
-          <Campo rotulo="Telefone" htmlFor="telefone" erro={e("telefone")}><Entrada id="telefone" className="numero" inputMode="tel" placeholder="(00) 0000-0000" value={f.telefone} onChange={(ev) => set("telefone", mascaraTelefone(ev.target.value))} invalido={!!e("telefone")} /></Campo>
-          <Campo rotulo="E-mail" htmlFor="email" erro={e("email")} className="md:col-span-2"><Entrada id="email" type="email" value={f.email} onChange={(ev) => set("email", ev.target.value)} invalido={!!e("email")} maxLength={150} /></Campo>
-        </div>
-        <p className="mt-3 text-xs text-texto-fraco">Informe pelo menos um meio de contato (WhatsApp, telefone ou e-mail).</p>
+      {aba === "contato" && <Cartao titulo="Contatos">
+        <ListaContatos contatos={contatos} pj={pj} erro={e}
+          aoAlterar={alterarContato}
+          aoAdicionar={() => { setContatos((l) => [...l, contatoVazio(false)]); limparErrosDaLista("contatos"); }}
+          aoRemover={(chave) => { setContatos((l) => removerItem(l, chave, contatoVazio)); limparErrosDaLista("contatos"); }}
+          aoMarcarPrincipal={(chave) => { setContatos((l) => marcarPrincipal(l, chave)); limparErros((k) => k === "contatos"); }} />
       </Cartao>}
 
-      {aba === "endereco" && <Cartao titulo="Endereço">
-        <div className="grid gap-4 md:grid-cols-6">
-          <Campo rotulo="CEP" htmlFor="cep" erro={e("cep")}
-            ajuda={e("cep") ? undefined
-              : cepDoUsuario && consultaCep.isFetching ? <span className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Buscando endereço...</span>
-              : cepDoUsuario && consultaCep.isError ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />Não foi possível consultar o CEP agora. Preencha o endereço manualmente.</span>
-              : cepDoUsuario && consultaCep.data === null ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />CEP não encontrado. Preencha o endereço manualmente.</span>
-              : cepDoUsuario && consultaCep.data ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Endereço preenchido automaticamente.</span>
-              : undefined}
-            className="md:col-span-2">
-            <Entrada id="cep" className="numero" inputMode="numeric" placeholder="00000-000" value={f.cep}
-              onChange={(ev) => { const valor = mascaraCep(ev.target.value); set("cep", valor); setCepDigitado(somenteDigitos(valor)); }} invalido={!!e("cep")} />
-          </Campo>
-          <Campo rotulo="Logradouro" htmlFor="logradouro" erro={e("logradouro")} className="md:col-span-4"><Entrada id="logradouro" value={f.logradouro} onChange={(ev) => set("logradouro", ev.target.value)} maxLength={150} /></Campo>
-          <Campo rotulo="Número" htmlFor="numero" erro={e("numero")} className="md:col-span-1"><Entrada id="numero" value={f.numero} onChange={(ev) => set("numero", ev.target.value)} maxLength={20} /></Campo>
-          <Campo rotulo="Complemento" htmlFor="complemento" erro={e("complemento")} className="md:col-span-2"><Entrada id="complemento" value={f.complemento} onChange={(ev) => set("complemento", ev.target.value)} maxLength={100} /></Campo>
-          <Campo rotulo="Bairro" htmlFor="bairro" erro={e("bairro")} className="md:col-span-3"><Entrada id="bairro" value={f.bairro} onChange={(ev) => set("bairro", ev.target.value)} maxLength={100} /></Campo>
-          <Campo rotulo="Cidade" htmlFor="cidade" erro={e("cidade")} className="md:col-span-4"><Entrada id="cidade" value={f.cidade} onChange={(ev) => set("cidade", ev.target.value)} maxLength={100} /></Campo>
-          <Campo rotulo="UF" htmlFor="uf" erro={e("uf")} className="md:col-span-2">
-            <Selecao id="uf" value={f.uf} onChange={(ev) => set("uf", ev.target.value)} invalido={!!e("uf")}><option value="">Selecione</option>{UFS.map((u) => <option key={u}>{u}</option>)}</Selecao>
-          </Campo>
-        </div>
+      {aba === "endereco" && <Cartao titulo="Endereços">
+        <ListaEnderecos enderecos={enderecos} erro={e} cep={situacaoCep}
+          aoAlterar={alterarEndereco} aoDigitarCep={digitarCep}
+          aoAdicionar={() => { setEnderecos((l) => [...l, enderecoVazio(false)]); limparErrosDaLista("enderecos"); }}
+          aoRemover={(chave) => { setEnderecos((l) => removerItem(l, chave, enderecoVazio)); limparErrosDaLista("enderecos"); }}
+          aoMarcarPrincipal={(chave) => { setEnderecos((l) => marcarPrincipal(l, chave)); limparErros((k) => k === "enderecos"); }} />
       </Cartao>}
 
       {!edicao && aba === "observacoes" && <Cartao titulo="Observações internas">
