@@ -54,6 +54,11 @@ describe("Estoque em abas", () => {
     expect(abas).toEqual(["Matérias-primas", "Produtos e fichas técnicas", "Compras e entradas", "Movimentações", "Repor estoque1"]);
     expect(screen.getByRole("tab", { name: "Matérias-primas" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tabpanel", { name: "Matérias-primas" })).toBeTruthy();
+    // Abas acessíveis: a aba controla o painel e o painel é rotulado pela aba ativa.
+    const painel = screen.getByRole("tabpanel");
+    const ativa = screen.getByRole("tab", { name: "Matérias-primas" });
+    expect(ativa.getAttribute("aria-controls")).toBe(painel.id);
+    expect(painel.getAttribute("aria-labelledby")).toBe(ativa.id);
     expect(servico.pendencias).not.toHaveBeenCalled();
     expect(servico.compras).not.toHaveBeenCalled();
     expect(servico.fichas).not.toHaveBeenCalled();

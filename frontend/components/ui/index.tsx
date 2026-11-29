@@ -205,11 +205,23 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
   );
 }
 
-export function Abas<T extends string>({ abas, ativa, aoMudar }: { abas: { id: T; rotulo: string; contagem?: number }[]; ativa: T; aoMudar: (id: T) => void }) {
+/** Id da aba `id` de um conjunto de abas com `idBase` (para o `aria-labelledby` do painel). */
+export const idAba = (idBase: string, id: string) => `${idBase}-aba-${id || "todas"}`;
+/** Id do painel controlado pelas abas com `idBase` (o mesmo painel troca de conteúdo conforme a aba). */
+export const idPainel = (idBase: string) => `${idBase}-painel`;
+
+/**
+ * Abas (padrão WAI-ARIA): cada aba tem `id`; com `idBase`, as abas apontam (`aria-controls`) para o painel `idPainel(idBase)`,
+ * que deve ter `role="tabpanel"` e `aria-labelledby={idAba(idBase, ativa)}`. Sem `idBase` (abas que só filtram uma lista),
+ * os ids são gerados e não há painel.
+ */
+export function Abas<T extends string>({ abas, ativa, aoMudar, idBase }: { abas: { id: T; rotulo: string; contagem?: number }[]; ativa: T; aoMudar: (id: T) => void; idBase?: string }) {
+  const gerado = React.useId();
+  const base = idBase ?? gerado;
   return (
     <div className="flex gap-1 overflow-x-auto border-b border-borda" role="tablist">
       {abas.map((a) => (
-        <button key={a.id} role="tab" aria-selected={a.id === ativa} tabIndex={a.id === ativa ? 0 : -1}
+        <button key={a.id} id={idAba(base, a.id)} role="tab" aria-selected={a.id === ativa} aria-controls={idBase ? idPainel(idBase) : undefined} tabIndex={a.id === ativa ? 0 : -1}
           onKeyDown={evento => {
             const indice = abas.findIndex(aba => aba.id === a.id);
             const proximo = evento.key === "ArrowRight" ? (indice + 1) % abas.length : evento.key === "ArrowLeft" ? (indice - 1 + abas.length) % abas.length : evento.key === "Home" ? 0 : evento.key === "End" ? abas.length - 1 : -1;
