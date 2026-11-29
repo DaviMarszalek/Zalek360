@@ -53,14 +53,14 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("FormularioCliente — contatos e endereços (item 1)", () => {
   it("edição mostra 2 contatos e 2 endereços, troca o principal e envia as listas com ids", async () => {
     const user = montar(cliente);
-    await user.click(screen.getByRole("tab", { name: "Contato", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Contato" }));
     expect(screen.getAllByRole("group", { name: /^Contato \d/ })).toHaveLength(2);
     expect(valor(within(grupo(/^Contato 1/)).getByRole("textbox", { name: "E-mail" }))).toBe("ana@example.test");
     expect(document.getElementById("email")).toBe(within(grupo(/^Contato 1/)).getByRole("textbox", { name: "E-mail" })); // id histórico
     await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Principal" }));
     expect((within(grupo(/^Contato 1/)).getByRole("radio", { name: "Principal" }) as HTMLInputElement).checked).toBe(false);
 
-    await user.click(screen.getByRole("tab", { name: "Endereço", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Endereço" }));
     expect(screen.getAllByRole("group", { name: /^Endereço \d/ })).toHaveLength(2);
     expect(valor(within(grupo(/^Endereço 2/)).getByRole("textbox", { name: "Apelido (opcional)" }))).toBe("Depósito");
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -74,7 +74,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
 
   it("remover o principal promove o próximo; com um único item o botão limpa", async () => {
     const user = montar(cliente);
-    await user.click(screen.getByRole("tab", { name: "Endereço", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Endereço" }));
     await user.click(screen.getByRole("button", { name: "Remover endereço 1" }));
     const unico = grupo(/^Endereço 1/);
     expect(screen.getAllByRole("group", { name: /^Endereço \d/ })).toHaveLength(1);
@@ -91,7 +91,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
 
   it("cadastro com 2 contatos e 2 endereços; o novo item recebe o foco", async () => {
     const user = montar();
-    await user.click(screen.getByRole("tab", { name: "Contato", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Contato" }));
     await user.type(screen.getByRole("textbox", { name: "E-mail" }), "um@example.test");
     await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     const segundo = grupo(/^Contato 2/);
@@ -99,7 +99,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
     await user.type(within(segundo).getByRole("textbox", { name: "Nome do contato" }), "Segundo");
     await user.type(within(segundo).getByRole("textbox", { name: "WhatsApp" }), "47988887777");
 
-    await user.click(screen.getByRole("tab", { name: "Endereço", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Endereço" }));
     await user.type(screen.getByRole("textbox", { name: "Cidade" }), "Joinville");
     await user.click(screen.getByRole("button", { name: "Adicionar endereço" }));
     await user.type(within(grupo(/^Endereço 2/)).getByRole("textbox", { name: "Cidade" }), "Blumenau");
@@ -113,14 +113,14 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
 
   it("erros por item ficam no campo certo e a aba Contato mostra a contagem", async () => {
     const user = montar();
-    await user.click(screen.getByRole("tab", { name: "Contato", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Contato" }));
     await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     // Contato 1 vazio (não enviado); contatos 2 e 3 enviados como índices 0 e 1.
     await user.type(within(grupo(/^Contato 2/)).getByRole("textbox", { name: "E-mail" }), "ok@example.test");
     await user.type(within(grupo(/^Contato 3/)).getByRole("textbox", { name: "E-mail" }), "invalido");
     mocks.criar.mockRejectedValueOnce(erro400({ "contatos[1].email": ["E-mail inválido."] }));
-    await user.click(screen.getByRole("tab", { name: "Identificação", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Identificação" }));
     await user.click(screen.getByRole("button", { name: "Salvar cliente" }));
 
     expect(await screen.findByText("Contato: E-mail inválido.")).toBeTruthy();
@@ -140,10 +140,10 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
     };
     mocks.consultarCnpj.mockResolvedValue(consulta);
     const user = montar();
-    await user.click(screen.getByRole("tab", { name: "Contato", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Contato" }));
     await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Principal" }));
-    await user.click(screen.getByRole("tab", { name: "Identificação", exact: true }));
+    await user.click(screen.getByRole("tab", { name: "Identificação" }));
     await user.type(screen.getByRole("textbox", { name: /^CNPJ/ }), "19131243000197");
     await user.click(screen.getByRole("button", { name: "Buscar dados do CNPJ" }));
     const painel = await screen.findByRole("region", { name: "Dados encontrados" });
