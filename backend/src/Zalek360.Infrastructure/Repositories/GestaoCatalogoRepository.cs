@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Zalek360.Application.Common;
 using Zalek360.Domain.Common;
 using Zalek360.Infrastructure.Queries;
@@ -59,4 +60,22 @@ internal sealed class GestaoCatalogoRepository(ZalekDbContext db) : IGestaoCatal
         await db.OpcoesCatalogo.AsNoTracking().Where(x => !somenteAtivas || x.Ativo).OrderBy(x => x.Tipo).ThenBy(x => x.Ordem).ThenBy(x => x.Nome).ToListAsync(ct);
     public Task<OpcaoCatalogo?> OpcaoAsync(Guid id, CancellationToken ct) => db.OpcoesCatalogo.FirstOrDefaultAsync(x => x.Id == id, ct);
     public void Adicionar(OpcaoCatalogo x) => db.OpcoesCatalogo.Add(x);
+
+    public async Task<bool> GravarOpcaoNovaAsync(OpcaoCatalogo opcao, CancellationToken ct)
+    {
+        var entrada = db.OpcoesCatalogo.Add(opcao);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: IndiceUnicoOpcao })
+        {
+            entrada.State = EntityState.Detached;
+            return false;
+        }
+    }
+
+    private const string IndiceUnicoOpcao = "ux_opcoes_catalogo_tipo_nome_normalizado";
 }
