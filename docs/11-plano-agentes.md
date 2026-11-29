@@ -171,7 +171,88 @@ Toda migration que gravar texto normalizado usa essa expressão e há teste de p
 
 ## 7. Mapeamento das listas (item 9)
 
-Preenchido após a migration no banco da revisão.
+Migration `20261129014355_ListasGerenciaveis`.
+
+Fonte: dump do banco de revisão `banco-zalek360-revisao-20261128-132714.dump` (já com as migrations M1–M5), itens de orçamento **e** de pedido juntos.
+Regra: chave = normalização de busca (minúsculas, sem acento, sem espaços nas pontas) com espaços internos colapsados; nome da opção = grafia mais frequente (empate: ordem alfabética `COLLATE "C"`); `ordem` sequencial por nome; textos dos itens não são alterados. Prévia equivalente no banco principal: `infra/implantacao/previa-listas-gerenciaveis.sql` (somente `SELECT`; rode no banco principal ANTES de atualizar para ver o mapeamento que a migration fará).
+
+### Cores da arte (`CorArte`) — 11 opções, 42 linhas associadas
+
+| Opção criada | Grafias agrupadas (linhas) | Linhas |
+|---|---|---|
+| 1 cor | “1 cor” (2) | 2 |
+| 1 cor (azul) | “1 cor (azul)” (1) | 1 |
+| 1 cor (preto) | “1 cor (preto)” (2) | 2 |
+| 1 cor (rosa) | “1 cor (rosa)” (2) | 2 |
+| 2 cores | “2 cores” (7) | 7 |
+| 2 cores (azul e laranja) | “2 cores (azul e laranja)” (2) | 2 |
+| 2 cores (branco e laranja) | “2 cores (branco e laranja)” (3) | 3 |
+| Colorida | “Colorida” (2) | 2 |
+| Colorida (foto) | “Colorida (foto)” (3) | 3 |
+| Monocromática | “Monocromática” (10) | 10 |
+| Vermelho e azul | “Vermelho e azul” (8) | 8 |
+
+Textos parecidos que ficaram em opções **separadas** (diferem além da chave — ex.: gênero, prefixo ou letra; alguns são de fato diferentes). Para unir, inative um em Configurações:
+
+- “1 cor” (2) × “1 cor (azul)” (1)
+- “1 cor” (2) × “1 cor (preto)” (2)
+- “1 cor” (2) × “1 cor (rosa)” (2)
+- “2 cores” (7) × “2 cores (azul e laranja)” (2)
+- “2 cores” (7) × “2 cores (branco e laranja)” (3)
+- “Colorida” (2) × “Colorida (foto)” (3)
+
+### Cor da peça (`CorPeca`) — 14 opções, 791 linhas associadas
+
+| Opção criada | Grafias agrupadas (linhas) | Linhas |
+|---|---|---|
+| Amarela | “Amarela” (2) | 2 |
+| Azul | “Azul” (90) | 90 |
+| Azul marinho | “Azul marinho” (5) | 5 |
+| Branca | “Branca” (9) | 9 |
+| Cinza mescla | “Cinza mescla” (2) | 2 |
+| Cru | “Cru” (4) | 4 |
+| Inox escovado | “Inox escovado” (1) | 1 |
+| Prata | “Prata” (3) | 3 |
+| Preta | “Preta” (663), “PRETA” (2) | 665 |
+| Preto | “Preto” (2) | 2 |
+| Preto fosco | “Preto fosco” (2) | 2 |
+| Rosa | “Rosa” (2) | 2 |
+| cinza | “cinza” (2) | 2 |
+| njbjlbl | “njbjlbl” (2) | 2 |
+
+Textos parecidos que ficaram em opções **separadas** (diferem além da chave — ex.: gênero, prefixo ou letra; alguns são de fato diferentes). Para unir, inative um em Configurações:
+
+- “Azul” (90) × “Azul marinho” (5)
+- “Cinza mescla” (2) × “cinza” (2)
+- “Prata” (3) × “Preta” (665)
+- “Prata” (3) × “Preto” (2)
+- “Preta” (665) × “Preto” (2)
+- “Preto” (2) × “Preto fosco” (2)
+
+### Local de aplicação (`LocalAplicacao`) — 8 opções, 44 linhas associadas
+
+| Opção criada | Grafias agrupadas (linhas) | Linhas |
+|---|---|---|
+| Contorno total | “Contorno total” (5) | 5 |
+| Corpo | “Corpo” (5) | 5 |
+| Corpo do copo | “Corpo do copo” (5) | 5 |
+| Frente | “Frente” (21) | 21 |
+| Frente e costas | “Frente e costas” (1) | 1 |
+| Peito esquerdo | “Peito esquerdo” (3) | 3 |
+| Peito esquerdo e costas | “Peito esquerdo e costas” (2) | 2 |
+| peito centro | “peito centro” (2) | 2 |
+
+Textos parecidos que ficaram em opções **separadas** (diferem além da chave — ex.: gênero, prefixo ou letra; alguns são de fato diferentes). Para unir, inative um em Configurações:
+
+- “Corpo” (5) × “Corpo do copo” (5)
+- “Frente” (21) × “Frente e costas” (1)
+- “Peito esquerdo” (3) × “Peito esquerdo e costas” (2)
+
+### Conferência após a migration no dump
+
+- Opções criadas: CorArte 11, CorPeca 14, LocalAplicacao 8 (33); as 52 opções existentes ficaram idênticas (hash).
+- Itens associados: orçamento 470/29/30 e pedido 321/13/14 (cor da peça / cores da arte / local) = 791/42/44, iguais à prévia somente leitura.
+- Hash de todas as linhas de itens (sem as colunas novas) idêntico antes/depois: nenhum texto alterado. Matérias-primas: nenhuma categoria (nada a agrupar).
 
 ## 8. Decisões tomadas sem o usuário
 
@@ -194,6 +275,10 @@ Preenchido após a migration no banco da revisão.
 | D16 | Referências dos existentes: produtos e matérias-primas não têm data de criação; a ordem usa o primeiro orçamento que usou o produto / primeiro movimento da matéria-prima; nunca usados ficam por último, por nome. | Ordem determinística e próxima da cronológica. | Editar as referências na tela. |
 | D17 | Referência em branco na edição mantém a atual (gera só na criação). | Telas atuais não enviam o campo e ganhariam código novo a cada gravação. | — |
 | D18 | NF: número e data enviados em transição que não seja para NF → 400; data não pode ser futura. Pedidos já em Pronto passam por NF. | Evita dado de NF em etapa errada. | Ignorar os campos em vez de recusar. |
+| D19 | Endereços: todas as colunas opcionais (endereços legados podem ser parciais). Sem nenhum marcado como principal, o primeiro da lista vira principal (também ao remover o principal); dois principais → 400. | Cadastro legado tem só cidade em alguns clientes. | — |
+| D20 | Listas do cliente sempre carregadas (`AutoInclude`) e troca de principal gravada em duas etapas na mesma transação. | O índice único parcial é verificado comando a comando. | — |
+| D21 | Opção já associada a um item continua aceita depois de inativada; categoria da matéria-prima em branco na edição mantém a atual. | Editar um orçamento antigo não pode falhar por opção inativada. | — |
+| D22 | `POST /api/catalogo/opcoes` (Operacao) para "Cadastrar nova opção" no orçamento fica com o Agente Catálogo (tela). | O Banco tratou como endpoint de tela. | — |
 | D10 | `testes-selenium/` fica sob responsabilidade do QA: o item 1 muda o formulário de cliente. | Manter a suíte verde; o zip do professor já foi entregue e não muda. | — |
 
 ## 9. Diário de checkpoints
@@ -213,4 +298,5 @@ Preenchido após a migration no banco da revisão.
 - 28/11/2026 — Onda 2 iniciada: M2 e M3 integradas na integração; backend **296/0/0**; comparador oficial **0 divergências** (21 tabelas, 244 colunas, 71 constraints, 78 índices, 4 sequências).
 - 28/11/2026 — Onda 2 integrada até aqui: `item/07b-nf-telas` (Vitest 76), `item/08b-referencias-telas` (backend 300/0/0; conflito só de import resolvido), M4 `20261128201131_DadosEmpresa` (comparador 0 divergências: 22 tabelas, 264 colunas, 75 constraints, 81 índices, 4 sequências; dump antigo sem gravação de dados; backend 301/0/0), `item/02b-cnpj-tela` (Vitest 98) e `item/04b-empresa-tela` (Vitest 123). Backend na integração: **305/0/0**. Os agentes Banco e Clientes travaram uma vez por inatividade do stream; foram retomados sem perda (trabalho em andamento preservado em commit WIP).
 - 28/11/2026 — E2E preliminares (com agentes ativos): specs novos/alterados de NF, referências, CNPJ, estoque-vendas e cenário completo **15/17** → a falha era seletor do spec do CNPJ (corrigido em `55d908c`; 6/6); specs da empresa, acabamento e proposta **13/13**.
+- 29/11/2026 — Agente Banco concluiu M5 `20261129012805_EnderecosEContatosCliente` e M6 `20261129014355_ListasGerenciaveis` (comparador 0 divergências em ambas; dump antigo sem perda; backfill conferido; 33 opções criadas — mapeamento na seção 7). Integradas sem conflito. Integração: backend **325/0/0**; typecheck OK; Vitest **123/123**; comparador oficial **0 divergências** (24 tabelas, 296 colunas, 88 constraints, 96 índices, 4 sequências). Prévia somente leitura do mapeamento para o banco principal: `infra/implantacao/previa-listas-gerenciaveis.sql`.
 - Migrations em linha: cada migration do Agente Banco é integrada antes da próxima começar (evita conflito de `ModelSnapshot` entre branches).
