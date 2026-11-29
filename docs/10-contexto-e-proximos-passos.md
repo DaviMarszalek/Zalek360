@@ -1,6 +1,6 @@
 # Contexto e próximos passos do Zalek360
 
-**Atualizado em:** 25/11/2026 (Fase 7)
+**Atualizado em:** 29/11/2026 (pacote de melhorias de cadastro, pedidos e estoque — Ondas 1 a 3; ver `docs/11-plano-agentes.md`)
 **Base de partida da Fase 6:** `main`/`origin/main` em `2da907d`, após o merge autorizado do PR #8 em 25/11/2026. Entrega na branch `revisao/fase-6-cenario-acabamento`. O usuário autorizou executar e encerrar as fases restantes após validação, enquanto estiver ausente; conferir o estado atual no GitHub ao retomar.
 
 ## A) Como o negócio funciona
@@ -18,17 +18,17 @@
 - **Atendente e Operador:** fora da interface e da autenticação, mantidos no código/dados por compatibilidade.
 - **Uso recomendado:** entrar como Gestor no dia a dia e como Administrador somente para configurar.
 - **Custo e margem:** visíveis somente na tela para Gestor e Administrador, nunca no PDF ou em mensagens ao cliente. Uma opção para esconder do Gestor só será considerada se o usuário pedir, quando houver funcionário.
-- **API e interface:** `Operacao` permite Gestor e Administrador; `Administracao` permite só Administrador. Menu operacional igual para ambos; Configurações é exclusivo do Administrador nesta Fase 2. A tela de Usuários permanece pendente e será exclusiva do Administrador.
+- **API e interface:** `Operacao` permite Gestor e Administrador; `Administracao` permite só Administrador. Menu operacional igual para ambos; Configurações (opções, modelos de mensagem e dados da empresa) é exclusivo do Administrador. O "Cadastrar nova opção" de cor da peça, cores da arte e local de aplicação, direto no orçamento, vale para Gestor e Administrador (`POST /api/catalogo/opcoes`, `Operacao`). A tela de Usuários permanece pendente e será exclusiva do Administrador.
 - Esta definição substitui a restrição antiga do Gestor a consultas comerciais. Define as permissões das funcionalidades futuras, sem antecipar sua implementação.
 
 ## C) Decisões tomadas e origem
 
-- **Fluxo simples de pedido:** Aberto → Em produção → Pronto → Entregue, com transições manuais e baixa das matérias-primas reservadas ao passar para Em produção. A Ordem de Serviço por etapas foi descartada pelo usuário (R5). Não remover código legado de OS sem perguntar. `docs/08-mvp2.md` foi atualizado na Fase 6 para registrar esta substituição; nenhum código legado foi removido.
+- **Fluxo simples de pedido:** Aberto → Em produção → Pronto → Nota fiscal emitida → Entregue (etapa de NF obrigatória desde 29/11/2026; número e data opcionais; o sistema não emite nota — o usuário pode querer "pular com motivo" depois), com transições manuais e baixa das matérias-primas reservadas ao passar para Em produção. A Ordem de Serviço por etapas foi descartada pelo usuário (R5). Não remover código legado de OS sem perguntar. `docs/08-mvp2.md` foi atualizado na Fase 6 para registrar esta substituição; nenhum código legado foi removido.
 - **Reservas:** na aprovação, reservar até o saldo disponível; a diferença vira pendência. Cancelamento libera apenas reservas ativas. Aprovado pelo usuário nos requisitos R5/Fase 2.0.
 - **Estoque:** controlar matérias-primas; unidade fixa `un` e quantidades inteiras. Definido nos requisitos R2.
 - **Responsável do orçamento:** sempre o usuário autenticado na criação; na edição, preservar o responsável original. Aprovado na Fase 1.
 - **Condição de pagamento:** opcional; vazia é exibida como “A combinar”. Aprovado na Fase 1.
-- **Opções gerenciáveis:** toda opção de domínio vinda do banco deve ser gerenciável pelo Administrador, incluindo produtos, tipos de personalização, condições de pagamento, motivos de decisão e categorias. Regra geral aprovada pelo usuário.
+- **Opções gerenciáveis:** toda opção de domínio vinda do banco deve ser gerenciável pelo Administrador, incluindo produtos, tipos de personalização, condições de pagamento, motivos de decisão e categorias. Regra geral aprovada pelo usuário. Desde 29/11/2026 também cor da peça, cores da arte, local de aplicação e categoria de matéria-prima; itens guardam o texto da opção no momento do uso e a referência; opções usadas só são inativadas.
 - **Produto:** possui preço de venda e custo/preço pago opcionais no catálogo (Fase 2). Na Fase 3, o preço sugere o valor do item do orçamento, editável com aviso de alteração e opção de restaurar. O custo conhecido é registrado ao incluir/trocar o produto no item e preservado na edição do mesmo produto; custos antigos ausentes continuam não informados. A margem estimada usa total com personalização após desconto menos custo dos produtos, sem despesas adicionais, e percentual sobre a venda. Custo e margem aparecem apenas na tela para Gestor e Administrador, nunca no PDF ou em mensagens ao cliente. Aprovado nas Fases 2 e 3.
 - **Remoção de produto:** somente Administrador pode excluir definitivamente se nunca foi usado em orçamento/pedido; se já foi usado, inativar para preservar histórico e impedir novos usos. Aprovado para a Fase 2.
 - **Envio da proposta:** requisitos da Fase 4 aprovados pelo usuário. E-mail com mensagem revisável, PDF e SMTP configurado por variáveis `Email__*`; sem SMTP, abrir `mailto`, baixar o PDF e registrar apresentação somente após confirmação. WhatsApp com mensagem para copiar e link `wa.me`; anexar o PDF manualmente, sem link público. Modelos editáveis pelo Administrador.
@@ -115,6 +115,15 @@ A revisão completa do MVP (`revisao-mvp/RELATORIO-REVISAO-MVP.md`, commit revis
   - Menores: data/hora sugerida dos modais de contato e decisão renovada a cada abertura; destinatário do e-mail com `trim`; consultas repetem uma vez só em falha de rede ou 5xx (não em 400/401/403/404).
   - Fora desta fase (dependem de decisão ou de esforço maior): revogação de sessão (M4), decisão manual "Expirado" (B3), WhatsApp internacional (B12), CSP/HSTS (B5), proxies confiáveis (B6), miniaturas (B13), paginação/consulta de reposição (M8), atualização do Next 16.4.6, CI (M6).
 
+### Pacote de melhorias de cadastro, pedidos e estoque (28–29/11/2026)
+
+Executado com autorização do usuário, por agentes em worktrees, integrado em `integracao/melhorias-cadastro-pedidos`. Estado completo, decisões tomadas sem o usuário (D1–D22+), números dos testes e mapeamento das listas: `docs/11-plano-agentes.md`.
+
+- **Onda 1 — [PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16):** alertas na lista de pedidos (sem ficha, falta de material, prazo vencido) e indicador no dashboard; estoque em abas com movimentações gerais; pesquisa universal no servidor (clientes, produtos e orçamentos, com a regra de valor decidida); IE do cliente no orçamento, pedido e PDF; consulta de CNPJ no backend. Migration `BuscaNormalizadaProdutosMateriasItens` (`pg_trgm`).
+- **Onda 2 — [PR #17](https://github.com/DaviMarszalek/Zalek360/pull/17):** endereços e contatos múltiplos (orçamento escolhe entrega e contato); tela da consulta de CNPJ; dados da empresa em Configurações (PDF e proposta); etapa Nota fiscal emitida; referências `PRD-`/`MP-`; listas gerenciáveis. Migrations `ReferenciasProdutosMateriasPrimas`, `NotaFiscalPedido`, `DadosEmpresa`, `EnderecosEContatosCliente`, `ListasGerenciaveis`.
+- **Onda 3:** acabamento, QA completo e documentação (ver `docs/11-plano-agentes.md`).
+- Atualização do ambiente principal: `docs/11-atualizar-ambiente-principal.md` seção 8 (inclui prévia somente leitura das listas).
+
 ### Ambiente
 
 - No momento da consulta, Docker Desktop estava ativo. O projeto isolado `zalek360-revisao` estava saudável, com PostgreSQL, API e frontend nas portas 55432, 5100 e 3100.
@@ -140,10 +149,10 @@ A Fase 6 usa branch própria criada do `main` atualizado. Plano apresentado e ex
 
 ### Funcionalidades pendentes, sem fase de implementação definida
 
-- Matérias-primas: código único e categoria, recebimento parcial/custos e motivo de ajuste obrigatório/detalhado. Código depende de decidir geração automática/manual e planejar os registros existentes; categoria depende de decidir obrigatoriedade.
+- Matérias-primas: recebimento parcial/custos e motivo de ajuste obrigatório/detalhado. (Código único `MP-0001` e categoria foram entregues em 29/11/2026.)
 - Complementação automática de reservas por prioridade. Hoje o recebimento exige reaplicar explicitamente a ficha do pedido; o cenário completo verifica esse fluxo.
 - Tela de Usuários, desativação e redefinição de senha. GET/POST `/api/usuarios` existentes continuam exclusivos do Administrador.
-- Configuração dos dados da empresa/e-mail permanece no servidor; a interface administrativa completa desses dados não integra as fases entregues. Segredos SMTP não devem ser expostos pela UI.
+- Configuração de e-mail (SMTP) permanece no servidor. Segredos SMTP não devem ser expostos pela UI. (Dados da empresa em Configurações foram entregues em 29/11/2026.)
 - Produtos acabados/pronta-entrega, Financeiro e OS por etapas continuam fora do escopo vigente. Não remover código legado de OS sem perguntar.
 - Cenário completo, reposição, vendas e acabamento R8 estão concluídos. Não há Fase 7 definida; novas funcionalidades exigem plano e decisões próprios.
 
@@ -156,7 +165,7 @@ A Fase 6 usa branch própria criada do `main` atualizado. Plano apresentado e ex
 
 ## G) Como retomar na próxima sessão
 
-1. Ler `AGENTS.md` e este arquivo; conferir estado real de Git/PRs antes de agir.
+1. Ler `AGENTS.md`, este arquivo e `docs/11-plano-agentes.md` (estado e decisões do pacote de 29/11/2026); conferir estado real de Git/PRs antes de agir.
 2. A Fase 6 conclui a sequência vigente. Consultar o [PR #9](https://github.com/DaviMarszalek/Zalek360/pull/9) da branch `revisao/fase-6-cenario-acabamento` e atualizar `main` local por fast-forward após confirmar o merge, sem repetir alterações já entregues.
 3. Usar somente `zalek360-revisao` e `.env.revisao`, nunca exibir nem versionar seu conteúdo. Não tocar no projeto principal.
 4. As pendências da seção F não têm fase definida; discutir decisões/plano antes de implementá-las. Não inventar requisitos nem configurar SMTP externo sem os dados seguros do responsável.
