@@ -54,17 +54,22 @@ public sealed class ConfiguracaoCatalogoService(IGestaoCatalogoRepository repo, 
             throw new ValidacaoException(CodigosErro.Validacao, "Revise a opção.",
                 new Dictionary<string, string[]> { ["nome"] = [$"Informe um nome com até {limite} caracteres."] });
         var nome = r.Nome.Trim();
-        var doTipo = (await repo.OpcoesAsync(false, ct)).Where(x => x.Tipo == tipo).ToList();
         var chave = TextoBusca.Chave(nome);
-        var existente = doTipo.Where(x => x.Chave == chave || x.NomeNormalizado == nome.ToUpperInvariant()).OrderByDescending(x => x.Ativo).FirstOrDefault();
-        if (existente is { Ativo: true }) return (Mapear(existente), false);
-        if (existente is not null)
-            throw new ConflitoException(CodigosErro.RegistroDuplicado, "Essa opção já existe, mas está inativa. Peça ao Administrador para reativá-la em Configurações.",
-                new Dictionary<string, string[]> { ["nome"] = ["Opção inativa: reative em Configurações."] });
+        var doTipo = (await repo.OpcoesAsync(false, ct)).Where(x => x.Tipo == tipo).ToList();
+        if (Existente(doTipo) is { } existente) return (Usar(existente), false);
         var opcao = OpcaoCatalogo.Criar(tipo, nome, Math.Min(9999, doTipo.Count == 0 ? 0 : doTipo.Max(x => x.Ordem) + 1));
-        repo.Adicionar(opcao);
-        await uow.SaveChangesAsync(ct);
-        return (Mapear(opcao), true);
+        if (await repo.GravarOpcaoNovaAsync(opcao, ct)) return (Mapear(opcao), true);
+        // Corrida: outro cadastro simultâneo gravou a mesma opção entre a leitura e a gravação. Relê e aplica a mesma regra.
+        var vencedora = Existente((await repo.OpcoesAsync(false, ct)).Where(x => x.Tipo == tipo).ToList())
+            ?? throw new ConflitoException(CodigosErro.RegistroDuplicado, "Já existe uma opção desse tipo com o mesmo nome.");
+        return (Usar(vencedora), false);
+
+        OpcaoCatalogo? Existente(IEnumerable<OpcaoCatalogo> opcoes) =>
+            opcoes.Where(x => x.Chave == chave || x.NomeNormalizado == nome.ToUpperInvariant()).OrderByDescending(x => x.Ativo).FirstOrDefault();
+        static OpcaoCatalogoDto Usar(OpcaoCatalogo existente) => existente.Ativo
+            ? Mapear(existente)
+            : throw new ConflitoException(CodigosErro.RegistroDuplicado, "Essa opção já existe, mas está inativa. Peça ao Administrador para reativá-la em Configurações.",
+                new Dictionary<string, string[]> { ["nome"] = ["Opção inativa: reative em Configurações."] });
     }
 
     private static int Limite(TipoOpcaoCatalogo tipo) =>

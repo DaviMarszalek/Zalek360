@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DadosEmpresaFormulario, requisicaoDe, formularioDe } from "./DadosEmpresa";
+import { DadosEmpresaFormulario, requisicaoDe, formularioDe, TAMANHO_MAXIMO_LOGO, validarLogo } from "./DadosEmpresa";
 import type { DadosEmpresa } from "@/types/api";
 
 const servico = vi.hoisted(() => ({ dadosEmpresa: vi.fn(), salvarDadosEmpresa: vi.fn() }));
@@ -110,6 +110,28 @@ describe("Dados da empresa", () => {
     await user.click(screen.getByRole("button", { name: "Salvar dados da empresa" }));
     await waitFor(() => expect(servico.salvarDadosEmpresa).toHaveBeenCalledWith(expect.objectContaining({ logoAnexoId: null, versao: 4 })));
   });
+
+  it("recusa logo de outro formato ou acima de 2 MB antes do envio, com a mensagem no campo", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    renderizar();
+    const entrada = await screen.findByLabelText("Arquivo do logo") as HTMLInputElement;
+    await user.upload(entrada, new File(["gif"], "logo.gif", { type: "image/gif" }));
+    expect(await screen.findByText("Envie o logo como imagem PNG ou JPG de até 2 MB.")).toBeTruthy();
+    await user.upload(entrada, new File([new Uint8Array(TAMANHO_MAXIMO_LOGO + 1)], "grande.png", { type: "image/png" }));
+    expect(screen.getByText("Envie o logo como imagem PNG ou JPG de até 2 MB.")).toBeTruthy();
+    expect(anexos.enviar).not.toHaveBeenCalled();
+  });
+});
+
+describe("validarLogo", () => {
+  it.each([
+    [{ name: "logo.png", type: "image/png", size: 10 }, true],
+    [{ name: "LOGO.JPG", type: "image/jpeg", size: TAMANHO_MAXIMO_LOGO }, true],
+    [{ name: "logo.jpeg", type: "", size: 10 }, true],
+    [{ name: "logo.png", type: "image/png", size: TAMANHO_MAXIMO_LOGO + 1 }, false],
+    [{ name: "logo.svg", type: "image/svg+xml", size: 10 }, false],
+    [{ name: "logo.png", type: "application/pdf", size: 10 }, false],
+  ])("%o → aceito: %s", (arquivo, aceito) => expect(validarLogo(arquivo) === null).toBe(aceito));
 });
 
 describe("requisição dos dados da empresa", () => {

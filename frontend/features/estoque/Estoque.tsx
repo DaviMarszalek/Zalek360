@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ClipboardList, History, PackageCheck, Plus, Search, Truck } from "lucide-react";
-import { Abas, AcoesLinha, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
+import { Abas, AcoesLinha, idAba, idPainel, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroCarregamento, EstadoVazio, Modal, Selecao } from "@/components/ui";
 import { catalogoService, estoqueService } from "@/services";
 import { useUsuarioAtual } from "@/hooks";
 import { opcoesDoSelect, valorDoSelect } from "@/features/orcamentos/SelecaoOpcao";
@@ -87,14 +87,13 @@ export function Estoque() {
   const buscaMaterias = <div className="relative min-w-[230px] flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-texto-fraco" /><Entrada className="pl-9" placeholder="Buscar matéria-prima" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar matérias-primas" /></div>;
   const estadoMaterias = materias.isError ? <div className="p-4"><ErroCarregamento mensagem={erroDaApi(materias.error).message} aoTentar={() => materias.refetch()} /></div>
     : materias.isLoading ? <div role="status" className="p-8 text-center text-sm text-texto-fraco">Carregando estoque…</div> : null;
-  const rotuloAba = abasEstoque.find((a) => a.id === aba)!.rotulo;
 
   return <>
     <CabecalhoPagina titulo="Estoque de matéria-prima" subtitulo="Acompanhe o saldo, os níveis mínimos e as compras que estão a caminho."
       acoes={<><Botao variante="secundaria" icone={<Truck className="h-4 w-4" />} onClick={() => abrirCompra()}>Planejar compra</Botao><Botao icone={<Plus className="h-4 w-4" />} onClick={() => abrirMaterial()}>Nova matéria-prima</Botao></>} />
 
-    <Abas<AbaEstoque> ativa={aba} aoMudar={mudarAba} abas={abasEstoque.map((a) => a.id === "repor" ? { ...a, contagem: materias.data ? repor.length : undefined } : a)} />
-    <div role="tabpanel" aria-label={rotuloAba} className="mt-5">
+    <Abas<AbaEstoque> idBase="estoque" ativa={aba} aoMudar={mudarAba} abas={abasEstoque.map((a) => a.id === "repor" ? { ...a, contagem: materias.data ? repor.length : undefined } : a)} />
+    <div role="tabpanel" id={idPainel("estoque")} aria-labelledby={idAba("estoque", aba)} className="mt-5">
       {aba === "materias-primas" && <Cartao titulo="Matérias-primas" semPadding>
         <div className="flex flex-wrap items-center gap-3 border-b border-borda p-4">
           {buscaMaterias}
