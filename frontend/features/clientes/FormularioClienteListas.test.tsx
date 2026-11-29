@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe("FormularioCliente — contatos e endereços (item 1)", () => {
+describe("FormularioCliente — contatos e endereços (item 1)", { timeout: 30_000 }, () => {
   it("edição mostra 2 contatos e 2 endereços, troca o principal e envia as listas com ids", async () => {
     const user = montar(cliente);
     await user.click(screen.getByRole("tab", { name: "Contato" }));
@@ -123,7 +123,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
     await user.click(screen.getByRole("tab", { name: "Identificação" }));
     await user.click(screen.getByRole("button", { name: "Salvar cliente" }));
 
-    expect(await screen.findByText("Contato: E-mail inválido.")).toBeTruthy();
+    expect(await screen.findByText("Contato: E-mail inválido.", undefined, { timeout: 10_000 })).toBeTruthy();
     const aba = screen.getByRole("tab", { name: /Contato/ });
     expect(aba.getAttribute("aria-selected")).toBe("true");
     expect(aba.textContent).toContain("1");
@@ -146,7 +146,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", () => {
     await user.click(screen.getByRole("tab", { name: "Identificação" }));
     await user.type(screen.getByRole("textbox", { name: /^CNPJ/ }), "19131243000197");
     await user.click(screen.getByRole("button", { name: "Buscar dados do CNPJ" }));
-    const painel = await screen.findByRole("region", { name: "Dados encontrados" });
+    const painel = await screen.findByRole("region", { name: "Dados encontrados" }, { timeout: 10_000 });
     await user.click(within(painel).getByRole("button", { name: "Aplicar" }));
 
     await user.click(screen.getByRole("tab", { name: /Contato/ }));

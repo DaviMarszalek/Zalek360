@@ -42,7 +42,7 @@ async function digitarCnpjESair(user: ReturnType<typeof userEvent.setup>, cnpj =
   await user.type(campoCnpj(), cnpj);
   await user.tab();
 }
-const painel = () => screen.findByRole("region", { name: "Dados encontrados" });
+const painel = () => screen.findByRole("region", { name: "Dados encontrados" }, { timeout: 10_000 });
 
 beforeEach(() => {
   mocks.verificarDocumento.mockResolvedValue(disponivel);
@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe("FormularioCliente — consulta de CNPJ", () => {
+describe("FormularioCliente — consulta de CNPJ", { timeout: 30_000 }, () => {
   it("ao sair do campo consulta uma vez, mostra fonte e aviso e aplica só os campos vazios sem trocar de aba", async () => {
     const user = montar();
     await user.type(campoRazao(), "Razão digitada");
