@@ -173,6 +173,8 @@ internal sealed class AnexoRepository : IAnexoRepository
     public async Task<IReadOnlyList<ArquivoAnexo>> ListarPendentesCriadosAntesDeAsync(DateTime limiteUtc, CancellationToken ct) =>
         await _db.ArquivosAnexos
             .Where(a => a.ItemOrcamentoId == null && a.ItemPedidoId == null && a.CriadoEm < limiteUtc)
+            // O logo da empresa também não tem item, mas não é órfão.
+            .Where(a => !_db.DadosEmpresa.Any(d => d.LogoAnexoId == a.Id))
             .Take(500)
             .ToListAsync(ct);
 
@@ -182,4 +184,11 @@ internal sealed class AnexoRepository : IAnexoRepository
     public void Adicionar(ArquivoAnexo anexo) => _db.ArquivosAnexos.Add(anexo);
 
     public void Remover(ArquivoAnexo anexo) => _db.ArquivosAnexos.Remove(anexo);
+}
+
+internal sealed class DadosEmpresaRepository(ZalekDbContext db) : IDadosEmpresaRepository
+{
+    public Task<DadosEmpresa?> ObterAsync(CancellationToken ct) => db.DadosEmpresa.FirstOrDefaultAsync(x => x.Id == DadosEmpresa.IdUnico, ct);
+    public void Adicionar(DadosEmpresa dados) => db.DadosEmpresa.Add(dados);
+    public Task<bool> AnexoEhLogoAsync(Guid anexoId, CancellationToken ct) => db.DadosEmpresa.AnyAsync(x => x.LogoAnexoId == anexoId, ct);
 }

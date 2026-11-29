@@ -18,7 +18,8 @@ public sealed record OrcamentoDocumentoDto(
     IReadOnlyList<string> TextosPrazo, string NotaPrazo, string CondicaoPagamento,
     string? ObservacoesComerciais, IReadOnlyList<ItemDocumentoDto> Itens,
     string SubtotalProdutos, string Personalizacao, string? Desconto, string Total,
-    IReadOnlyList<string> PassosAprovacao, string ParaAprovar, bool PodeAprovar);
+    IReadOnlyList<string> PassosAprovacao, string ParaAprovar, bool PodeAprovar,
+    byte[]? Logo = null);
 
 /// <summary>Rótulos definidos pela aplicação; infraestrutura apenas os posiciona.</summary>
 public static class RotulosDocumento

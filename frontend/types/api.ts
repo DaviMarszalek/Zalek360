@@ -187,3 +187,19 @@ export interface ConsultaCnpj {
   encontrado: boolean; fonte: string | null; razaoSocial: string | null; nomeFantasia: string | null;
   telefone: string | null; email: string | null; endereco: Endereco | null; inscricoesEstaduais: InscricaoEstadual[]; mensagem: string | null;
 }
+
+/** Item 4 — dados da empresa. Campos nulos = não gravados no banco (o PDF usa Empresa__* como reserva). */
+export interface EmpresaPublica {
+  nomeFantasia: string; razaoSocial: string | null; cnpj: string | null; inscricaoEstadual: string | null; endereco: string | null;
+  telefone: string | null; whatsApp: string | null; email: string | null; site: string | null; logoAnexoId: string | null; configurado: boolean;
+}
+export interface DadosEmpresaCampos {
+  nomeFantasia: string | null; razaoSocial: string | null; cnpj: string | null; inscricaoEstadual: string | null;
+  cep: string | null; logradouro: string | null; numero: string | null; complemento: string | null; bairro: string | null; cidade: string | null; uf: string | null;
+  telefone: string | null; whatsApp: string | null; email: string | null; site: string | null; logoAnexoId: string | null;
+}
+export interface DadosEmpresa extends DadosEmpresaCampos {
+  logo: Anexo | null; versao: number; atualizadoEm: string | null; atualizadoPor: string | null; configurado: boolean; efetivo: EmpresaPublica;
+}
+/** versao: a versão em edição (0 antes do primeiro salvamento); divergente → 409. */
+export interface DadosEmpresaRequisicao extends Partial<DadosEmpresaCampos> { versao: number }

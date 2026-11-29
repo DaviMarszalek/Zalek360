@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IOrcamentoRepository, OrcamentoRepository>();
         services.AddScoped<IPedidoRepository, PedidoRepository>();
         services.AddScoped<IAnexoRepository, AnexoRepository>();
+        services.AddScoped<IDadosEmpresaRepository, DadosEmpresaRepository>();
 
         services.AddScoped<IClienteQueries, ClienteQueries>();
         services.AddScoped<IOrcamentoQueries, OrcamentoQueries>();

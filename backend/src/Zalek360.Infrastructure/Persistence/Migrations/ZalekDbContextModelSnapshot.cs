@@ -341,6 +341,119 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.ToTable("contatos_orcamento", (string)null);
                 });
 
+            modelBuilder.Entity("Zalek360.Domain.Entities.DadosEmpresa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cidade");
+
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("cnpj");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("complemento");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("InscricaoEstadual")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("inscricao_estadual");
+
+                    b.Property<Guid?>("LogoAnexoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("logo_anexo_id");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("logradouro");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome_fantasia");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("RazaoSocial")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("razao_social");
+
+                    b.Property<string>("Site")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("site");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("telefone");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("versao");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("whatsapp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dados_empresa");
+
+                    b.HasIndex("AtualizadoPorId")
+                        .HasDatabaseName("ix_dados_empresa_atualizado_por");
+
+                    b.HasIndex("LogoAnexoId")
+                        .HasDatabaseName("ix_dados_empresa_logo_anexo_id");
+
+                    b.ToTable("dados_empresa", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dados_empresa_linha_unica", "id = '00000000-0000-0000-0000-000000000001'");
+                        });
+                });
+
             modelBuilder.Entity("Zalek360.Domain.Entities.DecisaoOrcamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1928,6 +2041,21 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_contatos_orcamento_registrado_por_id");
 
                     b.Navigation("RegistradoPor");
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.DadosEmpresa", b =>
+                {
+                    b.HasOne("Zalek360.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtualizadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dados_empresa_atualizado_por");
+
+                    b.HasOne("Zalek360.Domain.Entities.ArquivoAnexo", null)
+                        .WithMany()
+                        .HasForeignKey("LogoAnexoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dados_empresa_logo_anexo_id");
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.DecisaoOrcamento", b =>

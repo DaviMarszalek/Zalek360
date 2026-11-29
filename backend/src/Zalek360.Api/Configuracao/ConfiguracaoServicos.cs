@@ -33,6 +33,7 @@ public static class ConfiguracaoServicos
         services.AddScoped<AnaliseOrcamentoService>();
         services.AddScoped<PedidoService>();
         services.AddScoped<AnexoService>();
+        services.AddScoped<DadosEmpresaService>();
         services.AddScoped<ExpiracaoOrcamentoService>();
         services.AddHttpContextAccessor();
         services.AddScoped<IUsuarioAtual, UsuarioAtualHttp>();

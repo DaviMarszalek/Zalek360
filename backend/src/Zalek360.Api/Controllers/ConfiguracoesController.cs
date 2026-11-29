@@ -28,3 +28,23 @@ public sealed class OpcoesCatalogoController(ConfiguracaoCatalogoService service
     [HttpGet]
     public Task<IReadOnlyList<OpcaoCatalogoDto>> Ativas(CancellationToken ct) => service.ListarAsync(true, ct);
 }
+
+[ApiController]
+[Route("api/configuracoes/empresa")]
+[Authorize(Policy = Politicas.Administracao)]
+public sealed class DadosEmpresaController(DadosEmpresaService service) : ControllerBase
+{
+    [HttpGet]
+    public Task<DadosEmpresaDto> Obter(CancellationToken ct) => service.ObterConfiguracaoAsync(ct);
+    [HttpPut]
+    public Task<DadosEmpresaDto> Salvar(DadosEmpresaRequest r, CancellationToken ct) => service.SalvarAsync(r, ct);
+}
+
+[ApiController]
+[Route("api/empresa")]
+[Authorize(Policy = Politicas.Operacao)]
+public sealed class EmpresaController(DadosEmpresaService service) : ControllerBase
+{
+    [HttpGet]
+    public Task<EmpresaPublicaDto> Obter(CancellationToken ct) => service.ObterPublicoAsync(ct);
+}

@@ -39,6 +39,7 @@ public sealed class ZalekDbContext : DbContext, IUnitOfWork
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<ItemPedido> ItensPedido => Set<ItemPedido>();
     public DbSet<HistoricoEvento> HistoricoEventos => Set<HistoricoEvento>();
+    public DbSet<DadosEmpresa> DadosEmpresa => Set<DadosEmpresa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

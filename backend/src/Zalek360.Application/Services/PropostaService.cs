@@ -10,7 +10,7 @@ using Zalek360.Domain.Enums;
 namespace Zalek360.Application.Services;
 
 public sealed class PropostaService(IPropostaRepository propostas, IOrcamentoQueries consultas, IOrcamentoRepository orcamentos,
-    OrcamentoDocumentoService documentos, IEmailPropostaSender email, EmpresaOptions empresa, IClock clock, IUsuarioAtual usuario, IUnitOfWork uow)
+    OrcamentoDocumentoService documentos, IEmailPropostaSender email, DadosEmpresaService empresa, IClock clock, IUsuarioAtual usuario, IUnitOfWork uow)
 {
     private static readonly string[] Campos = ["cliente", "numero", "valorTotal", "validade", "prazo", "empresa"];
     public async Task<IReadOnlyList<ModeloMensagemDto>> ModelosAsync(CancellationToken ct) => (await propostas.ModelosAsync(ct)).Select(Mapear).ToList();
@@ -38,7 +38,7 @@ public sealed class PropostaService(IPropostaRepository propostas, IOrcamentoQue
         // Lista explícita: nenhum dado de análise interna pode entrar nos modelos.
         var valores = new Dictionary<string, string> { ["cliente"] = o.Cliente.Nome, ["numero"] = $"{o.Numero:D6}",
             ["valorTotal"] = Formatos.Moeda(o.Resumo.ValorTotal), ["validade"] = Formatos.Data(o.Validade),
-            ["prazo"] = o.PrazoEstimadoDiasUteis.ToString(), ["empresa"] = empresa.NomeFantasia };
+            ["prazo"] = o.PrazoEstimadoDiasUteis.ToString(), ["empresa"] = await empresa.NomeEmpresaAsync(ct) };
         string Expandir(string texto) => Regex.Replace(texto, @"\{([^{}]+)\}", m => valores.GetValueOrDefault(m.Groups[1].Value, m.Value));
         var ultimo = await propostas.UltimoEnvioAsync(id, ct);
         return new(email.Disponivel, o.Cliente.Email, o.Cliente.WhatsApp, Expandir(em.Assunto), Expandir(em.Mensagem), Expandir(wa.Mensagem), o.Versao, ultimo is null ? null : Mapear(ultimo));
