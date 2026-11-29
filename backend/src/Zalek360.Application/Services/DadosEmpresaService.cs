@@ -49,8 +49,11 @@ public sealed class DadosEmpresaService(
         return await MapearAsync(atual, ct);
     }
 
-    /// <summary>Valores efetivos para o PDF e a proposta, no formato das opções (o PDF nunca quebra: tudo pode ser vazio).</summary>
-    public async Task<(EmpresaOptions Empresa, byte[]? Logo)> ObterParaDocumentoAsync(CancellationToken ct)
+    /// <summary>
+    /// Valores efetivos para o PDF e a proposta, no formato das opções (o PDF nunca quebra: tudo pode ser vazio).
+    /// A inscrição estadual não tem reserva em Empresa__*: vem só do banco.
+    /// </summary>
+    public async Task<(EmpresaOptions Empresa, byte[]? Logo, string? InscricaoEstadual)> ObterParaDocumentoAsync(CancellationToken ct)
     {
         var dados = await repositorio.ObterAsync(ct);
         var efetivo = new EmpresaOptions
@@ -66,7 +69,7 @@ public sealed class DadosEmpresaService(
             CaminhoLogo = reserva.CaminhoLogo,
             TextoRodape = reserva.TextoRodape
         };
-        return (efetivo, dados?.LogoAnexoId is { } id ? await LerLogoAsync(id, ct) : null);
+        return (efetivo, dados?.LogoAnexoId is { } id ? await LerLogoAsync(id, ct) : null, TextoOpcional.Limpar(dados?.InscricaoEstadual));
     }
 
     public async Task<string> NomeEmpresaAsync(CancellationToken ct) =>

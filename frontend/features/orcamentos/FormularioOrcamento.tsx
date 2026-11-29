@@ -311,6 +311,8 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                   <DisponibilidadeItem dados={!analisePendente ? analise.data?.itens[idx] : undefined} carregando={!!item.produtoId && analisePendente} />
                   <div className="mt-5 rounded-lg border border-borda bg-slate-50/60 p-4">
                     <p className="mb-3 text-[13px] font-semibold text-texto-suave">Especificação da personalização</p>
+                    {/* Sem as listas, os selects mostram só o valor atual do item; o formulário continua preenchido. */}
+                    {listas.isError && <div className="mb-3"><ErroCarregamento mensagem={`As opções de cor da peça, cores da arte e local de aplicação não carregaram. ${erroDaApi(listas.error).message}`} aoTentar={() => void listas.refetch()} /></div>}
                     <div className="grid gap-4 md:grid-cols-3">
                       <Campo rotulo="Tipo de personalização" obrigatorio erro={e(p + "tipoPersonalizacao")}>
                         <Selecao value={item.tipoPersonalizacao} invalido={!!e(p + "tipoPersonalizacao")} onChange={(ev) => atualizarItem(item.chave, { tipoPersonalizacao: ev.target.value })}>

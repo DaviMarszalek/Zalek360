@@ -5,6 +5,8 @@
 **Duração:** cerca de 20 a 30 minutos, com o sistema indisponível por alguns minutos nos passos 4 e 5.
 **Testado:** procedimento completo executado no ambiente de revisão (`zalek360-revisao`) em 25/11/2026, com os comandos abaixo e os nomes de container da revisão.
 
+> **Já fez os passos 0–7 (Fase 7.1)?** Para trazer o pacote de melhorias de 29/11/2026 (endereços e contatos, consulta de CNPJ, dados da empresa, nota fiscal, referências, listas gerenciáveis, pesquisa, alertas e estoque em abas), vá direto para a [seção 8](#8-pacote-de-melhorias-de-29112026).
+
 ## Por que é preciso
 
 A partir da Fase 7.1:
@@ -159,10 +161,88 @@ Depois, entre no sistema com cada conta e a senha nova.
 
 - **API não conecta ao banco (`password authentication failed`):** o `ALTER ROLE` e o `.env` ficaram diferentes. Rode o passo 3 de novo apenas com `-TrocarSenhaBanco` (gera outra senha, altera o banco e regrava o `.env`) e repita o passo 4.
 - **Existe `.env.novo` e nenhuma mensagem de sucesso:** o `ALTER ROLE` pode ter sido aplicado sem a troca do arquivo. Renomeie `.env.novo` para `.env` e repita o passo 4.
-- **Voltar o código:** `git switch --detach <commit anterior>` e `docker compose up -d --build`. O `.env` novo continua válido para o código antigo (mesmas variáveis). Não apague o `.env`: a senha antiga do banco não vale mais.
+- **Voltar o código:** `git switch --detach <commit anterior>` e `docker compose up -d --build`. O `.env` novo continua válido para o código antigo (mesmas variáveis). Não apague o `.env`: a senha antiga do banco não vale mais. Depois do pacote de 29/11/2026, voltar exige também restaurar o backup: veja a seção 8.6.
 - **Restaurar dados:** restaure primeiro num banco temporário para conferir. Com os arquivos do passo 1: `docker cp banco-AAAAMMDD-HHMMSS.dump zalek360-db-1:/tmp/b.dump` e `docker exec zalek360-db-1 sh -c 'createdb -U $POSTGRES_USER zalek360_restauracao && pg_restore -U $POSTGRES_USER -d zalek360_restauracao --no-owner /tmp/b.dump'`. Para substituir o banco principal, siga a seção 4 do `docs/12-backup-e-restauracao.md`.
 
 ## Observações de segurança
 
 - Os scripts nunca imprimem os valores. O `ALTER ROLE` envia a senha ao PostgreSQL dentro do container; a imagem `postgres:16-alpine` não registra comandos por padrão (`log_statement = none`). Não ative registro de comandos durante a troca.
 - Para invalidar todas as sessões no futuro (por exemplo, ao desligar um colaborador), gere outra chave: `preparar-segredos.ps1 -ArquivoEnv .env -GerarChaveJwt -Substituir` e recrie a API (passo 4).
+
+## 8. Pacote de melhorias de 29/11/2026
+
+Traz as Ondas 1 e 2 do plano em `docs/11-plano-agentes.md`, com **seis migrations novas**, todas só acrescentam (não apagam colunas nem dados):
+
+| Migration | O que faz no banco |
+|---|---|
+| `BuscaNormalizadaProdutosMateriasItens` | Colunas de busca normalizada e índices `pg_trgm` (cria a extensão `pg_trgm`, que já vem no `postgres:16-alpine` e pode ser criada pelo dono do banco). |
+| `ReferenciasProdutosMateriasPrimas` | Referências `PRD-0001`/`MP-0001` para os existentes (ordem: primeiro uso do produto / primeiro movimento da matéria-prima; nunca usados por último, por nome). |
+| `NotaFiscalPedido` | Número e data da nota fiscal no pedido. Pedidos em **Pronto** passam a ir para **Nota fiscal emitida** antes de **Entregue**. |
+| `DadosEmpresa` | Tabela dos dados da empresa (vazia; o sistema continua usando `Empresa__*` até você preencher em Configurações). |
+| `EnderecosEContatosCliente` | Copia o endereço e o contato atuais de cada cliente para as listas novas como **principais**. As colunas antigas continuam. |
+| `ListasGerenciaveis` | Cria opções de cor da peça, cores da arte e local de aplicação a partir dos textos já usados (agrupando só maiúsculas, acentos e espaços) e associa os itens. Os textos dos itens não mudam. |
+
+As migrations rodam sozinhas quando a API sobe (por padrão; não é preciso nenhuma variável no `.env`).
+
+### 8.1 Backup
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra/backup/backup.ps1 -Projeto zalek360 -Destino C:\Backups\Zalek360
+```
+
+Copie os três arquivos (dump, anexos e manifesto) para outro disco ou nuvem antes de seguir.
+
+### 8.2 Atualizar o código (os containers continuam como estão)
+
+```powershell
+git switch main
+git pull
+```
+
+Puxar o código não mexe nos containers em execução: o sistema continua na versão atual até o passo 8.4.
+
+### 8.3 Prévia das listas (somente leitura, antes de atualizar)
+
+Mostra as opções que a migration `ListasGerenciaveis` vai criar no **seu** banco, com as grafias agrupadas e quantos itens usam cada uma. Não altera nada (`BEGIN READ ONLY` e só `SELECT`).
+
+```powershell
+docker cp infra/implantacao/previa-listas-gerenciaveis.sql zalek360-db-1:/tmp/previa.sql
+docker exec zalek360-db-1 sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/previa.sql'
+```
+
+Grafias parecidas que **não** forem agrupadas (ex.: "Preta" e "Preto") viram opções separadas; depois da atualização, inative a que não quiser em **Configurações > Opções**. Opções usadas não podem ser excluídas, só inativadas.
+
+### 8.4 Subir a versão nova
+
+```powershell
+docker compose up -d --build --wait
+docker compose restart backend
+```
+
+O `restart backend` descarta conexões antigas do pool caso o container do banco tenha sido recriado (é inofensivo se não foi). Conferência:
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:3000/api/auth/me   # 401 (sem login)
+docker compose logs backend --since 10m | Select-String "fail|Exception"    # nada
+```
+
+**Se o `--wait` falhar** (a API não fica saudável) ou o log mostrar erro de migration: rode `docker compose logs backend --since 10m` para ver o motivo e siga 8.6.
+
+### 8.5 Depois de atualizar
+
+- [ ] Entre como **Administrador** e preencha **Configurações > Dados da empresa** (nome, CNPJ, IE, endereço, contatos e logo). Enquanto estiver vazio, o PDF usa `Empresa__*` e o Administrador vê o aviso "Configure os dados da empresa" no orçamento.
+- [ ] Em **Configurações > Opções**, revise os grupos "Cores da peça", "Cores da arte" e "Locais de aplicação" e inative as opções duplicadas ou de teste.
+- [ ] Confira um cliente antigo: o endereço e o contato aparecem como principais.
+- [ ] Confira a numeração `PRD-`/`MP-` em Produtos e Estoque; ajuste as referências que quiser (são editáveis).
+- [ ] Pedidos que estavam em **Pronto** agora seguem para **Nota fiscal emitida** e depois **Entregue**.
+- [ ] Gerar o PDF de um orçamento funciona.
+
+### 8.6 Se precisar voltar
+
+Depois que estas migrations rodam, **não basta voltar o código** (`git switch --detach <commit anterior>`): o banco passa a ter valores que a versão antiga não conhece (situação `NotaFiscalEmitida` nos pedidos e os tipos novos de opção), e a versão antiga quebra ao lê-los. Para voltar:
+
+1. volte o código para o commit anterior (`git switch --detach <commit anterior>`);
+2. **restaure o backup do passo 8.1**, seguindo a seção 4 do `docs/12-backup-e-restauracao.md` (o banco atual é preservado por renomeação);
+3. `docker compose up -d --build --wait`.
+
+Não use os `Down` das migrations: eles apagam endereços e contatos extras e as opções novas, e devolvem pedidos com nota fiscal para Pronto.

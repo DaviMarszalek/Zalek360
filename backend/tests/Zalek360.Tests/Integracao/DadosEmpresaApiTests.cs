@@ -89,7 +89,8 @@ public sealed class DadosEmpresaApiTests
         Assert.Equal(HttpStatusCode.OK, (await gestor.PostAsync($"/api/orcamentos/{o.Id}/exportacoes", null)).StatusCode);
         Assert.Equal("Empresa do Banco", pdf.Documento!.Empresa);
         Assert.Contains("Empresa do Banco Ltda", pdf.Documento.Rodape);
-        Assert.Contains("CNPJ: 38.221.907/0001-53", pdf.Documento.Rodape);
+        // A IE da empresa (só do banco) vai junto do CNPJ.
+        Assert.Contains("CNPJ: 38.221.907/0001-53 · IE 254.123", pdf.Documento.Rodape);
         Assert.Contains("E-mail: vendas@empresa.example", pdf.Documento.ContatosEmpresa);
         Assert.Null(pdf.Documento.Logo);
         var proposta = await gestor.GetStringAsync($"/api/orcamentos/{o.Id}/proposta");

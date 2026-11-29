@@ -12,8 +12,8 @@
 | Pré-etapa (Parte C) | **Já concluída antes deste plano**: PR #3 (Fase 1, R1 definitiva) e PR #4 (AGENTS.md + docs/10) mesclados em 24/11/2026. Nada a refazer. | — |
 | Onda 0 — plano, contratos, linha de base | concluída | `integracao/melhorias-cadastro-pedidos` (inclui `item/00-base-e2e-estavel`) |
 | Onda 1 | **mesclada no main** (itens 00, 02 backend, 03, 05, 06, 10 + QA) | [PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16), merge `5a52995` |
-| Onda 2 | em andamento: M2/M3 integradas (`b7425e5`); Banco (M4 `item/04a-empresa-modelo`, M5 `item/01a-enderecos-modelo`, M6 `item/09a-listas-modelo`, empilhadas), Pedidos (`item/07b-nf-telas`), Catálogo (`item/08b-referencias-telas`); Clientes entra após a M5. | — |
-| Onda 3 | pendente | — |
+| Onda 2 | **mesclada no main** (modelo M2–M6; telas dos itens 1, 2, 4, 7, 8 e 9; QA) | [PR #17](https://github.com/DaviMarszalek/Zalek360/pull/17), merge `fbf8773` |
+| Onda 3 | concluída na integração (acabamento, QA final e documentação); PR para o main no fim desta sessão | ver seção 10 |
 
 ## 2. Reconciliação do pedido com o repositório
 
@@ -302,3 +302,19 @@ Textos parecidos que ficaram em opções **separadas** (diferem além da chave �
 - 29/11/2026 — QA da Onda 2 (parte integrada): nenhum bloqueante. I1 (Vitest com timeout de 5 s sob carga) → `testTimeout` 20 s; I2 (M5 copiava telefone `varchar(15)` para `varchar(11)`; abortaria no banco principal com dado legado) → colunas de telefone/WhatsApp dos contatos com 15 na própria M5, que ainda não estava aplicada em banco compartilhado (`item/01c-telefones-contatos`; validado com cliente legado de 15 caracteres). Itens 1 e 9 (telas) integrados; mock do catálogo ajustado no teste do item 1.
 - 29/11/2026 — Portões finais da Onda 2 (máquina livre): backend **330/0/0**; typecheck OK; Vitest **150/150** ×3; build OK; comparador oficial **0 divergências** (24 tabelas, 296 colunas, 88 constraints, 96 índices, 4 sequências); upgrade do banco da revisão M4 → M6 com contagens e hashes idênticos em clientes, orçamentos, itens, pedidos, produtos, matérias-primas, movimentos e histórico (só `opcoes_catalogo` cresceu de 57 para 90, com as 57 antigas idênticas); E2E **52/53** → falha real de rolagem horizontal em 360 px no formulário de orçamento com nome/e-mail longos, corrigida em `2a1fd64`; E2E completo de novo **53/53**; Selenium **9/9**.
 - Migrations em linha: cada migration do Agente Banco é integrada antes da próxima começar (evita conflito de `ModelSnapshot` entre branches).
+
+- 29/11/2026 — Onda 2 mesclada (PR #17, `fbf8773`). Onda 3: acabamento do catálogo (`item/90-acabamento-catalogo`: listas com nova tentativa, corrida do cadastro de opção, IE da empresa no rodapé do PDF, logo validado antes do upload, `Suspense`, abas com `aria-controls`) e de clientes (`item/91-acabamento-clientes`: rádios com nome único, "Sede/Comercial", erro no apelido); documentação (`item/92-documentacao`). QA final: nenhum bloqueante; o importante I1 (no guia de atualização, a prévia vinha antes do `git pull` que traz o arquivo) foi corrigido, com a seção 8.6 sobre como voltar.
+- 29/11/2026 — Portões finais da Onda 3 (máquina livre): backend **337/0/0**; typecheck OK; Vitest **159/159** ×3; build OK; comparador **0 divergências** (sem migration nova na Onda 3); Compose saudável; E2E **53/53** (7,7 min); Selenium **9/9**.
+
+## 10. Estado final (entrega)
+
+- **PRs:** [#16](https://github.com/DaviMarszalek/Zalek360/pull/16) (Onda 1) e [#17](https://github.com/DaviMarszalek/Zalek360/pull/17) (Onda 2) mesclados; Onda 3 em PR próprio aberto e mesclado ao fim, se os portões continuarem verdes.
+- **Itens bloqueados:** nenhum. Os 10 itens da Parte D foram entregues.
+- **Migrations criadas (6):** `20261128171633_BuscaNormalizadaProdutosMateriasItens`, `20261128181902_ReferenciasProdutosMateriasPrimas`, `20261128191641_NotaFiscalPedido`, `20261128201131_DadosEmpresa`, `20261129012805_EnderecosEContatosCliente`, `20261129014355_ListasGerenciaveis`.
+- **Não verificado:**
+  - formato da API pública da CNPJá (site recusa acesso automatizado) e qualquer chamada real aos provedores de CNPJ (testes só com respostas simuladas);
+  - execução da seção 8 do `docs/11-atualizar-ambiente-principal.md` numa cópia do banco principal (o upgrade foi provado no banco da revisão e no dump antigo);
+  - envio real de e-mail (continua dependendo de SMTP da empresa).
+- **Pendências menores conhecidas (não bloqueiam):** cota dos provedores de CNPJ sem limitador próprio (D11); busca de pedidos ainda por `Contains` (fora do item 6); categoria do produto fora de `busca_normalizada` (D15); termos duplicados em `clientes.busca_normalizada` (cosmético); modal da NF começa com a data de hoje (apagar para registrar sem data).
+- **Decisões a confirmar com o usuário:** D6 (NF obrigatória, sem "pular com motivo"), D14 (termo numérico em orçamentos), D16 (ordem das referências dos existentes), D8/mapeamento das listas (seção 7), D19 ("Sede/Comercial" como rótulo do tipo Principal), D12 (CNPJ alfanumérico).
+- **Ambiente:** worktrees e containers dos agentes removidos ao final; o backup do banco da revisão feito antes das migrations está em `C:\dev\zalek360-agentes\backups\` (fora do repositório). O ambiente principal `zalek360` não foi tocado.

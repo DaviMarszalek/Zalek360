@@ -57,8 +57,8 @@ describe("FormularioCliente — contatos e endereços (item 1)", { timeout: 30_0
     expect(screen.getAllByRole("group", { name: /^Contato \d/ })).toHaveLength(2);
     expect(valor(within(grupo(/^Contato 1/)).getByRole("textbox", { name: "E-mail" }))).toBe("ana@example.test");
     expect(document.getElementById("email")).toBe(within(grupo(/^Contato 1/)).getByRole("textbox", { name: "E-mail" })); // id histórico
-    await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Principal" }));
-    expect((within(grupo(/^Contato 1/)).getByRole("radio", { name: "Principal" }) as HTMLInputElement).checked).toBe(false);
+    await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Contato 2 principal" }));
+    expect((within(grupo(/^Contato 1/)).getByRole("radio", { name: "Contato 1 principal" }) as HTMLInputElement).checked).toBe(false);
 
     await user.click(screen.getByRole("tab", { name: "Endereço" }));
     expect(screen.getAllByRole("group", { name: /^Endereço \d/ })).toHaveLength(2);
@@ -79,7 +79,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", { timeout: 30_0
     const unico = grupo(/^Endereço 1/);
     expect(screen.getAllByRole("group", { name: /^Endereço \d/ })).toHaveLength(1);
     expect(valor(within(unico).getByRole("textbox", { name: "Cidade" }))).toBe("Florianópolis");
-    expect((within(unico).getByRole("radio", { name: "Principal" }) as HTMLInputElement).checked).toBe(true);
+    expect((within(unico).getByRole("radio", { name: "Endereço 1 principal" }) as HTMLInputElement).checked).toBe(true);
     expect(unico.textContent).toContain("Principal");
 
     await user.click(screen.getByRole("button", { name: "Limpar endereço 1" }));
@@ -132,6 +132,23 @@ describe("FormularioCliente — contatos e endereços (item 1)", { timeout: 30_0
     expect(within(grupo(/^Contato 2/)).getByRole("textbox", { name: "E-mail" }).getAttribute("aria-invalid")).toBeNull();
   });
 
+  it("rádios com nome único, tipo Principal exibido como Sede/Comercial e erro no apelido", async () => {
+    const user = montar(cliente);
+    await user.click(screen.getByRole("tab", { name: "Endereço" }));
+    expect(screen.getByRole("radio", { name: "Endereço 1 principal" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Endereço 2 principal" })).toBeTruthy();
+    const tipo = within(grupo(/^Endereço 1/)).getByRole("combobox", { name: "Tipo" }) as HTMLSelectElement;
+    expect(tipo.value).toBe("Principal");
+    expect(tipo.selectedOptions[0].textContent).toBe("Sede/Comercial");
+    expect([...tipo.options].map((o) => o.textContent)).not.toContain("Principal");
+
+    mocks.atualizar.mockRejectedValueOnce(erro400({ "enderecos[1].apelido": ["Use no máximo 60 caracteres."] }));
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    const apelido = within(grupo(/^Endereço 2/)).getByRole("textbox", { name: "Apelido (opcional)" });
+    await waitFor(() => expect(apelido.getAttribute("aria-invalid")).toBe("true"));
+    expect(within(grupo(/^Endereço 2/)).getByText("Use no máximo 60 caracteres.")).toBeTruthy();
+  });
+
   it("aplicar a consulta de CNPJ preenche o contato e o endereço principais", async () => {
     const consulta: ConsultaCnpj = {
       encontrado: true, fonte: "BrasilAPI", razaoSocial: "EMPRESA EXEMPLO", nomeFantasia: null, telefone: "1123851939", email: null,
@@ -142,7 +159,7 @@ describe("FormularioCliente — contatos e endereços (item 1)", { timeout: 30_0
     const user = montar();
     await user.click(screen.getByRole("tab", { name: "Contato" }));
     await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
-    await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Principal" }));
+    await user.click(within(grupo(/^Contato 2/)).getByRole("radio", { name: "Contato 2 principal" }));
     await user.click(screen.getByRole("tab", { name: "Identificação" }));
     await user.type(screen.getByRole("textbox", { name: /^CNPJ/ }), "19131243000197");
     await user.click(screen.getByRole("button", { name: "Buscar dados do CNPJ" }));

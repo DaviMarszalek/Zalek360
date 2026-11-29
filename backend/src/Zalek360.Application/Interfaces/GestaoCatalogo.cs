@@ -16,4 +16,9 @@ public interface IGestaoCatalogoRepository
     Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(bool somenteAtivas, CancellationToken ct);
     Task<OpcaoCatalogo?> OpcaoAsync(Guid id, CancellationToken ct);
     void Adicionar(OpcaoCatalogo opcao);
+    /// <summary>
+    /// Grava uma opção nova. false = outra gravação venceu a corrida e violou o índice único (tipo, nome_normalizado):
+    /// a opção é descartada do contexto e quem chamou relê a vencedora. Outros erros não são tratados aqui.
+    /// </summary>
+    Task<bool> GravarOpcaoNovaAsync(OpcaoCatalogo opcao, CancellationToken ct);
 }

@@ -57,6 +57,15 @@ export function usadoHoje(d: DadosEmpresa, campo: CampoTexto): string | null {
   }
 }
 
+/** Mesmos formatos e limite que a API aceita para o logo (PNG ou JPG de até 2 MB). */
+export const TAMANHO_MAXIMO_LOGO = 2 * 1024 * 1024;
+const MENSAGEM_LOGO = "Envie o logo como imagem PNG ou JPG de até 2 MB.";
+export function validarLogo(arquivo: { name: string; type: string; size: number }): string | null {
+  const extensaoValida = /\.(png|jpe?g)$/i.test(arquivo.name);
+  const tipoValido = !arquivo.type || arquivo.type === "image/png" || arquivo.type === "image/jpeg";
+  return extensaoValida && tipoValido && arquivo.size <= TAMANHO_MAXIMO_LOGO ? null : MENSAGEM_LOGO;
+}
+
 export function usadoHojeEndereco(d: DadosEmpresa): string | null {
   return camposEndereco.some((c) => d[c]) ? null : d.efetivo.endereco;
 }
@@ -88,7 +97,11 @@ function FormularioEmpresa({ dados, aoRecarregar, recarregando }: { dados: Dados
   }
   async function enviarLogo(selecionado: File | undefined) {
     if (!selecionado) return;
-    setErroLogo(null); setEnviandoLogo(true);
+    setErroLogo(null);
+    // Conferência antes do envio (a API valida de novo ao salvar): evita subir um arquivo que será recusado.
+    const invalido = validarLogo(selecionado);
+    if (invalido) { setErroLogo(invalido); if (arquivo.current) arquivo.current.value = ""; return; }
+    setEnviandoLogo(true);
     try {
       const anexo = await anexosService.enviar(selecionado);
       descartarUploadNaoSalvo();
@@ -149,7 +162,7 @@ function FormularioEmpresa({ dados, aoRecarregar, recarregando }: { dados: Dados
             <Botao variante="secundaria" tamanho="sm" icone={<ImagePlus className="h-4 w-4" />} carregando={enviandoLogo} onClick={() => arquivo.current?.click()}>{logo ? "Trocar logo" : "Enviar logo"}</Botao>
             {logo && <Botao variante="fantasma" tamanho="sm" icone={<Trash2 className="h-4 w-4" />} disabled={enviandoLogo} onClick={() => { descartarUploadNaoSalvo(); setLogo(null); }}>Remover logo</Botao>}
           </div>
-          <p id="empresa-logo-ajuda" className="text-xs text-texto-fraco">{logo ? logo.nome : "Imagem PNG ou JPG."} A troca vale ao salvar os dados.</p>
+          <p id="empresa-logo-ajuda" className="text-xs text-texto-fraco">{logo ? logo.nome : "Imagem PNG ou JPG de até 2 MB."} A troca vale ao salvar os dados.</p>
           {(erroLogo || e("logoAnexoId")) && <p role="alert" className="text-xs text-red-600">{erroLogo || e("logoAnexoId")}</p>}
         </div>
       </div>

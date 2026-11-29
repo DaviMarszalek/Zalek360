@@ -65,6 +65,17 @@ public class DocumentoPdfTests
     }
 
     [Fact]
+    public async Task Pdf_real_com_ie_da_empresa_junto_do_cnpj_e_gerado_com_texto_seguro()
+    {
+        var relogio = new RelogioFixo();
+        var dto = OrcamentoDocumentoService.Montar(OrcamentoDocumentoTests.Orcamento(), OrcamentoDocumentoTests.Cliente(),
+            new EmpresaOptions { NomeFantasia = "Zalek", Cnpj = "38221907000153" }, relogio, relogio.AgoraUtc, "987.654.321😀");
+        var bytes = await new GeradorDocumentoOrcamento().GerarAsync(dto, default);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+        Assert.Contains("CNPJ: 38.221.907/0001-53 · IE 987.654.321", TextoPdf.Sanitizar(dto).Rodape);
+    }
+
+    [Fact]
     public async Task Pdf_real_com_referencia_do_produto_no_item_e_gerado_com_texto_seguro_e_sem_custo()
     {
         var relogio = new RelogioFixo();

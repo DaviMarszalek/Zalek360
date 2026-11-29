@@ -116,6 +116,25 @@ Implementação na branch `revisao/fase-1-perfis`. Esta fase atualiza os itens R
 - Captura SMTP adicional repetida: **3/3** no smtp4dev, com destinatário, mensagem e PDF recebidos e chave repetida sem duplicação. Revisão restaurada sem SMTP direto. Antes dos cenários, o preparo E2E aguarda GET `/api/auth/me` retornar 401 pelo proxy sem cookies; `--wait` sozinho não verifica HTTP da API. Relatórios Playwright foram excluídos do contexto Docker.
 - Atualização do Compose preservou contagens/hashes de **46 produtos, 63 orçamentos, 82 itens, 29 pedidos e 25 matérias-primas** existentes antes dos E2E. Sem migration/modelo alterado; o comparador não foi reexecutado. Ambiente principal não foi acessado.
 
+## Atualização — pacote de melhorias de cadastro, pedidos e estoque (29/11/2026)
+
+Entregue pelas Ondas 1 e 2 ([PR #16](https://github.com/DaviMarszalek/Zalek360/pull/16), [PR #17](https://github.com/DaviMarszalek/Zalek360/pull/17)); acabamento e QA final na Onda 3. Detalhes, números dos testes e decisões: `docs/11-plano-agentes.md`.
+
+| Funcionalidade | Situação | Observação |
+|---|---|---|
+| Vários endereços e contatos por cliente | Atende | Um principal por lista, nunca vazio; colunas antigas espelham o principal; orçamento escolhe entrega e contato (PDF/proposta usam os escolhidos). |
+| Consulta de CNPJ | Atende | Backend com BrasilAPI/CNPJá/CNPJ.ws, timeout, cache e fallback; tela aplica só campos vazios e pede confirmação para os preenchidos. Formato da CNPJá pública não confirmado (D11). |
+| Alertas na lista de pedidos | Atende | Sem ficha técnica, falta de material (inclui materiais não definidos) e prazo vencido; filtro "Com pendência" e indicador no dashboard. |
+| Dados da empresa | Atende | Configurações (só Administrador), com logo; PDF e proposta; `Empresa__*` como fallback. |
+| IE do cliente | Atende | Junto do CNPJ no orçamento, pedido e PDF. |
+| Pesquisa universal | Atende | Clientes, produtos e orçamentos no servidor; regra de valor (igual) + número que contém o termo. |
+| Nota fiscal emitida | Atende | Etapa obrigatória entre Pronto e Entregue; número e data opcionais no histórico; o sistema não emite nota. |
+| Referências | Atende | `PRD-`/`MP-` geradas e editáveis; snapshot no item. |
+| Listas gerenciáveis | Atende | Cor da peça, cores da arte, local de aplicação e categoria de matéria-prima; "Cadastrar nova opção" no orçamento (Gestor e Administrador). |
+| Estoque em abas | Atende | `?aba=` na URL; movimentações gerais paginadas. |
+
+Matriz R1 sem mudança de regra: as telas novas de Configurações (dados da empresa) são exclusivas do Administrador; o restante segue a política `Operacao`. Testes de autorização: `AceiteOnda1PostgresTests`, `AceiteOnda2PostgresTests` e `AceiteOnda2ListasPostgresTests`.
+
 ## Limitações da execução ponta a ponta
 
 O cenário Homem-Aranha completo foi executado na Fase 6 para os dois perfis no ambiente PostgreSQL de revisão. Envio por conta/provedor SMTP real permanece não verificado. Na auditoria inicial, a tentativa manual com `curl.exe` não preservou as aspas JSON no PowerShell; o 500 observado não era evidência de falha de credenciais. O login com JSON válido foi confirmado e o teste de navegador passou para os dois perfis após as correções da Fase 0.
@@ -139,9 +158,9 @@ Legenda: **Atende**, **Parcial** ou **Não atende**.
 | R1.11 Credenciais de demonstração Administrador | Atende | Login de Administrador verificado pelo Playwright Edge no ambiente isolado. | Preservar. | P | Baixo |
 | R1.12 Login válido e corpo inválido | Atende na Fase 0 | Login E2E Edge 2/2; JSON malformado retorna 400 no envelope padrão e tem teste de integração. A primeira tentativa manual usou JSON quebrado pelo `curl.exe` no PowerShell. | Preservar testes de contrato. | P | Baixo |
 | R1.13 Compatibilidade de dados históricos | Atende | Perfis legados continuam no enum e banco; o auth atual os recusa sem apagar IDs/referências. | Preservar compatibilidade; não reclassificar dados sem migração aprovada. | P | Baixo |
-| R2.1 Código único da matéria-prima | Não atende | A entidade e o DTO não possuem código de matéria-prima; a migração/documentação confirma código como fase futura. | Criar campo opcional ou migrar sem quebrar registros; exigir unicidade somente após backfill aprovado. | M | Alto |
+| R2.1 Código único da matéria-prima | Atende (29/11/2026) | Referência `MP-0001` gerada pela sequência, editável e única (409 `REFERENCIA_DUPLICADA`); existentes numerados na migration `ReferenciasProdutosMateriasPrimas`. Produtos têm `PRD-0001`. Exibida em listas, selects, orçamento, pedido e PDF. | Preservar. | P | Baixo |
 | R2.2 Nome da matéria-prima | Atende | Cadastro permite nome obrigatório até 120 caracteres em `EstoqueService`. | Preservar. | P | Baixo |
-| R2.3 Categoria da matéria-prima | Não atende | Não existe campo categoria no modelo físico atual. | Decidir se é obrigatório ou usar “Geral” temporariamente; não fixar valores no frontend. | M | Médio |
+| R2.3 Categoria da matéria-prima | Atende (29/11/2026) | Categoria opcional por lista gerenciável (`CategoriaMateriaPrima`), mantida pelo Administrador em Configurações; coluna e filtro no Estoque. | Preservar; obrigatoriedade só se o usuário pedir. | P | Baixo |
 | R2.4 Unidade fixa "un" | Atende | [MateriaPrima.cs](../backend/src/Zalek360.Domain/Entities/MateriaPrima.cs) força `"un"` no criar/editar e a interface fixa `un`. | Preservar e remover qualquer valor legado divergente por migration ou decisão de dados. | P | Baixo |
 | R2.5 Quantidades inteiras | Atende | Snapshot/modelo possuem check e migrations com integralidade de saldo, mínimo e reserva. | Preservar validação inteira. | P | Baixo |
 | R2.6 Estoque mínimo | Atende | Cadastro/edição aceita mínimo e a API calcula `noMinimo`. | Preservar e usar o mesmo indicador no dashboard. | P | Médio |

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
-import { Abas, AcoesLinha, Aviso, Botao, CabecalhoPagina, Campo, Carregando, Cartao, Entrada, ErroCarregamento, Modal, Selecao } from "@/components/ui";
+import { Abas, AcoesLinha, idAba, idPainel, Aviso, Botao, CabecalhoPagina, Campo, Carregando, Cartao, Entrada, ErroCarregamento, Modal, Selecao } from "@/components/ui";
 import { abaConfiguracoesDaUrl, abasConfiguracoes, urlDaAbaConfiguracoes, type AbaConfiguracoes } from "./abas";
 import { DadosEmpresaFormulario } from "./DadosEmpresa";
 import { ModelosProposta } from "./ModelosProposta";
@@ -55,8 +55,8 @@ export function Configuracoes() {
   return <>
     <CabecalhoPagina titulo="Configurações" subtitulo="Gerencie as opções do catálogo e do fluxo comercial, as mensagens de proposta e os dados da empresa."
       acoes={aba === "opcoes" && <Botao icone={<Plus className="h-4 w-4" />} onClick={() => setEdicao("nova")}>Nova opção</Botao>} />
-    <Abas<AbaConfiguracoes> ativa={aba} aoMudar={mudarAba} abas={abasConfiguracoes} />
-    <div role="tabpanel" aria-label={abasConfiguracoes.find((a) => a.id === aba)!.rotulo} className="mt-5">
+    <Abas<AbaConfiguracoes> idBase="configuracoes" ativa={aba} aoMudar={mudarAba} abas={abasConfiguracoes} />
+    <div role="tabpanel" id={idPainel("configuracoes")} aria-labelledby={idAba("configuracoes", aba)} className="mt-5">
     {aba === "opcoes" && <Cartao titulo="Opções gerenciáveis">
       <Campo rotulo="Grupo de opções" htmlFor="grupo-opcoes"><Selecao id="grupo-opcoes" value={tipo} onChange={ev => setTipo(ev.target.value as TipoOpcaoCatalogo)}>{Object.entries(tipos).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}</Selecao></Campo>
       {q.isError ? <ErroCarregamento mensagem={erroDaApi(q.error).message} aoTentar={() => q.refetch()} /> : q.isPending ? <Carregando /> : <div className="mt-5 divide-y divide-borda">

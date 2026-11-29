@@ -103,3 +103,10 @@ Use somente se o banco ou os anexos atuais estiverem perdidos ou corrompidos. **
 - O arquivo `.env` (segredos): guarde uma cópia em local seguro separado (gerenciador de senhas). Sem ele, a API não conecta ao banco restaurado; nesse caso, troque a senha do banco com `infra/implantacao/preparar-segredos.ps1 -TrocarSenhaBanco` (docs/11).
 - O volume `identidade` (logo da empresa), se usado: copie o arquivo de logo junto com os backups.
 - O código: está no GitHub; anote o commit em uso (`git log -1 --oneline`) junto com o backup.
+
+
+## 6. Extensão `pg_trgm` (desde 29/11/2026)
+
+A partir da migration `BuscaNormalizadaProdutosMateriasItens`, o banco usa a extensão `pg_trgm` (índices da pesquisa). Ela já vem no `postgres:16-alpine` e é "trusted", então o dono do banco pode criá-la. O `pg_dump` inclui `CREATE EXTENSION IF NOT EXISTS pg_trgm`; para restaurar, o servidor de destino precisa ter a extensão disponível (qualquer PostgreSQL 16 oficial tem).
+
+Reverter as migrations de 29/11/2026 (referências, nota fiscal, dados da empresa, endereços e contatos, listas) apaga dados criados depois delas. Para voltar a um estado anterior, restaure um backup em vez de reverter migrations.

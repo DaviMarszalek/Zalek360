@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormularioOrcamento } from "./FormularioOrcamento";
 import type { ItemDetalhe, OrcamentoDetalhe } from "@/types/api";
+import { catalogoService } from "@/services";
 
 const mocks = vi.hoisted(() => ({
   produtos: [
@@ -233,4 +234,18 @@ describe("itens do orçamento", () => {
     expect(screen.getByRole("link", { name: "Cliente" })).not.toBeNull();
   });
 
+
+  it("falha nas listas de cor/arte/local: mostra o erro com nova tentativa sem descartar o item", async () => {
+    const user = userEvent.setup();
+    vi.mocked(catalogoService.opcoesAtivas).mockRejectedValueOnce(new Error("falhou"));
+    renderFormulario(orcamentoExistente([itemExistente("i1", "p1", "Produto A", "Descrição mantida", "Preta")]));
+    const erro = await screen.findByText(/As opções de cor da peça, cores da arte e local de aplicação não carregaram/);
+    // O item continua com os valores dele (o texto atual segue selecionado).
+    expect(valor(controle(1, "Cor da peça"))).toBe("Preta");
+    expect(valor(controle(1, "Descrição"))).toBe("Descrição mantida");
+    await user.click(within(erro.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Tentar novamente" }));
+    expect(await within(controle(1, "Cor da peça")).findByRole("option", { name: "Azul" })).toBeTruthy();
+    expect(screen.queryByText(/não carregaram/)).toBeNull();
+    expect(valor(controle(1, "Cor da peça"))).toBe("Preta");
+  });
 });

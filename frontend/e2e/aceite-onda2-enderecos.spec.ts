@@ -58,8 +58,8 @@ for (const perfil of perfis) {
     await expect(grupo(page, "Contato 2").getByRole("textbox", { name: "Nome do contato" })).toBeFocused();
     await grupo(page, "Contato 2").getByRole("textbox", { name: "Nome do contato" }).fill(`Contato Dois ${id}`);
     await grupo(page, "Contato 2").getByRole("textbox", { name: "WhatsApp" }).fill("47988887777");
-    await grupo(page, "Contato 2").getByRole("radio", { name: "Principal" }).check();
-    await expect(grupo(page, "Contato 1").getByRole("radio", { name: "Principal" })).not.toBeChecked();
+    await grupo(page, "Contato 2").getByRole("radio", { name: "Contato 2 principal" }).check();
+    await expect(grupo(page, "Contato 1").getByRole("radio", { name: "Contato 1 principal" })).not.toBeChecked();
 
     await page.getByRole("tab", { name: "Endereço", exact: true }).click();
     await grupo(page, "Endereço 1").getByRole("textbox", { name: "Logradouro" }).fill("Rua Principal");
@@ -95,7 +95,7 @@ for (const perfil of perfis) {
     await page.getByRole("button", { name: "Remover endereço 1" }).click();
     await expect(page.getByRole("group", { name: /^Endereço \d/ })).toHaveCount(1);
     await expect(grupo(page, "Endereço 1").getByRole("textbox", { name: "Cidade" })).toHaveValue(cidadeSecundaria);
-    await expect(grupo(page, "Endereço 1").getByRole("radio", { name: "Principal" })).toBeChecked();
+    await expect(grupo(page, "Endereço 1").getByRole("radio", { name: "Endereço 1 principal" })).toBeChecked();
     await page.getByRole("button", { name: "Adicionar endereço" }).click();
     await grupo(page, "Endereço 2").getByRole("textbox", { name: "Apelido (opcional)" }).fill(`Filial ${id}`);
     await grupo(page, "Endereço 2").getByRole("textbox", { name: "Logradouro" }).fill("Avenida da Filial");
