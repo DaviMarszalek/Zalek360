@@ -13,10 +13,11 @@ export interface ValorOpcao { opcaoId: string; texto: string }
 /**
  * Opções do select, na ordem da lista ativa. Mantém o valor que o item já tem e não está na lista:
  * a opção associada que foi inativada (valor = id, "(inativa)") ou o texto antigo sem opção (valor = o próprio texto, "(atual)").
+ * Enquanto a lista ativa não carregou (`carregada = false`), a opção associada aparece só com o texto, sem "(inativa)".
  */
-export function opcoesDoSelect(ativas: OpcaoCatalogo[], valor: ValorOpcao): { valor: string; rotulo: string }[] {
+export function opcoesDoSelect(ativas: OpcaoCatalogo[], valor: ValorOpcao, carregada = true): { valor: string; rotulo: string }[] {
   const lista = ativas.map((o) => ({ valor: o.id, rotulo: o.nome }));
-  if (valor.opcaoId && !ativas.some((o) => o.id === valor.opcaoId)) return [{ valor: valor.opcaoId, rotulo: `${valor.texto} (inativa)` }, ...lista];
+  if (valor.opcaoId && !ativas.some((o) => o.id === valor.opcaoId)) return [{ valor: valor.opcaoId, rotulo: carregada ? `${valor.texto} (inativa)` : valor.texto }, ...lista];
   if (!valor.opcaoId && valor.texto.trim()) return [{ valor: valor.texto, rotulo: `${valor.texto} (atual)` }, ...lista];
   return lista;
 }
@@ -28,12 +29,12 @@ export const valorDoSelect = (valor: ValorOpcao) => valor.opcaoId || valor.texto
  * Select de cor da peça, cores da arte ou local de aplicação, com o botão "Cadastrar nova opção" ao lado
  * (um diálogo pequeno grava pelo POST /api/catalogo/opcoes e já seleciona a opção).
  */
-export function SelecaoOpcao({ id, tipo, rotulo, ativas, valor, aoMudar, obrigatorio, erro, limite }: {
-  id: string; tipo: TipoOpcaoOrcamento; rotulo: string; ativas: OpcaoCatalogo[]; valor: ValorOpcao;
+export function SelecaoOpcao({ id, tipo, rotulo, ativas, carregada = true, valor, aoMudar, obrigatorio, erro, limite }: {
+  id: string; tipo: TipoOpcaoOrcamento; rotulo: string; ativas: OpcaoCatalogo[]; carregada?: boolean; valor: ValorOpcao;
   aoMudar: (valor: ValorOpcao) => void; obrigatorio?: boolean; erro?: string; limite: number;
 }) {
   const [cadastrando, setCadastrando] = useState(false);
-  const opcoes = opcoesDoSelect(ativas, valor);
+  const opcoes = opcoesDoSelect(ativas, valor, carregada);
   function mudar(escolhido: string) {
     if (!escolhido) return aoMudar({ opcaoId: "", texto: "" });
     const ativa = ativas.find((o) => o.id === escolhido);

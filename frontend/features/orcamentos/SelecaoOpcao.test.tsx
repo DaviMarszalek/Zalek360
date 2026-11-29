@@ -75,6 +75,10 @@ describe("SelecaoOpcao (listas gerenciáveis no item do orçamento)", () => {
     expect(await within(dialogo).findByText(/está inativa/)).toBeTruthy();
   });
 
+  it("antes de a lista carregar, a opção associada aparece sem \"(inativa)\"", () => {
+    expect(opcoesDoSelect([], { opcaoId: "o1", texto: "Azul" }, false)).toEqual([{ valor: "o1", rotulo: "Azul" }]);
+  });
+
   it("opcoesDoSelect não duplica quando o item já usa uma opção ativa", () => {
     expect(opcoesDoSelect(ativas, { opcaoId: "o1", texto: "Azul" }).map((o) => o.rotulo)).toEqual(["Azul", "Preta"]);
   });

@@ -146,7 +146,7 @@ export function Estoque() {
             <Selecao id="materia-categoria" disabled={carregando} value={valorDoSelect({ opcaoId: materialForm.categoriaOpcaoId, texto: materialForm.categoria })}
               onChange={(e) => { const escolhida = categoriasAtivas.find((o) => o.id === e.target.value); if (!e.target.value) setMaterialForm({ ...materialForm, categoria: "", categoriaOpcaoId: "" }); else if (escolhida) setMaterialForm({ ...materialForm, categoria: escolhida.nome, categoriaOpcaoId: escolhida.id }); }}>
               <option value="">Sem categoria</option>
-              {opcoesDoSelect(categoriasAtivas, { opcaoId: materialForm.categoriaOpcaoId, texto: materialForm.categoria }).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
+              {opcoesDoSelect(categoriasAtivas, { opcaoId: materialForm.categoriaOpcaoId, texto: materialForm.categoria }, !!listas.data).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
             </Selecao>
           </Campo>
           <div className="grid gap-4 sm:grid-cols-3">

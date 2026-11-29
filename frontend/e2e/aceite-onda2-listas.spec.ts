@@ -20,6 +20,13 @@ async function semRolagemHorizontal(page: Page) {
   }
 }
 
+/** Limpeza do banco compartilhado: opções criadas pelo teste não podem ser excluídas; ficam inativas (Administrador). */
+async function inativarOpcao(page: Page, id: string) {
+  const opcao = (await (await page.request.get("/api/configuracoes/opcoes")).json()).find((o: { id: string }) => o.id === id);
+  const r = await page.request.put(`/api/configuracoes/opcoes/${id}`, { data: { ...opcao, ativo: false } });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
 /** Campo pelo início do rótulo (o asterisco de obrigatório fica no fim). */
 const campo = (raiz: Page, rotulo: string) => raiz.locator("label").filter({ hasText: new RegExp(`^${rotulo.replace(/[()$]/g, (c) => "\\" + c)}`) }).locator("..");
 
@@ -104,10 +111,16 @@ test("Gestor cadastra cor pelo select do orçamento; Administrador inativa e o o
   expect((await respostaEdicao.json()).itens[0].personalizacao).toMatchObject({ corPeca: cor, corPecaOpcaoId: opcao.id });
   await expect(page.getByText(cor, { exact: true })).toBeVisible();
 
-  // Um item novo não oferece a cor inativa.
+  // Um item novo não oferece a cor inativa (conferido depois de a lista ativa carregar).
+  const listas = page.waitForResponse(r => r.url().endsWith("/api/catalogo/opcoes") && r.request().method() === "GET");
   await page.goto(`/orcamentos/novo?clienteId=${cliente.id}`);
+  await listas;
   await page.getByRole("button", { name: "Adicionar item", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Cor da peça" }).locator(`option[value="${opcao.id}"]`)).toHaveCount(0);
+  const coresNovas = page.getByRole("combobox", { name: "Cor da peça" });
+  // A lista já carregou: o local ativo criado por este teste aparece no select do item novo.
+  await expect(page.getByRole("combobox", { name: "Local de aplicação" }).locator(`option[value="${local.id}"]`)).toBeAttached();
+  await expect(coresNovas.locator(`option[value="${opcao.id}"]`)).toHaveCount(0);
+  await inativarOpcao(page, local.id);
   expect(erros).toEqual([]);
 });
 
@@ -148,5 +161,6 @@ test("Administrador: matéria-prima com categoria da lista, coluna, filtro e lin
   await expect(page).toHaveURL(/\/configuracoes\?grupo=CategoriaMateriaPrima$/);
   await expect(page.getByLabel("Grupo de opções")).toHaveValue("CategoriaMateriaPrima");
   await expect(page.getByText(categoria.nome, { exact: true })).toBeVisible();
+  await inativarOpcao(page, categoria.id);
   expect(erros).toEqual([]);
 });

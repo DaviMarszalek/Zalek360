@@ -310,14 +310,14 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                           {[...new Set([...(opcoes.data?.tiposPersonalizacao ?? []), ...(item.tipoPersonalizacao ? [item.tipoPersonalizacao] : [])])].map((t) => <option key={t}>{t}</option>)}
                         </Selecao>
                       </Campo>
-                      <SelecaoOpcao id={`${item.chave}-cor-peca`} tipo="CorPeca" rotulo="Cor da peça" obrigatorio limite={50} ativas={ativasDo("CorPeca")}
+                      <SelecaoOpcao id={`${item.chave}-cor-peca`} tipo="CorPeca" rotulo="Cor da peça" obrigatorio limite={50} ativas={ativasDo("CorPeca")} carregada={!!listas.data}
                         valor={{ opcaoId: item.corPecaOpcaoId, texto: item.corPeca }} erro={e(p + "corPeca") ?? e(p + "corPecaOpcaoId")}
                         aoMudar={(v) => atualizarItem(item.chave, { corPecaOpcaoId: v.opcaoId, corPeca: v.texto })} />
-                      <SelecaoOpcao id={`${item.chave}-cores-arte`} tipo="CorArte" rotulo="Cores da arte" limite={100} ativas={ativasDo("CorArte")}
+                      <SelecaoOpcao id={`${item.chave}-cores-arte`} tipo="CorArte" rotulo="Cores da arte" limite={100} ativas={ativasDo("CorArte")} carregada={!!listas.data}
                         valor={{ opcaoId: item.corArteOpcaoId, texto: item.coresArte }} erro={e(p + "coresArte") ?? e(p + "corArteOpcaoId")}
                         aoMudar={(v) => atualizarItem(item.chave, { corArteOpcaoId: v.opcaoId, coresArte: v.texto })} />
                       <Campo rotulo="Medidas" erro={e(p + "medidas")}><Entrada value={item.medidas} maxLength={100} placeholder="Ex.: 9 × 5 cm" onChange={(ev) => atualizarItem(item.chave, { medidas: ev.target.value })} /></Campo>
-                      <SelecaoOpcao id={`${item.chave}-local-aplicacao`} tipo="LocalAplicacao" rotulo="Local de aplicação" limite={100} ativas={ativasDo("LocalAplicacao")}
+                      <SelecaoOpcao id={`${item.chave}-local-aplicacao`} tipo="LocalAplicacao" rotulo="Local de aplicação" limite={100} ativas={ativasDo("LocalAplicacao")} carregada={!!listas.data}
                         valor={{ opcaoId: item.localAplicacaoOpcaoId, texto: item.localAplicacao }} erro={e(p + "localAplicacao") ?? e(p + "localAplicacaoOpcaoId")}
                         aoMudar={(v) => atualizarItem(item.chave, { localAplicacaoOpcaoId: v.opcaoId, localAplicacao: v.texto })} />
                       <Campo rotulo="Referência da arte" erro={e(p + "referenciaArte")}><Entrada value={item.referenciaArte} maxLength={500} onChange={(ev) => atualizarItem(item.chave, { referenciaArte: ev.target.value })} /></Campo>
