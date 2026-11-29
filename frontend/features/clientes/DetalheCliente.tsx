@@ -11,8 +11,9 @@ import { clientesService } from "@/services";
 import { useUsuarioAtual } from "@/hooks";
 import { erroDaApi } from "@/lib/api";
 import { rotuloSituacaoOrcamento, rotuloSituacaoPedido, rotuloTipoPessoa, situacoesOrcamento, situacoesPedido } from "@/lib/status";
-import { data, dataDeInstante, dataHora, documento, moeda, numeroDocumento } from "@/utils/formatos";
-import type { ClienteDetalhe, SituacaoOrcamento, SituacaoPedido } from "@/types/api";
+import { data, dataDeInstante, dataHora, documento, mascaraCep, moeda, numeroDocumento, telefone } from "@/utils/formatos";
+import type { ClienteDetalhe, ContatoCliente, EnderecoCliente, SituacaoOrcamento, SituacaoPedido } from "@/types/api";
+import { rotuloTipoEndereco } from "./regrasListas";
 
 type Aba = "visao-geral" | "orcamentos" | "pedidos" | "observacoes" | "historico";
 
@@ -44,11 +45,10 @@ export function DetalheCliente() {
           <Cartao titulo="Dados do cliente">
             <CartaoCliente cliente={{ id: c.id, nome: c.nomeExibicao, tipoPessoa: c.tipoPessoa, documento: c.documento, contatoNome: c.contatoNome, contatoCargo: c.contatoCargo,
               telefone: c.telefone, whatsApp: c.whatsApp, email: c.email, cidade: c.endereco.cidade ? `${c.endereco.cidade}${c.endereco.uf ? `/${c.endereco.uf}` : ""}` : null }} />
-            {c.endereco.logradouro && <p className="mt-3 border-t border-borda pt-3 text-[13px] text-texto-suave">
-              {c.endereco.logradouro}{c.endereco.numero && `, ${c.endereco.numero}`}{c.endereco.complemento && ` · ${c.endereco.complemento}`}<br />
-              {c.endereco.bairro}{c.endereco.cep && <span className="numero"> · CEP {c.endereco.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}</span>}</p>}
             <p className="mt-3 border-t border-borda pt-3 text-xs text-texto-fraco">Cliente desde {dataDeInstante(c.criadoEm)}</p>
           </Cartao>
+          <ContatosDoCliente cliente={c} />
+          <EnderecosDoCliente cliente={c} />
         </div>
         <div className="min-w-0">
           <Abas<Aba> ativa={aba} aoMudar={mudarAba} abas={[
@@ -64,6 +64,56 @@ export function DetalheCliente() {
         </div>
       </div>
     </>
+  );
+}
+
+const SeloPrincipal = () => <span className="rounded-full bg-primaria-clara px-2 py-0.5 text-[11px] font-medium text-primaria">Principal</span>;
+
+/** Item 1 — todos os contatos, o principal primeiro e destacado. */
+function ContatosDoCliente({ cliente: c }: { cliente: ClienteDetalhe }) {
+  const lista: ContatoCliente[] = c.contatos?.length ? [...c.contatos].sort((a, b) => Number(b.principal) - Number(a.principal) || a.ordem - b.ordem)
+    : [{ id: "principal", nome: c.contatoNome, cargo: c.contatoCargo, telefone: c.telefone, whatsApp: c.whatsApp, email: c.email, principal: true, ordem: 0 }];
+  return (
+    <Cartao titulo={`Contatos (${lista.length})`}>
+      <ul className="space-y-3 text-[13px]" aria-label="Contatos do cliente">
+        {lista.map((x) => (
+          <li key={x.id} className={x.principal ? "rounded-md border border-primaria/30 bg-primaria-clara/40 p-2.5" : "px-2.5"}>
+            <p className="flex flex-wrap items-center gap-2 font-medium text-texto">{x.nome || "Sem nome"}{x.cargo && <span className="font-normal text-texto-fraco">· {x.cargo}</span>}{x.principal && <SeloPrincipal />}</p>
+            <div className="mt-0.5 space-y-0.5 break-words text-texto-suave">
+              {x.whatsApp && <p>WhatsApp <span className="numero">{telefone(x.whatsApp)}</span></p>}
+              {x.telefone && <p>Telefone <span className="numero">{telefone(x.telefone)}</span></p>}
+              {x.email && <p>{x.email}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Cartao>
+  );
+}
+
+/** Item 1 — todos os endereços, o principal primeiro e destacado. */
+function EnderecosDoCliente({ cliente: c }: { cliente: ClienteDetalhe }) {
+  const lista: EnderecoCliente[] = c.enderecos?.length ? [...c.enderecos].sort((a, b) => Number(b.principal) - Number(a.principal) || a.ordem - b.ordem)
+    : c.endereco.logradouro || c.endereco.cidade || c.endereco.cep ? [{ id: "principal", tipo: "Principal", apelido: null, ...c.endereco, principal: true, ordem: 0 }] : [];
+  return (
+    <Cartao titulo={`Endereços (${lista.length})`}>
+      {lista.length === 0 ? <p className="text-[13px] text-texto-fraco">Nenhum endereço cadastrado.</p> : (
+        <ul className="space-y-3 text-[13px]" aria-label="Endereços do cliente">
+          {lista.map((x) => (
+            <li key={x.id} className={x.principal ? "rounded-md border border-primaria/30 bg-primaria-clara/40 p-2.5" : "px-2.5"}>
+              <p className="flex flex-wrap items-center gap-2 font-medium text-texto">{x.apelido || rotuloTipoEndereco[x.tipo]}
+                {x.apelido && <span className="font-normal text-texto-fraco">· {rotuloTipoEndereco[x.tipo]}</span>}{x.principal && <SeloPrincipal />}</p>
+              <p className="mt-0.5 break-words text-texto-suave">
+                {[x.logradouro, x.numero].filter(Boolean).join(", ")}{x.complemento && ` · ${x.complemento}`}
+                {(x.logradouro || x.numero || x.complemento) && <br />}
+                {[x.bairro, x.cidade ? `${x.cidade}${x.uf ? `/${x.uf}` : ""}` : x.uf].filter(Boolean).join(" · ")}
+                {x.cep && <span className="numero"> · CEP {mascaraCep(x.cep)}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
   );
 }
 
