@@ -41,8 +41,8 @@ function SeletorCliente({ cliente, aoSelecionar, erro }: { cliente: ClienteCard 
   const q = useQuery({ queryKey: ["clientes", "seletor", busca], queryFn: () => clientesService.listar({ busca }), enabled: aberto });
   if (cliente) return (
     <div className="flex items-start justify-between gap-4 rounded-lg border border-borda bg-slate-50/50 p-4">
-      <CartaoCliente cliente={cliente} />
-      <Botao variante="fantasma" tamanho="sm" onClick={() => aoSelecionar(null)}>Trocar</Botao>
+      <div className="min-w-0 flex-1"><CartaoCliente cliente={cliente} /></div>
+      <Botao variante="fantasma" tamanho="sm" className="shrink-0" onClick={() => aoSelecionar(null)}>Trocar</Botao>
     </div>
   );
   return (

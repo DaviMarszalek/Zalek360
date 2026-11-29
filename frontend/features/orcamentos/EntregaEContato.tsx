@@ -28,15 +28,15 @@ export function SeletoresEntregaContato({ clienteId, enderecoId, contatoId, aoMu
   const ePrincipal = enderecos.find((e) => e.principal);
   const cPrincipal = contatos.find((c) => c.principal);
   return (
-    <div className="mt-4 grid gap-4 md:grid-cols-2">
-      <Campo rotulo="Endereço de entrega" htmlFor="enderecoEntrega" erro={erroEndereco}>
-        <Selecao id="enderecoEntrega" className="min-w-0 max-w-full truncate" value={enderecoId} onChange={(ev) => aoMudarEndereco(ev.target.value)} invalido={!!erroEndereco}>
+    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Campo rotulo="Endereço de entrega" htmlFor="enderecoEntrega" erro={erroEndereco} className="min-w-0">
+        <Selecao id="enderecoEntrega" className="w-full min-w-0 max-w-full truncate" value={enderecoId} onChange={(ev) => aoMudarEndereco(ev.target.value)} invalido={!!erroEndereco}>
           <option value="">{ePrincipal ? `Principal${ePrincipal.apelido ? ` (${ePrincipal.apelido})` : ""} — ${resumoEndereco(ePrincipal)}` : "Endereço principal (nenhum cadastrado)"}</option>
           {enderecos.filter((e) => !e.principal || e.id === enderecoId).map((e) => <option key={e.id} value={e.id}>{rotuloEndereco(e)}</option>)}
         </Selecao>
       </Campo>
-      <Campo rotulo="Contato" htmlFor="contatoCliente" erro={erroContato}>
-        <Selecao id="contatoCliente" className="min-w-0 max-w-full truncate" value={contatoId} onChange={(ev) => aoMudarContato(ev.target.value)} invalido={!!erroContato}>
+      <Campo rotulo="Contato" htmlFor="contatoCliente" erro={erroContato} className="min-w-0">
+        <Selecao id="contatoCliente" className="w-full min-w-0 max-w-full truncate" value={contatoId} onChange={(ev) => aoMudarContato(ev.target.value)} invalido={!!erroContato}>
           <option value="">{cPrincipal ? `Principal — ${rotuloContato(cPrincipal)}` : "Contato principal"}</option>
           {contatos.filter((c) => !c.principal || c.id === contatoId).map((c) => <option key={c.id} value={c.id}>{rotuloContato(c)}</option>)}
         </Selecao>

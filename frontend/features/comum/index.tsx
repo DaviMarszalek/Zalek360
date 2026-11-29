@@ -84,16 +84,16 @@ export function LinhaDoTempo({ eventos, mostrarDocumento, vazio = "Nenhum evento
 
 export function CartaoCliente({ cliente }: { cliente: ClienteCard }) {
   return (
-    <div className="space-y-3 text-sm">
+    <div className="min-w-0 space-y-3 text-sm">
       <div>
-        <Link href={`/clientes/${cliente.id}`} className="font-semibold text-texto hover:text-primaria">{cliente.nome}</Link>
+        <Link href={`/clientes/${cliente.id}`} className="break-words font-semibold text-texto hover:text-primaria">{cliente.nome}</Link>
         <p className="numero mt-0.5 text-xs text-texto-fraco">{siglaTipoPessoa[cliente.tipoPessoa]} · {documento(cliente.documento)}{cliente.tipoPessoa === "PessoaJuridica" && cliente.inscricaoEstadual?.trim() && ` · IE ${cliente.inscricaoEstadual.trim()}`}</p>
       </div>
       <dl className="space-y-1.5 text-[13px] text-texto-suave">
         {cliente.contatoNome && <div className="flex items-center gap-2"><Users className="h-3.5 w-3.5 text-texto-fraco" />{cliente.contatoNome}{cliente.contatoCargo && ` · ${cliente.contatoCargo}`}</div>}
         {cliente.whatsApp && <div className="flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5 text-texto-fraco" /><span className="numero">{telefone(cliente.whatsApp)}</span></div>}
         {cliente.telefone && <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-texto-fraco" /><span className="numero">{telefone(cliente.telefone)}</span></div>}
-        {cliente.email && <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-texto-fraco" /><span className="truncate">{cliente.email}</span></div>}
+        {cliente.email && <div className="flex min-w-0 items-center gap-2"><Mail className="h-3.5 w-3.5 shrink-0 text-texto-fraco" /><span className="min-w-0 truncate">{cliente.email}</span></div>}
         {cliente.cidade && <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-texto-fraco" />{cliente.cidade}</div>}
       </dl>
     </div>
