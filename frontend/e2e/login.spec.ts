@@ -111,12 +111,15 @@ test("Administrador vê o erro da primeira aba inválida no cadastro de cliente"
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
+  // Item 2: sair do CNPJ válido dispara a consulta pública; nunca chega aos provedores reais.
+  await page.route("**/api/clientes/cnpj/**", (rota) => rota.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ encontrado: false, fonte: null, razaoSocial: null, nomeFantasia: null, telefone: null, email: null, endereco: null, inscricoesEstaduais: [], mensagem: "Consulta simulada no teste." }) }));
   await page.goto("/clientes/novo");
   await page.getByLabel("CNPJ").fill("38.221.907/0001-53");
   await page.getByLabel("Razão social").fill("Cliente sem contato de teste");
   await page.getByRole("button", { name: "Salvar cliente", exact: true }).click();
 
-  await expect(page.getByRole("alert").filter({ hasText: "Contato: Informe ao menos um meio de contato." }))
+  await expect(page.getByRole("alert").filter({ hasText: "Contato: Informe ao menos um meio de contato" }))
     .toBeVisible();
   const abaContato = page.getByRole("tab", { name: /Contato/ });
   await expect(abaContato).toHaveAttribute("aria-selected", "true");
