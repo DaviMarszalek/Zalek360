@@ -10,6 +10,7 @@ import { Abas, AreaTexto, Aviso, BadgeOrcamento, Botao, CabecalhoPagina, Campo, 
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { ModalProposta } from "./ModalProposta";
 import { EmpresaDoOrcamento } from "./EmpresaDoOrcamento";
+import { ResumoEntregaContato } from "./EntregaEContato";
 import { DisponibilidadeItem, ResumoAnaliseInterna } from "./AnaliseInterna";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, IconeMeio, LinhaDoTempo, Voltar } from "@/features/comum";
@@ -303,7 +304,7 @@ export function DetalheOrcamento() {
         </div>
 
         <aside className="space-y-5">
-          <Cartao titulo="Cliente"><CartaoCliente cliente={o.cliente} /></Cartao>
+          <Cartao titulo="Cliente"><CartaoCliente cliente={o.cliente} /><ResumoEntregaContato endereco={o.enderecoEntrega} contato={o.contatoCliente} /></Cartao>
           <Cartao titulo="Condições">
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <Info2 rotulo="Data"><span className="numero">{data(o.dataOrcamento)}</span></Info2>
