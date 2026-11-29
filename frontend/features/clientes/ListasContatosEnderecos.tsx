@@ -26,7 +26,7 @@ function RodapeItem({ rotulo, indice, principal, unico, nomeGrupo, aoMarcar, aoR
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-3">
       <label className="inline-flex items-center gap-2 text-[13px] font-medium">
-        <input type="radio" name={nomeGrupo} checked={principal} onChange={aoMarcar} />
+        <input type="radio" name={nomeGrupo} checked={principal} onChange={aoMarcar} aria-label={`${rotulo} ${indice + 1} principal`} />
         Principal
       </label>
       <Botao variante="fantasma" tamanho="sm" icone={<Trash2 className="h-3.5 w-3.5" aria-hidden />} onClick={aoRemover}
@@ -120,7 +120,7 @@ export function ListaEnderecos({ enderecos, erro, cep, aoAlterar, aoDigitarCep, 
                 </Selecao>
               </Campo>
               <Campo rotulo="Apelido (opcional)" htmlFor={idCampo("apelido", i)} erro={e("apelido")} className="md:col-span-4">
-                <Entrada id={idCampo("apelido", i)} placeholder="Ex.: Depósito, Filial Centro" value={en.apelido} onChange={(ev) => aoAlterar(i, "apelido", ev.target.value)} maxLength={60} />
+                <Entrada id={idCampo("apelido", i)} placeholder="Ex.: Depósito, Filial Centro" value={en.apelido} onChange={(ev) => aoAlterar(i, "apelido", ev.target.value)} maxLength={60} invalido={!!e("apelido")} />
               </Campo>
               <Campo rotulo="CEP" htmlFor={idCampo("cep", i)} erro={e("cep")} className="md:col-span-2"
                 ajuda={e("cep") || !situacao ? undefined

@@ -9,8 +9,9 @@ export interface EnderecoForm {
   complemento: string; bairro: string; cidade: string; uf: string; principal: boolean;
 }
 
+/** O tipo "Principal" (valor gravado) aparece como "Sede/Comercial" para não confundir com o endereço principal (rádio). */
 export const tiposEndereco: { valor: TipoEnderecoCliente; rotulo: string }[] = [
-  { valor: "Principal", rotulo: "Principal" }, { valor: "Entrega", rotulo: "Entrega" }, { valor: "Cobranca", rotulo: "Cobrança" }, { valor: "Outro", rotulo: "Outro" },
+  { valor: "Principal", rotulo: "Sede/Comercial" }, { valor: "Entrega", rotulo: "Entrega" }, { valor: "Cobranca", rotulo: "Cobrança" }, { valor: "Outro", rotulo: "Outro" },
 ];
 export const rotuloTipoEndereco = Object.fromEntries(tiposEndereco.map((t) => [t.valor, t.rotulo])) as Record<TipoEnderecoCliente, string>;
 
