@@ -10,9 +10,9 @@
 > **Ainda não fez os passos 0–7?** (Não existe `.env` na pasta do repositório: `Test-Path .env` responde `False`.) Faça tudo de uma vez, **nesta ordem**, porque as migrations do pacote rodam assim que a API nova sobe no passo 4:
 >
 > 1. passo 0 (conferir o ponto de partida);
-> 2. seção 8.1 (backup com `infra/backup/backup.ps1`; ele não usa `docker compose` e funciona sem `.env`) — substitui o passo 1;
-> 3. seção 8.3 (prévia das listas, somente leitura) — **antes** do passo 4;
-> 4. passo 2 (`git switch main` / `git pull`; se o repositório já estiver no `main` atualizado, não muda nada);
+> 2. passo 2 (`git switch main` / `git pull`; traz o script de backup e o arquivo da prévia; não mexe nos containers; se o repositório já estiver no `main` atualizado, não muda nada);
+> 3. seção 8.1 (backup com `infra/backup/backup.ps1`; ele não usa `docker compose` e funciona sem `.env`) — substitui o passo 1; se o script falhar, use os comandos manuais do passo 1;
+> 4. seção 8.3 (prévia das listas, somente leitura) — **antes** do passo 4;
 > 5. passos 3, 4, 5 e 6 — as migrations rodam no passo 4; confira o log como na seção 8.4;
 > 6. passo 7 e a lista da seção 8.5.
 >
