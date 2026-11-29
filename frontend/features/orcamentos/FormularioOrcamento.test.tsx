@@ -30,6 +30,8 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/services", () => ({
   anexosService: { enviar: vi.fn(async (_arquivo: File, progresso: (valor: number) => void) => { progresso(100); return mocks.anexo; }), remover: vi.fn(), url: vi.fn(() => "/anexos/a1") },
   clientesService: { obter: vi.fn() },
+  // Item 9: ids iguais aos nomes para os testes trocarem a cor pelo valor do select.
+  catalogoService: { opcoesAtivas: vi.fn(async () => ["Azul", "Verde"].map((nome, ordem) => ({ id: nome, tipo: "CorPeca", nome, ativo: true, ordem, versao: 1 }))), cadastrarOpcao: vi.fn() },
   orcamentosService: {
     calcular: vi.fn(async () => ({ itens: [], quantidadeItens: 0, totalUnidades: 0, subtotalProdutos: 0, valorPersonalizacao: 0, desconto: 0, valorTotal: 0, descontoExcedeValor: false })),
     analisar: vi.fn(async () => ({ receita: 0, custoTotal: null, margemValor: null, margemPercentual: null, completa: false, itens: [] })),
@@ -121,6 +123,8 @@ describe("itens do orçamento", () => {
     renderFormulario();
     fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
     fireEvent.change(controle(1, "Produto"), { target: { value: "p1" } });
+    // As cores vêm da lista gerenciável (carregada de forma assíncrona).
+    await within(controle(1, "Cor da peça")).findByRole("option", { name: "Azul" });
     fireEvent.change(controle(1, "Cor da peça"), { target: { value: "Azul" } });
     fireEvent.change(controle(1, "Medidas"), { target: { value: "5 cm" } });
     const arquivo = new File(["arte"], "arte.png", { type: "image/png" });

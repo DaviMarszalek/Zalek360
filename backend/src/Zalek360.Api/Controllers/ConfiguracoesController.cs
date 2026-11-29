@@ -27,4 +27,32 @@ public sealed class OpcoesCatalogoController(ConfiguracaoCatalogoService service
 {
     [HttpGet]
     public Task<IReadOnlyList<OpcaoCatalogoDto>> Ativas(CancellationToken ct) => service.ListarAsync(true, ct);
+
+    /// <summary>"Cadastrar nova opção" no orçamento (CorPeca, CorArte, LocalAplicacao): 201 criada; 200 se já existia ativa (mesma chave).</summary>
+    [HttpPost]
+    public async Task<ActionResult<OpcaoCatalogoDto>> Cadastrar(NovaOpcaoRequest r, CancellationToken ct)
+    {
+        var (opcao, criada) = await service.CadastrarNoOrcamentoAsync(r, ct);
+        return criada ? StatusCode(201, opcao) : Ok(opcao);
+    }
+}
+
+[ApiController]
+[Route("api/configuracoes/empresa")]
+[Authorize(Policy = Politicas.Administracao)]
+public sealed class DadosEmpresaController(DadosEmpresaService service) : ControllerBase
+{
+    [HttpGet]
+    public Task<DadosEmpresaDto> Obter(CancellationToken ct) => service.ObterConfiguracaoAsync(ct);
+    [HttpPut]
+    public Task<DadosEmpresaDto> Salvar(DadosEmpresaRequest r, CancellationToken ct) => service.SalvarAsync(r, ct);
+}
+
+[ApiController]
+[Route("api/empresa")]
+[Authorize(Policy = Politicas.Operacao)]
+public sealed class EmpresaController(DadosEmpresaService service) : ControllerBase
+{
+    [HttpGet]
+    public Task<EmpresaPublicaDto> Obter(CancellationToken ct) => service.ObterPublicoAsync(ct);
 }

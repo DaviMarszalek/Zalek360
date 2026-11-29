@@ -22,7 +22,20 @@ public sealed record ClienteRequest(
     string? Uf,
     /// <summary>Apenas no cadastro: vira a primeira observação interna do cliente.</summary>
     string? ObservacaoInicial,
-    int? Versao);
+    int? Versao,
+    /// <summary>Item 1. Nulas: os campos planos montam o endereço/contato principal (os demais são mantidos). Informadas: os campos planos de endereço/contato são ignorados.</summary>
+    IReadOnlyList<EnderecoClienteRequest>? Enderecos = null,
+    IReadOnlyList<ContatoClienteRequest>? Contatos = null);
+
+public sealed record EnderecoClienteRequest(Guid? Id, TipoEnderecoCliente? Tipo, string? Apelido, string? Cep, string? Logradouro,
+    string? Numero, string? Complemento, string? Bairro, string? Cidade, string? Uf, bool Principal);
+
+public sealed record ContatoClienteRequest(Guid? Id, string? Nome, string? Cargo, string? Telefone, string? WhatsApp, string? Email, bool Principal);
+
+public sealed record EnderecoClienteDto(Guid Id, TipoEnderecoCliente Tipo, string? Apelido, string? Cep, string? Logradouro, string? Numero,
+    string? Complemento, string? Bairro, string? Cidade, string? Uf, bool Principal, int Ordem);
+
+public sealed record ContatoClienteDto(Guid Id, string? Nome, string? Cargo, string? Telefone, string? WhatsApp, string? Email, bool Principal, int Ordem);
 
 public sealed record ClienteFiltro(string? Busca, TipoPessoa? Tipo, string? Cidade, int? Pagina, int? TamanhoPagina);
 
@@ -38,7 +51,8 @@ public sealed record EnderecoDto(
 public sealed record ClienteDetalheDto(
     Guid Id, TipoPessoa TipoPessoa, string Documento, string NomeRazaoSocial, string? NomeFantasia, string? InscricaoEstadual, string NomeExibicao,
     string? ContatoNome, string? ContatoCargo, string? Telefone, string? WhatsApp, string? Email,
-    EnderecoDto Endereco, DateTime CriadoEm, int TotalOrcamentos, int TotalPedidos, int Versao);
+    EnderecoDto Endereco, DateTime CriadoEm, int TotalOrcamentos, int TotalPedidos, int Versao,
+    IReadOnlyList<EnderecoClienteDto>? Enderecos = null, IReadOnlyList<ContatoClienteDto>? Contatos = null);
 
 public sealed record ClienteExistenteDto(
     Guid Id, string Nome, TipoPessoa TipoPessoa, string Documento, string? Cidade, int? UltimoOrcamentoNumero);

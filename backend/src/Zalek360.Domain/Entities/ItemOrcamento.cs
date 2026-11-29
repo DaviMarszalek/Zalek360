@@ -22,7 +22,12 @@ public sealed record DadosItemOrcamento(
     decimal ValorPersonalizacaoUnitario,
     DadosPersonalizacao Personalizacao,
     IReadOnlyList<ArquivoAnexo> Anexos,
-    decimal? CustoUnitarioInterno = null);
+    decimal? CustoUnitarioInterno = null,
+    string? ProdutoReferencia = null,
+    OpcoesItem? Opcoes = null);
+
+/// <summary>Opções das listas gerenciáveis associadas ao texto do item (null = texto livre sem opção correspondente).</summary>
+public sealed record OpcoesItem(Guid? CorPecaOpcaoId, Guid? CorArteOpcaoId, Guid? LocalAplicacaoOpcaoId);
 
 /// <summary>RF 4.1.2.1 / 4.1.2.2 — item do orçamento com valores e especificação de personalização.</summary>
 public class ItemOrcamento : Entidade
@@ -38,6 +43,8 @@ public class ItemOrcamento : Entidade
     public string ProdutoNome { get; private set; } = string.Empty;
     /// <summary>ProdutoNome normalizado (TextoBusca), para a pesquisa de orçamentos por produto.</summary>
     public string ProdutoNomeNormalizado { get; private set; } = string.Empty;
+    /// <summary>Referência do produto no momento do orçamento (snapshot). Nula só se o produto não tinha referência.</summary>
+    public string? ProdutoReferencia { get; private set; }
     public string? Descricao { get; private set; }
     public int Quantidade { get; private set; }
     public decimal ValorUnitario { get; private set; }
@@ -54,6 +61,10 @@ public class ItemOrcamento : Entidade
     public string? LocalAplicacao { get; private set; }
     public string? ReferenciaArte { get; private set; }
     public string? ObservacoesTecnicas { get; private set; }
+    /// <summary>Referências às opções gerenciáveis; o texto acima continua gravado como estava no momento do uso.</summary>
+    public Guid? CorPecaOpcaoId { get; private set; }
+    public Guid? CorArteOpcaoId { get; private set; }
+    public Guid? LocalAplicacaoOpcaoId { get; private set; }
 
     public IReadOnlyCollection<ArquivoAnexo> Anexos => _anexos;
 
@@ -139,6 +150,7 @@ public class ItemOrcamento : Entidade
         ProdutoId = d.ProdutoId;
         ProdutoNome = d.ProdutoNome.Trim();
         ProdutoNomeNormalizado = TextoBusca.Normalizar(ProdutoNome);
+        ProdutoReferencia = Referencias.Normalizar(d.ProdutoReferencia);
         Descricao = TextoOpcional.Limpar(d.Descricao);
         Quantidade = d.Quantidade;
         ValorUnitario = Dinheiro.Arredondar(d.ValorUnitario);
@@ -151,6 +163,9 @@ public class ItemOrcamento : Entidade
         LocalAplicacao = TextoOpcional.Limpar(d.Personalizacao.LocalAplicacao);
         ReferenciaArte = TextoOpcional.Limpar(d.Personalizacao.ReferenciaArte);
         ObservacoesTecnicas = TextoOpcional.Limpar(d.Personalizacao.ObservacoesTecnicas);
+        CorPecaOpcaoId = d.Opcoes?.CorPecaOpcaoId;
+        CorArteOpcaoId = CoresArte is null ? null : d.Opcoes?.CorArteOpcaoId;
+        LocalAplicacaoOpcaoId = LocalAplicacao is null ? null : d.Opcoes?.LocalAplicacaoOpcaoId;
     }
 
     /// <summary>Mantém somente os anexos informados. Anexos removidos voltam a ser pendentes e são limpos depois.</summary>

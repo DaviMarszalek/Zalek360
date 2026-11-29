@@ -95,6 +95,7 @@ const situacoesPedidoPorNumero: SituacaoPedido[] = [
   "Pronto",
   "Entregue",
   "Cancelado",
+  "NotaFiscalEmitida", // 6: acrescentado depois de Cancelado no enum do backend (não segue a ordem do fluxo)
 ];
 
 export const BadgePedido = ({ situacao }: { situacao: SituacaoPedido }) => {

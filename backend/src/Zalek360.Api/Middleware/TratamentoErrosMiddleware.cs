@@ -71,6 +71,10 @@ public sealed class TratamentoErrosMiddleware
             }, dom.Codigo, dom.Message, dom.Erros, null, traceId),
             DbUpdateConcurrencyException => new ErroResposta(StatusCodes.Status409Conflict, CodigosErro.ConflitoConcorrencia,
                 Concorrencia.Mensagem, SemErros, null, traceId),
+            // Corrida entre a verificação e a gravação: o índice único da referência responde como a validação do serviço.
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ux_produtos_referencia" or "ux_materias_primas_referencia" } } =>
+                new ErroResposta(StatusCodes.Status409Conflict, CodigosErro.ReferenciaDuplicada, "Já existe um cadastro com essa referência.",
+                    new Dictionary<string, string[]> { ["referencia"] = new[] { "Escolha uma referência que ainda não esteja cadastrada." } }, null, traceId),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg } =>
                 pg.ConstraintName == "ux_clientes_cpf_cnpj"
                     ? new ErroResposta(StatusCodes.Status409Conflict, CodigosErro.ClienteDocumentoDuplicado,

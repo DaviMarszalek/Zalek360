@@ -16,7 +16,11 @@ public sealed record ItemOrcamentoRequest(
     string? LocalAplicacao,
     string? ReferenciaArte,
     string? ObservacoesTecnicas,
-    IReadOnlyList<Guid>? AnexoIds);
+    IReadOnlyList<Guid>? AnexoIds,
+    /// <summary>Item 9. Com id: o texto passa a ser o nome da opção ativa do tipo (senão 400). Sem id: o texto é aceito e associado à opção ativa de mesma chave, se existir.</summary>
+    Guid? CorPecaOpcaoId = null,
+    Guid? CorArteOpcaoId = null,
+    Guid? LocalAplicacaoOpcaoId = null);
 
 /// <summary>Os totais NÃO fazem parte do contrato de entrada: o backend sempre recalcula (evita overposting).</summary>
 public sealed record OrcamentoRequest(
@@ -28,7 +32,10 @@ public sealed record OrcamentoRequest(
     string? ObservacoesComerciais,
     decimal? Desconto,
     IReadOnlyList<ItemOrcamentoRequest>? Itens,
-    int? Versao);
+    int? Versao,
+    /// <summary>Endereço/contato do cliente (devem pertencer a ele → senão 400); null = principal.</summary>
+    Guid? EnderecoEntregaId = null,
+    Guid? ContatoClienteId = null);
 
 public sealed record CalculoItemRequest(int? Quantidade, decimal? ValorUnitario, decimal? ValorPersonalizacaoUnitario);
 
@@ -75,7 +82,12 @@ public sealed record OrcamentoDetalheDto(
     DateTime? AguardandoRetornoDesde,
     DateTime? DataUltimaEdicao,
     bool PodeSerEditado,
-    int Versao);
+    int Versao,
+    /// <summary>Selecionados no orçamento ou, sem seleção, os principais do cliente (null se o cliente não tiver).</summary>
+    EnderecoClienteDto? EnderecoEntrega = null,
+    ContatoClienteDto? ContatoCliente = null,
+    Guid? EnderecoEntregaId = null,
+    Guid? ContatoClienteId = null);
 
 public sealed record AguardandoRetornoRequest(MeioContato? MeioApresentacao, int? Versao);
 

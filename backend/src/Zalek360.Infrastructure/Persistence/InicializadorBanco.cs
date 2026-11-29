@@ -72,6 +72,19 @@ public static class InicializadorBanco
             "SELECT setval('" + Sequencias.Orcamento + "', GREATEST((SELECT COALESCE(MAX(numero), 0) FROM orcamentos), 1), (SELECT COUNT(*) > 0 FROM orcamentos));", ct);
         await db.Database.ExecuteSqlRawAsync(
             "SELECT setval('" + Sequencias.Pedido + "', GREATEST((SELECT COALESCE(MAX(numero), 0) FROM pedidos), 1), (SELECT COUNT(*) > 0 FROM pedidos));", ct);
+        // Referências geradas (PRD-0001/MP-0001): só o padrão com até 9 dígitos conta; referências editadas são ignoradas.
+        // Sem chaves no SQL: ExecuteSqlRaw trata { } como marcadores de formatação.
+        // Nunca recua a sequência (GREATEST com o valor atual), para não reaproveitar números já entregues.
+        foreach (var (sequencia, tabela, prefixo) in new[]
+        {
+            (Sequencias.ReferenciaProduto, "produtos", "PRD-"),
+            (Sequencias.ReferenciaMateriaPrima, "materias_primas", "MP-")
+        })
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT setval('" + sequencia + "', GREATEST(m.maximo, s.atual, 1), GREATEST(m.maximo, s.atual) > 0) " +
+                "FROM (SELECT COALESCE(MAX(substring(referencia FROM " + (prefixo.Length + 1) + ")::bigint), 0) AS maximo FROM " + tabela +
+                " WHERE referencia ~ '^" + prefixo + "[0-9]+$' AND length(referencia) <= " + (prefixo.Length + 9) + ") m, " +
+                "(SELECT CASE WHEN is_called THEN last_value ELSE 0 END AS atual FROM " + sequencia + ") s;", ct);
     }
 
     private sealed class ColunaExistente

@@ -20,6 +20,8 @@ public sealed class EstoqueSemFichaFake : IEstoqueRepository
     public Task<IReadOnlyList<CompraMateriaPrima>> ListarComprasAsync(CancellationToken ct) => throw new NotSupportedException();
     public Task<CompraMateriaPrima?> ObterCompraAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
     public Task<bool> NomeMateriaExisteAsync(string nome, Guid? excetoId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<bool> ReferenciaMateriaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<string> ProximaReferenciaMateriaAsync(CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasAsync(CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasPorProdutoAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
     public Task<IReadOnlyList<ReservaMateriaPrimaPedido>> ListarReservasPedidoAsync(Guid id, CancellationToken ct) => Task.FromResult<IReadOnlyList<ReservaMateriaPrimaPedido>>(Array.Empty<ReservaMateriaPrimaPedido>());

@@ -15,7 +15,11 @@ public enum SituacaoOrcamento
     Cancelado = 6
 }
 
-public enum SituacaoPedido { Aberto = 1, EmProducao = 2, Pronto = 3, Entregue = 4, Cancelado = 5 }
+/// <summary>Fluxo: Aberto → Em produção → Pronto → Nota fiscal emitida → Entregue (gravado como texto; valores só são acrescentados).</summary>
+public enum SituacaoPedido { Aberto = 1, EmProducao = 2, Pronto = 3, Entregue = 4, Cancelado = 5, NotaFiscalEmitida = 6 }
+
+/// <summary>Tipo do endereço do cliente (item 1); gravado como texto.</summary>
+public enum TipoEnderecoCliente { Principal = 1, Entrega = 2, Cobranca = 3, Outro = 4 }
 
 /// <summary>Canais externos de comunicação com o cliente (o cliente não acessa o sistema no MVP 1).</summary>
 public enum MeioContato { WhatsApp = 1, Ligacao = 2, Email = 3, Presencial = 4, Outro = 5 }

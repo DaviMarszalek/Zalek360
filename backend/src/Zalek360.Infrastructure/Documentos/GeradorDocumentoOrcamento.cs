@@ -30,7 +30,7 @@ public sealed class GeradorDocumentoOrcamento : IGeradorDocumentoOrcamento
         _ = Fontes.Value;
         // Emoji ou caracteres sem glifo nas fontes embutidas fariam o QuestPDF lançar exceção (HTTP 500).
         d = TextoPdf.Sanitizar(d);
-        var logo = LerLogo(d.CaminhoLogo);
+        var logo = LerLogo(d.Logo) ?? LerLogo(d.CaminhoLogo);
         var documento = Document.Create(doc => doc.Page(p =>
         {
             p.Size(PageSizes.A4);
@@ -103,7 +103,7 @@ public sealed class GeradorDocumentoOrcamento : IGeradorDocumentoOrcamento
                                 linha.Cell().PaddingHorizontal(4).Text(i.Numero);
                                 linha.Cell().PaddingHorizontal(4).Column(prod =>
                                 {
-                                    prod.Item().Text(i.Produto).SemiBold();
+                                    prod.Item().Text(i.Titulo).SemiBold();
                                     if (!string.IsNullOrWhiteSpace(i.Descricao)) prod.Item().Text(i.Descricao).FontSize(8).FontColor(Cinza);
                                 });
                                 foreach (var valor in new[] { i.Quantidade, i.ValorUnitario, i.PersonalizacaoUnitaria, i.Total })
@@ -188,6 +188,14 @@ public sealed class GeradorDocumentoOrcamento : IGeradorDocumentoOrcamento
         r.RelativeItem().Text(rotulo).FontColor(Cinza);
         r.RelativeItem().AlignRight().Text(valor);
     });
+
+    /// <summary>Logo dos dados da empresa (bytes do anexo); imagem inválida cai no logo de Empresa__CaminhoLogo ou no texto.</summary>
+    private static Image? LerLogo(byte[]? dados)
+    {
+        if (dados is not { Length: > 0 } || dados.Length > 2 * 1024 * 1024) return null;
+        try { return Image.FromBinaryData(dados); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
+    }
 
     private static Image? LerLogo(string? caminho)
     {

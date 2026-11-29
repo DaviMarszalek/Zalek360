@@ -27,6 +27,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence<int>("seq_pedido_numero");
 
+            modelBuilder.HasSequence<int>("seq_referencia_materia_prima");
+
+            modelBuilder.HasSequence<int>("seq_referencia_produto");
+
             modelBuilder.Entity("Zalek360.Domain.Entities.ArquivoAnexo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -115,8 +119,7 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("BuscaNormalizada")
                         .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
+                        .HasColumnType("text")
                         .HasColumnName("busca_normalizada");
 
                     b.Property<string>("ContatoCargo")
@@ -291,6 +294,63 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zalek360.Domain.Entities.ContatoCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Cargo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("cargo");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<bool>("Principal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("principal");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("telefone");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("whatsapp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_clientes_contatos");
+
+                    b.HasIndex("ClienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_clientes_contatos_cliente_id")
+                        .HasFilter("principal");
+
+                    b.HasIndex("ClienteId", "Ordem")
+                        .HasDatabaseName("ix_clientes_contatos_cliente_id_ordem");
+
+                    b.ToTable("clientes_contatos", (string)null);
+                });
+
             modelBuilder.Entity("Zalek360.Domain.Entities.ContatoOrcamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -335,6 +395,119 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_contatos_orcamento_orcamento_id_data_hora");
 
                     b.ToTable("contatos_orcamento", (string)null);
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.DadosEmpresa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<Guid?>("AtualizadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cidade");
+
+                    b.Property<string>("Cnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("cnpj");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("complemento");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("InscricaoEstadual")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("inscricao_estadual");
+
+                    b.Property<Guid?>("LogoAnexoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("logo_anexo_id");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("logradouro");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome_fantasia");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero");
+
+                    b.Property<string>("RazaoSocial")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("razao_social");
+
+                    b.Property<string>("Site")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("site");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("telefone");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("versao");
+
+                    b.Property<string>("WhatsApp")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("whatsapp");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dados_empresa");
+
+                    b.HasIndex("AtualizadoPorId")
+                        .HasDatabaseName("ix_dados_empresa_atualizado_por");
+
+                    b.HasIndex("LogoAnexoId")
+                        .HasDatabaseName("ix_dados_empresa_logo_anexo_id");
+
+                    b.ToTable("dados_empresa", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dados_empresa_linha_unica", "id = '00000000-0000-0000-0000-000000000001'");
+                        });
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.DecisaoOrcamento", b =>
@@ -398,6 +571,84 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_decisoes_orcamento_resultado_data_hora");
 
                     b.ToTable("decisoes_orcamento", (string)null);
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.EnderecoCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Apelido")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("apelido");
+
+                    b.Property<string>("Bairro")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("bairro");
+
+                    b.Property<string>("Cep")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep");
+
+                    b.Property<string>("Cidade")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cidade");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("complemento");
+
+                    b.Property<string>("Logradouro")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("logradouro");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem");
+
+                    b.Property<bool>("Principal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("principal");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.HasKey("Id")
+                        .HasName("pk_clientes_enderecos");
+
+                    b.HasIndex("ClienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_clientes_enderecos_cliente_id")
+                        .HasFilter("principal");
+
+                    b.HasIndex("ClienteId", "Ordem")
+                        .HasDatabaseName("ix_clientes_enderecos_cliente_id_ordem");
+
+                    b.ToTable("clientes_enderecos", (string)null);
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.EnvioProposta", b =>
@@ -579,11 +830,19 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("CorArteOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cor_arte_opcao_id");
+
                     b.Property<string>("CorPeca")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("cor_peca");
+
+                    b.Property<Guid?>("CorPecaOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cor_peca_opcao_id");
 
                     b.Property<string>("CoresArte")
                         .HasMaxLength(100)
@@ -604,6 +863,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("local_aplicacao");
+
+                    b.Property<Guid?>("LocalAplicacaoOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("local_aplicacao_opcao_id");
 
                     b.Property<string>("Medidas")
                         .HasMaxLength(100)
@@ -639,6 +902,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasDefaultValue("")
                         .HasColumnName("produto_nome_normalizado");
+
+                    b.Property<string>("ProdutoReferencia")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("produto_referencia");
 
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
@@ -683,6 +951,15 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_itens_orcamento");
 
+                    b.HasIndex("CorArteOpcaoId")
+                        .HasDatabaseName("ix_itens_orcamento_cor_arte_opcao_id");
+
+                    b.HasIndex("CorPecaOpcaoId")
+                        .HasDatabaseName("ix_itens_orcamento_cor_peca_opcao_id");
+
+                    b.HasIndex("LocalAplicacaoOpcaoId")
+                        .HasDatabaseName("ix_itens_orcamento_local_aplicacao_opcao_id");
+
                     b.HasIndex("OrcamentoId")
                         .HasDatabaseName("ix_itens_orcamento_orcamento_id");
 
@@ -707,11 +984,19 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("CorArteOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cor_arte_opcao_id");
+
                     b.Property<string>("CorPeca")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("cor_peca");
+
+                    b.Property<Guid?>("CorPecaOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cor_peca_opcao_id");
 
                     b.Property<string>("CoresArte")
                         .HasMaxLength(100)
@@ -731,6 +1016,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("local_aplicacao");
+
+                    b.Property<Guid?>("LocalAplicacaoOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("local_aplicacao_opcao_id");
 
                     b.Property<string>("Medidas")
                         .HasMaxLength(100)
@@ -759,6 +1048,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("produto_nome");
+
+                    b.Property<string>("ProdutoReferencia")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("produto_referencia");
 
                     b.Property<int>("Quantidade")
                         .HasColumnType("integer")
@@ -803,8 +1097,17 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_itens_pedido");
 
+                    b.HasIndex("CorArteOpcaoId")
+                        .HasDatabaseName("ix_itens_pedido_cor_arte_opcao_id");
+
+                    b.HasIndex("CorPecaOpcaoId")
+                        .HasDatabaseName("ix_itens_pedido_cor_peca_opcao_id");
+
                     b.HasIndex("ItemOrcamentoOrigemId")
                         .HasDatabaseName("ix_itens_pedido_item_orcamento_origem_id");
+
+                    b.HasIndex("LocalAplicacaoOpcaoId")
+                        .HasDatabaseName("ix_itens_pedido_local_aplicacao_opcao_id");
 
                     b.HasIndex("PedidoId")
                         .HasDatabaseName("ix_itens_pedido_pedido_id");
@@ -835,6 +1138,15 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("busca_normalizada");
 
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("categoria");
+
+                    b.Property<Guid?>("CategoriaOpcaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_opcao_id");
+
                     b.Property<decimal>("EstoqueMinimo")
                         .HasPrecision(12, 3)
                         .HasColumnType("numeric(12,3)")
@@ -850,6 +1162,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 3)
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantidade_disponivel");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("referencia");
 
                     b.Property<decimal>("SaldoReservado")
                         .HasPrecision(12, 3)
@@ -876,9 +1194,16 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("BuscaNormalizada"), "gin");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("BuscaNormalizada"), new[] { "gin_trgm_ops" });
 
+                    b.HasIndex("CategoriaOpcaoId")
+                        .HasDatabaseName("ix_materias_primas_categoria_opcao_id");
+
                     b.HasIndex("Nome")
                         .IsUnique()
                         .HasDatabaseName("ux_materias_primas_nome");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_materias_primas_referencia");
 
                     b.ToTable("materias_primas", null, t =>
                         {
@@ -1385,6 +1710,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("condicao_pagamento");
 
+                    b.Property<Guid?>("ContatoClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contato_cliente_id");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criado_em");
@@ -1405,6 +1734,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("desconto");
+
+                    b.Property<Guid?>("EnderecoEntregaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("endereco_entrega_id");
 
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
@@ -1456,8 +1789,14 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_orcamentos");
 
+                    b.HasIndex("ContatoClienteId")
+                        .HasDatabaseName("ix_orcamentos_contato_cliente_id");
+
                     b.HasIndex("DataOrcamento")
                         .HasDatabaseName("ix_orcamentos_data_criacao");
+
+                    b.HasIndex("EnderecoEntregaId")
+                        .HasDatabaseName("ix_orcamentos_endereco_entrega_id");
 
                     b.HasIndex("Numero")
                         .IsUnique()
@@ -1520,6 +1859,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("criado_por_id");
 
+                    b.Property<DateOnly?>("DataEmissaoNotaFiscal")
+                        .HasColumnType("date")
+                        .HasColumnName("data_emissao_nota_fiscal");
+
                     b.Property<DateOnly>("DataPedido")
                         .HasColumnType("date")
                         .HasColumnName("data_pedido");
@@ -1541,6 +1884,11 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero");
+
+                    b.Property<string>("NumeroNotaFiscal")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("numero_nota_fiscal");
 
                     b.Property<string>("ObservacaoDecisao")
                         .HasMaxLength(2000)
@@ -1709,6 +2057,12 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("preco_venda");
 
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("referencia");
+
                     b.Property<int>("Versao")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
@@ -1728,6 +2082,10 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.HasIndex("Nome")
                         .IsUnique()
                         .HasDatabaseName("ux_produtos_nome");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique()
+                        .HasDatabaseName("ux_produtos_referencia");
 
                     b.ToTable("produtos", (string)null);
                 });
@@ -1868,6 +2226,16 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.Navigation("MateriaPrima");
                 });
 
+            modelBuilder.Entity("Zalek360.Domain.Entities.ContatoCliente", b =>
+                {
+                    b.HasOne("Zalek360.Domain.Entities.Cliente", null)
+                        .WithMany("Contatos")
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_clientes_contatos_cliente_id");
+                });
+
             modelBuilder.Entity("Zalek360.Domain.Entities.ContatoOrcamento", b =>
                 {
                     b.HasOne("Zalek360.Domain.Entities.Orcamento", null)
@@ -1887,6 +2255,21 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                     b.Navigation("RegistradoPor");
                 });
 
+            modelBuilder.Entity("Zalek360.Domain.Entities.DadosEmpresa", b =>
+                {
+                    b.HasOne("Zalek360.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtualizadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dados_empresa_atualizado_por");
+
+                    b.HasOne("Zalek360.Domain.Entities.ArquivoAnexo", null)
+                        .WithMany()
+                        .HasForeignKey("LogoAnexoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dados_empresa_logo_anexo_id");
+                });
+
             modelBuilder.Entity("Zalek360.Domain.Entities.DecisaoOrcamento", b =>
                 {
                     b.HasOne("Zalek360.Domain.Entities.Orcamento", null)
@@ -1903,6 +2286,16 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_decisoes_orcamento_registrado_por_id");
 
                     b.Navigation("RegistradoPor");
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.EnderecoCliente", b =>
+                {
+                    b.HasOne("Zalek360.Domain.Entities.Cliente", null)
+                        .WithMany("Enderecos")
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_clientes_enderecos_cliente_id");
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.EnvioProposta", b =>
@@ -1971,6 +2364,24 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Zalek360.Domain.Entities.ItemOrcamento", b =>
                 {
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("CorArteOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_orcamento_cor_arte_opcao_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("CorPecaOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_orcamento_cor_peca_opcao_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("LocalAplicacaoOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_orcamento_local_aplicacao_opcao_id");
+
                     b.HasOne("Zalek360.Domain.Entities.Orcamento", null)
                         .WithMany("Itens")
                         .HasForeignKey("OrcamentoId")
@@ -1988,12 +2399,30 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Zalek360.Domain.Entities.ItemPedido", b =>
                 {
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("CorArteOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_pedido_cor_arte_opcao_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("CorPecaOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_pedido_cor_peca_opcao_id");
+
                     b.HasOne("Zalek360.Domain.Entities.ItemOrcamento", null)
                         .WithMany()
                         .HasForeignKey("ItemOrcamentoOrigemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_itens_pedido_item_orcamento_origem_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("LocalAplicacaoOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_itens_pedido_local_aplicacao_opcao_id");
 
                     b.HasOne("Zalek360.Domain.Entities.Pedido", null)
                         .WithMany("Itens")
@@ -2008,6 +2437,15 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_itens_pedido_produto_id");
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.MateriaPrima", b =>
+                {
+                    b.HasOne("Zalek360.Domain.Entities.OpcaoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaOpcaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_materias_primas_categoria_opcao_id");
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.MovimentoMateriaPrima", b =>
@@ -2063,6 +2501,18 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_orcamentos_cliente_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.ContatoCliente", null)
+                        .WithMany()
+                        .HasForeignKey("ContatoClienteId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orcamentos_contato_cliente_id");
+
+                    b.HasOne("Zalek360.Domain.Entities.EnderecoCliente", null)
+                        .WithMany()
+                        .HasForeignKey("EnderecoEntregaId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_orcamentos_endereco_entrega_id");
 
                     b.HasOne("Zalek360.Domain.Entities.Usuario", "Responsavel")
                         .WithMany()
@@ -2140,6 +2590,13 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_reservas_materias_primas_pedido_pedido_id");
 
                     b.Navigation("MateriaPrima");
+                });
+
+            modelBuilder.Entity("Zalek360.Domain.Entities.Cliente", b =>
+                {
+                    b.Navigation("Contatos");
+
+                    b.Navigation("Enderecos");
                 });
 
             modelBuilder.Entity("Zalek360.Domain.Entities.ItemOrcamento", b =>

@@ -33,6 +33,9 @@ public class Pedido : RaizAgregado
     public DateTime? EntregueEm { get; private set; }
     public DateTime? CanceladoEm { get; private set; }
     public string? MotivoCancelamento { get; private set; }
+    /// <summary>Número da nota fiscal informado na etapa "Nota fiscal emitida" (o sistema não emite nota).</summary>
+    public string? NumeroNotaFiscal { get; private set; }
+    public DateOnly? DataEmissaoNotaFiscal { get; private set; }
     public bool ControleMateriais { get; private set; } = true;
 
     public IReadOnlyCollection<ItemPedido> Itens => _itens;
@@ -41,16 +44,20 @@ public class Pedido : RaizAgregado
 
     public string NumeroFormatado => Formatos.NumeroDocumento(Numero);
 
-    /// <summary>Fluxo previsto: Aberto → Em produção → Pronto → Entregue.</summary>
+    public const int TamanhoMaximoNumeroNotaFiscal = 20;
+
+    /// <summary>Fluxo previsto: Aberto → Em produção → Pronto → Nota fiscal emitida → Entregue (etapa da NF obrigatória).</summary>
     public SituacaoPedido? ProximaSituacao => Situacao switch
     {
         SituacaoPedido.Aberto => SituacaoPedido.EmProducao,
         SituacaoPedido.EmProducao => SituacaoPedido.Pronto,
-        SituacaoPedido.Pronto => SituacaoPedido.Entregue,
+        SituacaoPedido.Pronto => SituacaoPedido.NotaFiscalEmitida,
+        SituacaoPedido.NotaFiscalEmitida => SituacaoPedido.Entregue,
         _ => null
     };
 
-    public bool PodeCancelar => Situacao is SituacaoPedido.Aberto or SituacaoPedido.EmProducao or SituacaoPedido.Pronto;
+    public bool PodeCancelar => Situacao is SituacaoPedido.Aberto or SituacaoPedido.EmProducao or SituacaoPedido.Pronto
+        or SituacaoPedido.NotaFiscalEmitida;
 
     public void RegistrarRevisaoMateriais(DateTime agora, Guid usuarioId, bool ativarControle = false)
     {
@@ -105,8 +112,13 @@ public class Pedido : RaizAgregado
         return pedido;
     }
 
-    /// <summary>Evolui o status conforme o fluxo previsto, um passo por vez; cancelamento exige motivo.</summary>
-    public void AtualizarSituacao(SituacaoPedido? nova, string? observacao, DateTime agoraUtc, Guid usuarioId)
+    /// <summary>
+    /// Evolui o status conforme o fluxo previsto, um passo por vez; cancelamento exige motivo.
+    /// Número (até 20 caracteres) e data de emissão da NF são opcionais e aceitos somente na transição para
+    /// "Nota fiscal emitida"; a data não pode ser posterior a <paramref name="hojeLocal"/> (quando informado).
+    /// </summary>
+    public void AtualizarSituacao(SituacaoPedido? nova, string? observacao, DateTime agoraUtc, Guid usuarioId,
+        string? numeroNotaFiscal = null, DateOnly? dataEmissaoNotaFiscal = null, DateOnly? hojeLocal = null)
     {
         if (nova is null)
             throw new DomainException(CodigosErro.PedidoTransicaoInvalida, "Selecione o novo status do pedido.", CategoriaErro.Validacao,
@@ -116,6 +128,22 @@ public class Pedido : RaizAgregado
         if (texto?.Length > 500)
             throw new DomainException(CodigosErro.PedidoTransicaoInvalida, "Use no máximo 500 caracteres.", CategoriaErro.Validacao,
                 new Dictionary<string, string[]> { ["observacao"] = new[] { "Use no máximo 500 caracteres." } });
+
+        var numeroNf = TextoOpcional.Limpar(numeroNotaFiscal);
+        if (nova != SituacaoPedido.NotaFiscalEmitida && (numeroNf is not null || dataEmissaoNotaFiscal is not null))
+            throw new DomainException(CodigosErro.PedidoTransicaoInvalida,
+                "Número e data da nota fiscal só podem ser informados ao marcar o pedido como Nota fiscal emitida.", CategoriaErro.Validacao,
+                new Dictionary<string, string[]>
+                {
+                    [numeroNf is not null ? "numeroNotaFiscal" : "dataEmissaoNotaFiscal"] =
+                        new[] { "Informe os dados da nota fiscal somente na etapa Nota fiscal emitida." }
+                });
+        if (numeroNf?.Length > TamanhoMaximoNumeroNotaFiscal)
+            throw new DomainException(CodigosErro.PedidoTransicaoInvalida, "Número da nota fiscal muito longo.", CategoriaErro.Validacao,
+                new Dictionary<string, string[]> { ["numeroNotaFiscal"] = new[] { "Use no máximo 20 caracteres." } });
+        if (dataEmissaoNotaFiscal is { } dataNf && hojeLocal is { } hoje && dataNf > hoje)
+            throw new DomainException(CodigosErro.PedidoTransicaoInvalida, "A data de emissão não pode ser futura.", CategoriaErro.Validacao,
+                new Dictionary<string, string[]> { ["dataEmissaoNotaFiscal"] = new[] { "Informe uma data até hoje." } });
 
         var anterior = Situacao;
         if (nova == SituacaoPedido.Cancelado)
@@ -142,13 +170,25 @@ public class Pedido : RaizAgregado
                     CategoriaErro.Conflito);
             Situacao = nova.Value;
             if (Situacao == SituacaoPedido.Entregue) EntregueEm = agoraUtc;
+            string? descricao = texto;
+            if (Situacao == SituacaoPedido.NotaFiscalEmitida)
+            {
+                NumeroNotaFiscal = numeroNf;
+                DataEmissaoNotaFiscal = dataEmissaoNotaFiscal;
+                var nf = DescricaoNotaFiscal(numeroNf, dataEmissaoNotaFiscal);
+                descricao = texto is null ? nf : $"{nf} · {texto}";
+            }
             RegistrarHistorico(Evento(TipoEventoHistorico.PedidoStatusAlterado, $"Status alterado para {Rotulos.De(Situacao)}",
-                texto ?? $"De {Rotulos.De(anterior)} para {Rotulos.De(Situacao)}",
+                descricao ?? $"De {Rotulos.De(anterior)} para {Rotulos.De(Situacao)}",
                 agoraUtc, agoraUtc, usuarioId, Rotulos.De(anterior), Rotulos.De(Situacao)));
         }
         MarcarAlteracao(agoraUtc, usuarioId);
         IncrementarVersao();
     }
+
+    /// <summary>"NF 123 emitida em 27/11/2026", "NF 123 emitida", "Nota fiscal emitida em 27/11/2026" ou "Nota fiscal emitida".</summary>
+    private static string DescricaoNotaFiscal(string? numero, DateOnly? data) =>
+        (numero is null ? "Nota fiscal emitida" : $"NF {numero} emitida") + (data is { } d ? $" em {Formatos.Data(d)}" : string.Empty);
 
     private HistoricoEvento Evento(TipoEventoHistorico tipo, string titulo, string? descricao, DateTime ocorridoEm, DateTime registradoEm,
         Guid? usuarioId, string? anterior = null, string? nova = null) =>

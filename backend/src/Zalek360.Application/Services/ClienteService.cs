@@ -104,5 +104,8 @@ public sealed class ClienteService
 
     private static DadosCliente Mapear(ClienteRequest r) => new(
         r.TipoPessoa, r.Documento, r.NomeRazaoSocial, r.NomeFantasia, r.InscricaoEstadual, r.ContatoNome, r.ContatoCargo,
-        r.Telefone, r.WhatsApp, r.Email, r.Cep, r.Logradouro, r.Numero, r.Complemento, r.Bairro, r.Cidade, r.Uf);
+        r.Telefone, r.WhatsApp, r.Email, r.Cep, r.Logradouro, r.Numero, r.Complemento, r.Bairro, r.Cidade, r.Uf,
+        r.Enderecos?.Select(e => new DadosEnderecoCliente(e.Id, e.Tipo, e.Apelido, e.Cep, e.Logradouro, e.Numero, e.Complemento,
+            e.Bairro, e.Cidade, e.Uf, e.Principal)).ToList(),
+        r.Contatos?.Select(c => new DadosContatoCliente(c.Id, c.Nome, c.Cargo, c.Telefone, c.WhatsApp, c.Email, c.Principal)).ToList());
 }

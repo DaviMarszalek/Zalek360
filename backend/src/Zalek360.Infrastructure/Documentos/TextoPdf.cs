@@ -66,7 +66,7 @@ public static class TextoPdf
         ObservacoesComerciais = SeguroOuNulo(d.ObservacoesComerciais),
         Itens = d.Itens.Select(i => i with
         {
-            Numero = Seguro(i.Numero), Produto = Seguro(i.Produto), Descricao = SeguroOuNulo(i.Descricao),
+            Numero = Seguro(i.Numero), Produto = Seguro(i.Produto), Referencia = SeguroOuNulo(i.Referencia), Descricao = SeguroOuNulo(i.Descricao),
             Quantidade = Seguro(i.Quantidade), ValorUnitario = Seguro(i.ValorUnitario),
             PersonalizacaoUnitaria = Seguro(i.PersonalizacaoUnitaria), Total = Seguro(i.Total),
             Personalizacao = Campos(i.Personalizacao), Artes = Lista(i.Artes)

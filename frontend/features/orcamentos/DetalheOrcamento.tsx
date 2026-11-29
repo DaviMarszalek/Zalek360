@@ -9,6 +9,8 @@ import { useUsuarioAtual } from "@/hooks";
 import { Abas, AreaTexto, Aviso, BadgeOrcamento, Botao, CabecalhoPagina, Campo, Cartao, Carregando, Entrada, ErroCarregamento, Info2, Modal, Selecao } from "@/components/ui";
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { ModalProposta } from "./ModalProposta";
+import { EmpresaDoOrcamento } from "./EmpresaDoOrcamento";
+import { ResumoEntregaContato } from "./EntregaEContato";
 import { DisponibilidadeItem, ResumoAnaliseInterna } from "./AnaliseInterna";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, IconeMeio, LinhaDoTempo, Voltar } from "@/features/comum";
@@ -267,7 +269,7 @@ export function DetalheOrcamento() {
           {podeEditar && ["Recusado", "Expirado", "Cancelado"].includes(o.situacao) && <Link href={`/orcamentos/novo?clienteId=${o.cliente.id}`}><Botao icone={<Plus className="h-4 w-4" />}>Novo orçamento para o cliente</Botao></Link>}
         </>} />
 
-      <div className="mb-5 space-y-4"><Etapas o={o} /><Faixa o={o} /></div>
+      <div className="mb-5 space-y-4"><EmpresaDoOrcamento /><Etapas o={o} /><Faixa o={o} /></div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">
@@ -275,7 +277,7 @@ export function DetalheOrcamento() {
             <ul className="divide-y divide-borda">{o.itens.map((i) => (
               <li key={i.id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="font-medium">{i.ordem}. {i.produtoNome}</p>{i.descricao && <p className="mt-0.5 text-[13px] text-texto-fraco">{i.descricao}</p>}</div>
+                  <div><p className="font-medium">{i.ordem}. {i.produtoReferencia && <span className="numero font-normal text-texto-suave">{i.produtoReferencia} · </span>}{i.produtoNome}</p>{i.descricao && <p className="mt-0.5 text-[13px] text-texto-fraco">{i.descricao}</p>}</div>
                   <div className="text-right"><p className="numero font-semibold">{moeda(i.valorTotal)}</p>
                     <p className="numero text-xs text-texto-fraco">{i.quantidade} × ({moeda(i.valorUnitario)} + {moeda(i.valorPersonalizacaoUnitario)})</p></div>
                 </div>
@@ -302,7 +304,7 @@ export function DetalheOrcamento() {
         </div>
 
         <aside className="space-y-5">
-          <Cartao titulo="Cliente"><CartaoCliente cliente={o.cliente} /></Cartao>
+          <Cartao titulo="Cliente"><CartaoCliente cliente={o.cliente} /><ResumoEntregaContato endereco={o.enderecoEntrega} contato={o.contatoCliente} /></Cartao>
           <Cartao titulo="Condições">
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <Info2 rotulo="Data"><span className="numero">{data(o.dataOrcamento)}</span></Info2>

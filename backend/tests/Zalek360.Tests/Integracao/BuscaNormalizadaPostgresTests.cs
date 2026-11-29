@@ -105,20 +105,22 @@ public sealed class BuscaNormalizadaPostgresTests
         Assert.Equal(new[] { 3, 7 }, clientes.Select(x => x.Versao));
         foreach (var c in clientes)
             Assert.Equal(Cliente.Criar(DadosDe(c), Dados.Agora, Dados.UsuarioId).BuscaNormalizada, c.BuscaNormalizada);
-        Assert.Equal("acai & cia. nandu ltda. otica impar jose conceicao compras@acai.com.br 38221907000153 4730001122 47999887766 254.123.abc sao jose",
+        // Depois da M5 a composição continua com dígitos da IE, endereços e contatos (o valor da M1 é prefixo).
+        Assert.StartsWith("acai & cia. nandu ltda. otica impar jose conceicao compras@acai.com.br 38221907000153 4730001122 47999887766 254.123.abc sao jose 254123 sao jose jose conceicao",
             clientes.Single(x => x.Id == pj).BuscaNormalizada);
-        Assert.Equal($"joao martins {Dados.CpfJoao} 47996547781", clientes.Single(x => x.Id == pf).BuscaNormalizada);
+        Assert.Equal($"joao martins {Dados.CpfJoao} 47996547781 47996547781", clientes.Single(x => x.Id == pf).BuscaNormalizada);
 
         var produtos = await db.Produtos.AsNoTracking().ToListAsync();
         foreach (var p in produtos)
-            Assert.Equal(Produto.Criar(p.Nome, p.Categoria, p.DescricaoBase).BuscaNormalizada, p.BuscaNormalizada);
-        Assert.Equal("caneca termica inox 473 ml, tampa rosqueavel", produtos.Single(x => x.Id == produtoComDescricao).BuscaNormalizada);
-        Assert.Equal("bone trucker", produtos.Single(x => x.Id == produtoSemDescricao).BuscaNormalizada);
+            Assert.Equal(Produto.Criar(p.Nome, p.Categoria, p.DescricaoBase, referencia: p.Referencia).BuscaNormalizada, p.BuscaNormalizada);
+        // Depois da M2 a referência entra por último (os dois produtos são usados no mesmo orçamento: desempate por nome).
+        Assert.Equal("caneca termica inox 473 ml, tampa rosqueavel prd-0002", produtos.Single(x => x.Id == produtoComDescricao).BuscaNormalizada);
+        Assert.Equal("bone trucker prd-0001", produtos.Single(x => x.Id == produtoSemDescricao).BuscaNormalizada);
         Assert.Equal(new[] { 2, 4 }, produtos.Select(x => x.Versao).OrderBy(x => x));
 
         var mp = await db.MateriasPrimas.AsNoTracking().SingleAsync();
-        Assert.Equal(MateriaPrima.Criar(mp.Nome, mp.Unidade, 0, 0).BuscaNormalizada, mp.BuscaNormalizada);
-        Assert.Equal("tinta agua n", mp.BuscaNormalizada);
+        Assert.Equal(MateriaPrima.Criar(mp.Nome, mp.Unidade, 0, 0, mp.Referencia).BuscaNormalizada, mp.BuscaNormalizada);
+        Assert.Equal("tinta agua n mp-0001", mp.BuscaNormalizada);
         Assert.Equal(9, mp.Versao);
 
         var itens = await db.ItensOrcamento.AsNoTracking().OrderBy(x => x.Ordem).ToListAsync();

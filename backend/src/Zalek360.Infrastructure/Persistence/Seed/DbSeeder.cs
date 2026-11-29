@@ -59,15 +59,19 @@ internal sealed class DbSeeder
         _db.Usuarios.AddRange(maria, carlos, fernanda, gestor, admin);
 
         // ------------------------------------------------------------------ catálogo
-        var dryFit = Produto.Criar("Camiseta Dry Fit", "Camiseta", "Camiseta Dry Fit unissex, malha 100% poliéster 160 g/m², gola careca");
-        var algodao = Produto.Criar("Camiseta Algodão", "Camiseta", "Camiseta 100% algodão fio 30.1 penteado, gola careca");
-        var polo = Produto.Criar("Camisa Polo", "Camiseta", "Camisa polo piquet 50% algodão / 50% poliéster");
-        var caneca = Produto.Criar("Caneca personalizada", "Caneca", "Caneca de porcelana branca 325 ml, acabamento brilhante");
-        var copo = Produto.Criar("Copo térmico", "Copo térmico", "Copo térmico de inox 473 ml com tampa");
-        var squeeze = Produto.Criar("Squeeze", "Squeeze", "Squeeze de alumínio 500 ml com mosquetão");
-        var ecobag = Produto.Criar("Ecobag", "Ecobag", "Ecobag de algodão cru 37 × 41 cm, alça longa");
-        var bone = Produto.Criar("Boné", "Boné", "Boné trucker, aba curva, regulagem snapback");
+        var dryFit = Produto.Criar("Camiseta Dry Fit", "Camiseta", "Camiseta Dry Fit unissex, malha 100% poliéster 160 g/m², gola careca", referencia: "PRD-0001");
+        var algodao = Produto.Criar("Camiseta Algodão", "Camiseta", "Camiseta 100% algodão fio 30.1 penteado, gola careca", referencia: "PRD-0002");
+        var polo = Produto.Criar("Camisa Polo", "Camiseta", "Camisa polo piquet 50% algodão / 50% poliéster", referencia: "PRD-0003");
+        var caneca = Produto.Criar("Caneca personalizada", "Caneca", "Caneca de porcelana branca 325 ml, acabamento brilhante", referencia: "PRD-0004");
+        var copo = Produto.Criar("Copo térmico", "Copo térmico", "Copo térmico de inox 473 ml com tampa", referencia: "PRD-0005");
+        var squeeze = Produto.Criar("Squeeze", "Squeeze", "Squeeze de alumínio 500 ml com mosquetão", referencia: "PRD-0006");
+        var ecobag = Produto.Criar("Ecobag", "Ecobag", "Ecobag de algodão cru 37 × 41 cm, alça longa", referencia: "PRD-0007");
+        var bone = Produto.Criar("Boné", "Boné", "Boné trucker, aba curva, regulagem snapback", referencia: "PRD-0008");
         _db.Produtos.AddRange(dryFit, algodao, polo, caneca, copo, squeeze, ecobag, bone);
+
+        // Dados da empresa de demonstração: valores neutros, sem CNPJ (o administrador preenche em Configurações).
+        _db.DadosEmpresa.Add(DadosEmpresa.Criar(new DadosEmpresaEntrada("Sua Empresa", "Sua Empresa Ltda", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null), desde, admin.Id));
 
         // ------------------------------------------------------------------ clientes
         var metalurgica = NovoCliente(carlos, Momento(2024, 3, 12, 10, 0), new DadosCliente(
@@ -125,6 +129,7 @@ internal sealed class DbSeeder
         var p044 = NovoPedido(o098, 44, carlos, Momento(2026, 7, 18, 11, 0));
         p044.AtualizarSituacao(SituacaoPedido.EmProducao, "Arte aprovada; produção iniciada.", Momento(2026, 7, 20, 9, 0), carlos.Id);
         p044.AtualizarSituacao(SituacaoPedido.Pronto, "Peças conferidas e embaladas.", Momento(2026, 8, 3, 16, 0), carlos.Id);
+        p044.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 8, 4, 9, 0), carlos.Id, "1044", new DateOnly(2026, 8, 4));
         p044.AtualizarSituacao(SituacaoPedido.Entregue, "Entregue na portaria da fábrica.", Momento(2026, 8, 5, 10, 0), carlos.Id);
 
         // #000104 — Metalúrgica · sem retorno até o fim da validade → expirado automaticamente
@@ -163,6 +168,7 @@ internal sealed class DbSeeder
         var p052 = NovoPedido(o110, 52, fernanda, Momento(2026, 8, 29, 10, 0));
         p052.AtualizarSituacao(SituacaoPedido.EmProducao, null, Momento(2026, 8, 31, 8, 30), fernanda.Id);
         p052.AtualizarSituacao(SituacaoPedido.Pronto, null, Momento(2026, 9, 11, 17, 0), fernanda.Id);
+        p052.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 9, 12, 9, 0), fernanda.Id, "1052", new DateOnly(2026, 9, 12));
         p052.AtualizarSituacao(SituacaoPedido.Entregue, "Retirado pelo motorista da construtora.", Momento(2026, 9, 14, 10, 30), fernanda.Id);
 
         // #000112 — Metalúrgica · aprovado presencialmente → pedido #000053 entregue
@@ -175,6 +181,7 @@ internal sealed class DbSeeder
         var p053 = NovoPedido(o112, 53, carlos, Momento(2026, 9, 3, 10, 0));
         p053.AtualizarSituacao(SituacaoPedido.EmProducao, null, Momento(2026, 9, 4, 8, 30), carlos.Id);
         p053.AtualizarSituacao(SituacaoPedido.Pronto, null, Momento(2026, 9, 16, 17, 0), carlos.Id);
+        p053.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Momento(2026, 9, 17, 9, 0), carlos.Id);
         p053.AtualizarSituacao(SituacaoPedido.Entregue, null, Momento(2026, 9, 18, 11, 0), carlos.Id);
 
         // #000114 — Metalúrgica · aguardando retorno (apresentado há 4 dias)

@@ -29,9 +29,11 @@ public sealed record CriarGestorRequest(string? Nome, string? Email, string? Sen
 
 public sealed record ProdutoDto(Guid Id, string Nome, string Categoria, string? DescricaoBase,
     decimal? PrecoVenda = null, decimal? Custo = null, bool Ativo = true, bool Usado = false, int Versao = 1,
-    IReadOnlyList<FichaTecnicaLinhaDto>? Materiais = null);
+    IReadOnlyList<FichaTecnicaLinhaDto>? Materiais = null, string? Referencia = null);
+/// <summary>Referencia: na criação, vazia = gerar (PRD-0001); na edição, vazia = manter a atual.</summary>
 public sealed record ProdutoRequest(string? Nome, string? Categoria, string? DescricaoBase,
-    decimal? PrecoVenda = null, decimal? Custo = null, IReadOnlyList<FichaTecnicaLinhaRequest>? Materiais = null, int? Versao = null);
+    decimal? PrecoVenda = null, decimal? Custo = null, IReadOnlyList<FichaTecnicaLinhaRequest>? Materiais = null, int? Versao = null,
+    string? Referencia = null);
 
 public sealed record AnexoDto(Guid Id, string Nome, string Extensao, string ContentType, long TamanhoBytes, bool EhImagem);
 
@@ -41,12 +43,14 @@ public sealed record ClienteCardDto(
 
 public sealed record PersonalizacaoDto(
     string TipoPersonalizacao, string CorPeca, string? CoresArte, string? Medidas,
-    string? LocalAplicacao, string? ReferenciaArte, string? ObservacoesTecnicas);
+    string? LocalAplicacao, string? ReferenciaArte, string? ObservacoesTecnicas,
+    Guid? CorPecaOpcaoId = null, Guid? CorArteOpcaoId = null, Guid? LocalAplicacaoOpcaoId = null);
 
 public sealed record ItemDetalheDto(
     Guid Id, int Ordem, Guid ProdutoId, string ProdutoNome, string? Descricao, int Quantidade,
     decimal ValorUnitario, decimal ValorPersonalizacaoUnitario, decimal SubtotalProduto,
-    decimal TotalPersonalizacao, decimal ValorTotal, PersonalizacaoDto Personalizacao, IReadOnlyList<AnexoDto> Anexos);
+    decimal TotalPersonalizacao, decimal ValorTotal, PersonalizacaoDto Personalizacao, IReadOnlyList<AnexoDto> Anexos,
+    string? ProdutoReferencia = null);
 
 public sealed record ResumoFinanceiroDto(
     int QuantidadeItens, int TotalUnidades, decimal SubtotalProdutos, decimal ValorPersonalizacao,

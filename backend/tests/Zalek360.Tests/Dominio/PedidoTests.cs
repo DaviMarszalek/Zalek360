@@ -71,10 +71,94 @@ public class PedidoTests
         Assert.Equal(CodigosErro.PedidoTransicaoInvalida, pulo.Codigo);
         p.AtualizarSituacao(SituacaoPedido.EmProducao, null, Dados.Agora, Dados.UsuarioId);
         p.AtualizarSituacao(SituacaoPedido.Pronto, null, Dados.Agora, Dados.UsuarioId);
+        p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId);
         p.AtualizarSituacao(SituacaoPedido.Entregue, null, Dados.Agora, Dados.UsuarioId);
         Assert.Equal(SituacaoPedido.Entregue, p.Situacao);
         Assert.NotNull(p.EntregueEm);
         Assert.False(p.PodeCancelar);
+    }
+
+    private static Pedido Pronto()
+    {
+        var (_, p, _) = Aprovar();
+        p.AtualizarSituacao(SituacaoPedido.EmProducao, null, Dados.Agora, Dados.UsuarioId);
+        p.AtualizarSituacao(SituacaoPedido.Pronto, null, Dados.Agora, Dados.UsuarioId);
+        p.ExtrairHistoricoPendente();
+        return p;
+    }
+
+    [Fact]
+    public void Pronto_exige_nota_fiscal_antes_de_entregue()
+    {
+        var p = Pronto();
+        Assert.Equal(SituacaoPedido.NotaFiscalEmitida, p.ProximaSituacao);
+        var pulo = Assert.Throws<DomainException>(() => p.AtualizarSituacao(SituacaoPedido.Entregue, null, Dados.Agora, Dados.UsuarioId));
+        Assert.Equal(CodigosErro.PedidoTransicaoInvalida, pulo.Codigo);
+        Assert.Contains("Nota fiscal emitida", pulo.Message);
+        Assert.Equal(SituacaoPedido.Pronto, p.Situacao);
+    }
+
+    [Fact]
+    public void Nota_fiscal_grava_numero_e_data_e_registra_no_historico()
+    {
+        var p = Pronto();
+        p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId, "  123  ", Dados.Hoje, Dados.Hoje);
+        Assert.Equal(SituacaoPedido.NotaFiscalEmitida, p.Situacao);
+        Assert.Equal("123", p.NumeroNotaFiscal);
+        Assert.Equal(Dados.Hoje, p.DataEmissaoNotaFiscal);
+        Assert.True(p.PodeCancelar);
+        Assert.Equal(SituacaoPedido.Entregue, p.ProximaSituacao);
+        var evento = Assert.Single(p.ExtrairHistoricoPendente());
+        Assert.Equal("Status alterado para Nota fiscal emitida", evento.Titulo);
+        Assert.Equal("NF 123 emitida em 24/09/2026", evento.Descricao);
+        Assert.Equal("Nota fiscal emitida", evento.SituacaoNova);
+        Assert.Equal("Nota fiscal emitida", Rotulos.De(SituacaoPedido.NotaFiscalEmitida));
+    }
+
+    [Theory]
+    [InlineData(null, false, "Nota fiscal emitida")]
+    [InlineData("A-77", false, "NF A-77 emitida")]
+    [InlineData(null, true, "Nota fiscal emitida em 24/09/2026")]
+    public void Historico_da_nota_fiscal_com_dados_opcionais(string? numero, bool comData, string descricao)
+    {
+        var p = Pronto();
+        p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId, numero, comData ? Dados.Hoje : null, Dados.Hoje);
+        Assert.Equal(descricao, Assert.Single(p.ExtrairHistoricoPendente()).Descricao);
+        Assert.Equal(numero, p.NumeroNotaFiscal);
+    }
+
+    [Fact]
+    public void Dados_da_nota_fiscal_sao_validados_e_recusados_fora_da_etapa()
+    {
+        var p = Pronto();
+        var longo = Assert.Throws<DomainException>(() =>
+            p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId, new string('9', 21), null, Dados.Hoje));
+        Assert.True(longo.Erros.ContainsKey("numeroNotaFiscal"));
+        var futura = Assert.Throws<DomainException>(() =>
+            p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId, "1", Dados.Hoje.AddDays(1), Dados.Hoje));
+        Assert.True(futura.Erros.ContainsKey("dataEmissaoNotaFiscal"));
+        Assert.Equal(CategoriaErro.Validacao, futura.Categoria);
+        Assert.Equal(SituacaoPedido.Pronto, p.Situacao);
+
+        var (_, aberto, _) = Aprovar();
+        var fora = Assert.Throws<DomainException>(() =>
+            aberto.AtualizarSituacao(SituacaoPedido.EmProducao, null, Dados.Agora, Dados.UsuarioId, "123", null, Dados.Hoje));
+        Assert.Equal(CategoriaErro.Validacao, fora.Categoria);
+        Assert.True(fora.Erros.ContainsKey("numeroNotaFiscal"));
+        Assert.Equal(SituacaoPedido.Aberto, aberto.Situacao);
+        // Campos vazios equivalem a não informados.
+        aberto.AtualizarSituacao(SituacaoPedido.EmProducao, null, Dados.Agora, Dados.UsuarioId, "   ", null, Dados.Hoje);
+        Assert.Equal(SituacaoPedido.EmProducao, aberto.Situacao);
+    }
+
+    [Fact]
+    public void Pedido_com_nota_fiscal_emitida_pode_ser_cancelado_com_motivo()
+    {
+        var p = Pronto();
+        p.AtualizarSituacao(SituacaoPedido.NotaFiscalEmitida, null, Dados.Agora, Dados.UsuarioId, "55", null, Dados.Hoje);
+        p.AtualizarSituacao(SituacaoPedido.Cancelado, "Nota cancelada; cliente desistiu.", Dados.Agora, Dados.UsuarioId);
+        Assert.Equal(SituacaoPedido.Cancelado, p.Situacao);
+        Assert.Equal("55", p.NumeroNotaFiscal);
     }
 
     [Fact]

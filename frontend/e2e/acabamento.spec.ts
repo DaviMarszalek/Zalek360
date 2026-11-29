@@ -39,6 +39,8 @@ test("R8: teclado e retorno do foco em catálogo, estoque e configurações", as
   await page.goto("/configuracoes");
   await conferirModal(page, page.getByRole("button", { name: "Nova opção", exact: true }), "Nova opção");
   await conferirModal(page, page.getByRole("button", { name: /^Editar / }).filter({ hasNotText: "modelo" }).first(), "Editar opção");
+  // Configurações em abas (item 4): os modelos ficam em "Modelos de mensagem".
+  await page.getByRole("tab", { name: "Modelos de mensagem" }).click(); await expect(page).toHaveURL(/aba=modelos/);
   for (const canal of ["e-mail", "WhatsApp"]) await conferirModal(page, page.getByRole("button", { name: `Editar modelo de ${canal}`, exact: true }), "Editar modelo de mensagem");
   await capturar(page, "configuracoes");
 });
@@ -163,7 +165,7 @@ test("R8: rotas e abas restantes em 360 e 1280 px", async ({ page }) => {
 });
 
 test("R8: erros de detalhes, abas, materiais e históricos podem ser recuperados", async ({ page }) => {
-  test.setTimeout(180_000); await entrar(page, true); const o = await criarOrcamento(page); const { nome, material } = await fixture(page);
+  test.setTimeout(210_000); await entrar(page, true); const o = await criarOrcamento(page); const { nome, material } = await fixture(page);
   async function conferir(tela: string, api: string, abrir?: () => Promise<void>) {
     await page.route(u => u.pathname === api, route => route.fulfill({ status: 503, json: falha }));
     const bloqueada = page.waitForResponse(r => new URL(r.url()).pathname === api && r.status() === 503);
@@ -186,7 +188,8 @@ test("R8: erros de detalhes, abas, materiais e históricos podem ser recuperados
     await page.getByRole("textbox", { name: "Buscar matérias-primas" }).fill(nome);
     await page.getByRole("button", { name: `Ver movimentações de ${nome}`, exact: true }).click();
   });
-  await conferir("/configuracoes", "/api/configuracoes/modelos-proposta");
+  await conferir("/configuracoes?aba=modelos", "/api/configuracoes/modelos-proposta");
+  await conferir("/configuracoes?aba=empresa", "/api/configuracoes/empresa");
   await conferir(`/orcamentos/${o.id}`, `/api/orcamentos/${o.id}/proposta`, async () => page.getByRole("button", { name: "Apresentar ao cliente", exact: true }).click());
   const apresentado = await (await page.request.post(`/api/orcamentos/${o.id}/aguardando-retorno`, { data: { versao: o.versao, meioApresentacao: "WhatsApp" } })).json();
   const r = await page.request.post(`/api/orcamentos/${o.id}/decisao`, { data: { versao: apresentado.versao, resultado: "Aprovado", meioContato: "WhatsApp", dataHora: new Date().toISOString() } });

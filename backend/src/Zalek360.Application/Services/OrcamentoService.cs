@@ -61,6 +61,7 @@ public sealed class OrcamentoService
     {
         var erros = new ColetorErros();
         await ValidarClienteEUsuarioAtualAsync(request, erros, ct);
+        if (request.ClienteId is { } clienteNovo) await ValidarEnderecoEContatoAsync(clienteNovo, request, erros, ct);
         var itens = await MontarItensAsync(request.Itens ?? Array.Empty<ItemOrcamentoRequest>(), null, erros, ct);
         var dados = MapearDadosComerciais(request);
         var hoje = _clock.HojeLocal;
@@ -71,6 +72,7 @@ public sealed class OrcamentoService
         var numero = await _numerador.ProximoNumeroOrcamentoAsync(ct);
         var orcamento = Orcamento.Criar(numero, request.ClienteId!.Value, _usuario.Id, hoje, dados, itens,
             _clock.AgoraUtc, _usuario.Id);
+        orcamento.DefinirEnderecoEContato(request.EnderecoEntregaId, request.ContatoClienteId);
         _orcamentos.Adicionar(orcamento);
         await _uow.SaveChangesAsync(ct);
         return await _consultas.ObterDetalheAsync(orcamento.Id, ct);
@@ -86,12 +88,14 @@ public sealed class OrcamentoService
         var erros = new ColetorErros();
         if (request.ClienteId is { } clienteId && clienteId != orcamento.ClienteId)
             erros.Adicionar("clienteId", "O cliente de um orçamento não pode ser trocado. Crie um novo orçamento para outro cliente.");
+        await ValidarEnderecoEContatoAsync(orcamento.ClienteId, request, erros, ct);
         var itens = await MontarItensAsync(request.Itens ?? Array.Empty<ItemOrcamentoRequest>(), orcamento, erros, ct);
         var dados = MapearDadosComerciais(request);
         erros.Mesclar(Orcamento.Validar(orcamento.DataOrcamento, dados, itens));
         LancarSeInvalido(erros, itens.Count);
 
         orcamento.Atualizar(orcamento.ResponsavelId, dados, itens, _clock.AgoraUtc, _usuario.Id);
+        orcamento.DefinirEnderecoEContato(request.EnderecoEntregaId, request.ContatoClienteId);
         await _uow.SaveChangesAsync(ct);
         return await _consultas.ObterDetalheAsync(id, ct);
     }
@@ -181,6 +185,15 @@ public sealed class OrcamentoService
             erros.Adicionar("responsavelId", "O usuário autenticado não está disponível como responsável.");
     }
 
+    /// <summary>Endereço de entrega e contato escolhidos precisam ser do cliente do orçamento (item 1).</summary>
+    private async Task ValidarEnderecoEContatoAsync(Guid clienteId, OrcamentoRequest request, ColetorErros erros, CancellationToken ct)
+    {
+        if (request.EnderecoEntregaId is null && request.ContatoClienteId is null) return;
+        var (endereco, contato) = await _clientes.PertencemAoClienteAsync(clienteId, request.EnderecoEntregaId, request.ContatoClienteId, ct);
+        if (!endereco) erros.Adicionar("enderecoEntregaId", "Escolha um endereço cadastrado para este cliente.");
+        if (!contato) erros.Adicionar("contatoClienteId", "Escolha um contato cadastrado para este cliente.");
+    }
+
     private async Task<List<DadosItemOrcamento>> MontarItensAsync(
         IReadOnlyList<ItemOrcamentoRequest> requests, Orcamento? existente, ColetorErros erros, CancellationToken ct)
     {
@@ -190,12 +203,15 @@ public sealed class OrcamentoService
         var anexos = (await _anexos.ObterPorIdsAsync(anexoIds, ct)).ToDictionary(a => a.Id);
         var usados = new HashSet<Guid>();
         var resultado = new List<DadosItemOrcamento>();
+        var opcoes = await _produtos.OpcoesAsync(
+            [TipoOpcaoCatalogo.CorPeca, TipoOpcaoCatalogo.CorArte, TipoOpcaoCatalogo.LocalAplicacao], ct);
 
         for (var i = 0; i < requests.Count; i++)
         {
             var r = requests[i];
             var prefixo = $"itens[{i}].";
             var produtoNome = string.Empty;
+            string? produtoReferencia = null;
             decimal? custoInterno = null;
             var anterior = r.Id.HasValue ? existente?.Itens.FirstOrDefault(x => x.Id == r.Id.Value) : null;
             var mesmoProduto = anterior is not null && anterior.ProdutoId == r.ProdutoId;
@@ -205,6 +221,8 @@ public sealed class OrcamentoService
             else
             {
                 produtoNome = mesmoProduto ? anterior!.ProdutoNome : produto.Nome;
+                // Snapshot: o item mantém a referência da inclusão; itens legados sem snapshot recebem a atual.
+                produtoReferencia = mesmoProduto ? anterior!.ProdutoReferencia ?? produto.Referencia : produto.Referencia;
                 custoInterno = mesmoProduto ? anterior!.CustoUnitarioInterno : produto.Custo;
             }
 
@@ -230,6 +248,13 @@ public sealed class OrcamentoService
                 anexosItem.Add(anexo);
             }
 
+            // Item 9: cor da peça, cores da arte e local de aplicação ligados às listas gerenciáveis.
+            var cor = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.CorPeca, r.CorPecaOpcaoId, r.CorPeca, anterior?.CorPecaOpcaoId, opcoes);
+            var arte = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.CorArte, r.CorArteOpcaoId, r.CoresArte, anterior?.CorArteOpcaoId, opcoes);
+            var local = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.LocalAplicacao, r.LocalAplicacaoOpcaoId, r.LocalAplicacao, anterior?.LocalAplicacaoOpcaoId, opcoes);
+            foreach (var (resolvido, campo) in new[] { (cor, "corPecaOpcaoId"), (arte, "corArteOpcaoId"), (local, "localAplicacaoOpcaoId") })
+                if (resolvido.Erro is not null) erros.Adicionar(prefixo + campo, resolvido.Erro);
+
             resultado.Add(new DadosItemOrcamento(
                 r.Id,
                 r.ProdutoId ?? Guid.Empty,
@@ -238,9 +263,10 @@ public sealed class OrcamentoService
                 r.Quantidade ?? 0,
                 r.ValorUnitario ?? 0,
                 r.ValorPersonalizacaoUnitario ?? 0,
-                new DadosPersonalizacao(r.TipoPersonalizacao, r.CorPeca, r.CoresArte, r.Medidas,
-                    r.LocalAplicacao, r.ReferenciaArte, r.ObservacoesTecnicas),
-                anexosItem, custoInterno));
+                new DadosPersonalizacao(r.TipoPersonalizacao, cor.Texto, arte.Texto, r.Medidas,
+                    local.Texto, r.ReferenciaArte, r.ObservacoesTecnicas),
+                anexosItem, custoInterno, produtoReferencia,
+                new OpcoesItem(cor.OpcaoId, arte.OpcaoId, local.OpcaoId)));
         }
         return resultado;
     }

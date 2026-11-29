@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["features/**/*.test.{ts,tsx}", "utils/**/*.test.ts"],
+    // Testes com muita digitação (userEvent) ficam perto dos 5 s padrão em máquina carregada.
+    testTimeout: 20_000,
   },
 });

@@ -26,9 +26,11 @@ public sealed class OrcamentoCustoPostgresTests
             var migrador = db.GetService<IMigrator>();
             await migrador.MigrateAsync("20261124220121_CatalogoProdutosEOpcoes");
             var usuario = Usuario.Criar("Gestor", "teste@example.com", "hash-teste", PerfilUsuario.Gestor, Dados.Agora);
-            var cliente = Cliente.Criar(Dados.ClientePj(), Dados.Agora, usuario.Id);
-            db.AddRange(usuario, cliente);
+            db.Add(usuario);
             await db.SaveChangesAsync();
+            // Cliente gravado por SQL: o modelo atual tem tabelas (endereços/contatos) que o esquema anterior não tem.
+            var cliente = Cliente.Criar(Dados.ClientePj(), Dados.Agora, usuario.Id);
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO clientes (id,tipo_pessoa,cpf_cnpj,nome_razao_social,nome_fantasia,telefone,whatsapp,email,busca_normalizada,versao,data_cadastro,criado_por_id) VALUES ({cliente.Id},'PessoaJuridica',{cliente.Documento},{cliente.NomeRazaoSocial},{cliente.NomeFantasia},{cliente.Telefone},{cliente.WhatsApp},{cliente.Email},'cliente',0,{Dados.Agora},{usuario.Id})");
             // Produto gravado por SQL: o modelo atual tem colunas (ex.: busca_normalizada) que o esquema anterior não tem.
             var produto = (Id: Guid.NewGuid(), Nome: "Nome atual");
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO produtos (id,nome,categoria,descricao_base,ativo,preco_venda,custo,versao) VALUES ({produto.Id},{produto.Nome},'Caneca',NULL,true,60,33,2)");

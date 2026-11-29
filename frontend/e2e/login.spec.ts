@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { garantirOpcao } from "./apoio";
 
 const usuarios = [
   { perfil: "Administrador", email: "admin@zalekpersonalizados.com.br" },
@@ -33,6 +34,7 @@ test("Gestor cadastra cliente, cria e edita orçamento completo e recebe 403 em 
   await page.getByRole("textbox", { name: "Senha" }).fill("Zalek@2026");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  const preta = await garantirOpcao(page, "CorPeca", "Preta");
 
   const menu = page.getByRole("navigation", { name: "Menu principal" });
   for (const modulo of ["Configurações", "Usuários"])
@@ -74,7 +76,7 @@ test("Gestor cadastra cliente, cria e edita orçamento completo e recebe 403 em 
   await campo("Quantidade").getByRole("textbox").fill("2");
   await campo("Valor unitário (R$)").getByRole("textbox").fill("25,00");
   await campo("Tipo de personalização").getByRole("combobox").selectOption({ index: 1 });
-  await campo("Cor da peça").getByRole("textbox").fill("Preta");
+  await campo("Cor da peça").getByRole("combobox").selectOption(preta.id);
   await campo("Condição de pagamento").getByRole("combobox").selectOption("");
   const orcamentoSalvo = page.waitForResponse(r => r.url().endsWith("/api/orcamentos") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Salvar orçamento", exact: true }).click();
@@ -111,12 +113,15 @@ test("Administrador vê o erro da primeira aba inválida no cadastro de cliente"
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
+  // Item 2: sair do CNPJ válido dispara a consulta pública; nunca chega aos provedores reais.
+  await page.route("**/api/clientes/cnpj/**", (rota) => rota.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ encontrado: false, fonte: null, razaoSocial: null, nomeFantasia: null, telefone: null, email: null, endereco: null, inscricoesEstaduais: [], mensagem: "Consulta simulada no teste." }) }));
   await page.goto("/clientes/novo");
   await page.getByLabel("CNPJ").fill("38.221.907/0001-53");
   await page.getByLabel("Razão social").fill("Cliente sem contato de teste");
   await page.getByRole("button", { name: "Salvar cliente", exact: true }).click();
 
-  await expect(page.getByRole("alert").filter({ hasText: "Contato: Informe ao menos um meio de contato." }))
+  await expect(page.getByRole("alert").filter({ hasText: "Contato: Informe ao menos um meio de contato" }))
     .toBeVisible();
   const abaContato = page.getByRole("tab", { name: /Contato/ });
   await expect(abaContato).toHaveAttribute("aria-selected", "true");

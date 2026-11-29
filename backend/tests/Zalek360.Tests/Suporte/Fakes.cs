@@ -90,6 +90,12 @@ public sealed class RepositoriosFake : IUsuarioRepository, IClienteRepository, I
 
     Task<Cliente?> IClienteRepository.ObterParaAlteracaoAsync(Guid id, CancellationToken ct) => Task.FromResult(_b.Clientes.FirstOrDefault(c => c.Id == id));
     public Task<bool> ExisteAsync(Guid id, CancellationToken ct) => Task.FromResult(_b.Clientes.Any(c => c.Id == id));
+    public Task<(bool EnderecoValido, bool ContatoValido)> PertencemAoClienteAsync(Guid clienteId, Guid? enderecoId, Guid? contatoId, CancellationToken ct)
+    {
+        var cliente = _b.Clientes.FirstOrDefault(c => c.Id == clienteId);
+        return Task.FromResult((enderecoId is null || cliente?.Enderecos.Any(e => e.Id == enderecoId) == true,
+            contatoId is null || cliente?.Contatos.Any(c => c.Id == contatoId) == true));
+    }
     public void Adicionar(Cliente cliente) => _b.Clientes.Add(cliente);
     public void AdicionarObservacao(ObservacaoCliente observacao) => _b.Observacoes.Add(observacao);
 
@@ -98,6 +104,8 @@ public sealed class RepositoriosFake : IUsuarioRepository, IClienteRepository, I
     Task<bool> IProdutoRepository.NomeProdutoExisteAsync(string nome, CancellationToken ct) =>
         Task.FromResult(_b.Produtos.Any(p => string.Equals(p.Nome, nome.Trim(), StringComparison.OrdinalIgnoreCase)));
     void IProdutoRepository.Adicionar(Produto produto) => _b.Produtos.Add(produto);
+    Task<IReadOnlyList<OpcaoCatalogo>> IProdutoRepository.OpcoesAsync(IReadOnlyCollection<TipoOpcaoCatalogo> tipos, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<OpcaoCatalogo>>(Array.Empty<OpcaoCatalogo>());
 
     Task<Orcamento?> IOrcamentoRepository.ObterParaAlteracaoAsync(Guid id, CancellationToken ct) => Task.FromResult(_b.Orcamentos.FirstOrDefault(o => o.Id == id));
     public Task<IReadOnlyList<Orcamento>> ListarParaExpiracaoAsync(DateOnly hojeLocal, CancellationToken ct) =>

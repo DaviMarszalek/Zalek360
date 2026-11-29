@@ -1,12 +1,14 @@
 import { api } from "@/lib/api";
 import axios from "axios";
 import type {
-  CanalProposta, EnvioProposta, ModeloProposta, PreparacaoProposta, EnviarPropostaRequest, AnaliseOrcamento, AnaliseOrcamentoRequest, OpcaoCatalogo, OpcaoCatalogoRequisicao, Anexo, Calculo, ClienteDetalhe, ClienteListaItem, ClienteRequisicao, ClienteVisaoGeral, Contato, Dashboard, DecisaoResultado,
+  CanalProposta, EnvioProposta, ModeloProposta, PreparacaoProposta, EnviarPropostaRequest, AnaliseOrcamento, AnaliseOrcamentoRequest, OpcaoCatalogo, OpcaoCatalogoRequisicao, NovaOpcaoRequisicao, Anexo, Calculo, ClienteDetalhe, ClienteListaItem, ClienteRequisicao, ClienteVisaoGeral, Contato, Dashboard, DecisaoResultado,
   HistoricoEvento, ItemDetalhe, ListaComContagem, ListaFiltrada, LoginResposta, MeioContato, ObservacaoCliente, OpcoesOrcamento,
   OrcamentoDetalhe, OrcamentoListaItem, OrcamentoRequisicao, OrcamentoResumo, Pagina, PedidoDetalhe, PedidoListaItem, PedidoResumo,
-  CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
+  CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaPrimaRequisicao, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
+  AtualizarSituacaoPedidoRequisicao,
 } from "@/types/api";
 import type { ConsultaCnpj } from "@/types/api";
+import type { DadosEmpresa, DadosEmpresaRequisicao, EmpresaPublica } from "@/types/api";
 
 type Params = Record<string, string | number | undefined | null>;
 const limpar = (p: Params) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== null && v !== ""));
@@ -111,8 +113,10 @@ export const pedidosService = {
     api.get<ListaComContagem<PedidoListaItem>>("/pedidos", { params: limpar({ ...p, comPendencia: p.comPendencia ? "true" : undefined, tamanhoPagina: 20 }) }).then((r) => r.data),
   obter: (id: string) => api.get<PedidoDetalhe>(`/pedidos/${id}`).then((r) => r.data),
   historico: (id: string) => api.get<HistoricoEvento[]>(`/pedidos/${id}/historico`).then((r) => r.data),
-  atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number) =>
-    api.patch<PedidoDetalhe>(`/pedidos/${id}/status`, { novaSituacao, observacao, versao }).then((r) => r.data),
+  /** `notaFiscal` só na transição para "Nota fiscal emitida" (em outra transição a API recusa com 400). */
+  atualizarStatus: (id: string, novaSituacao: SituacaoPedido, observacao: string, versao: number,
+    notaFiscal?: Pick<AtualizarSituacaoPedidoRequisicao, "numeroNotaFiscal" | "dataEmissaoNotaFiscal">) =>
+    api.patch<PedidoDetalhe>(`/pedidos/${id}/status`, { novaSituacao, observacao, versao, ...notaFiscal } satisfies AtualizarSituacaoPedidoRequisicao).then((r) => r.data),
 };
 
 export const anexosService = {
@@ -130,6 +134,7 @@ export const anexosService = {
 };
 
 export const dashboardService = { obter: () => api.get<Dashboard>("/dashboard").then((r) => r.data) };
+export const empresaService = { obter: () => api.get<EmpresaPublica>("/empresa").then((r) => r.data) };
 
 export const catalogoService = {
   listarProdutos: (busca: string, incluirInativos: boolean, signal?: AbortSignal) => api.get<Produto[]>("/produtos/catalogo", { params: { busca, incluirInativos }, signal }).then(r => r.data),
@@ -139,6 +144,7 @@ export const catalogoService = {
   situacaoProduto: (id: string, ativo: boolean, versao?: number) => api.patch<Produto>(`/produtos/${id}/status`, { ativo, versao }).then(r => r.data),
   excluirProduto: (id: string, versao?: number) => api.delete(`/produtos/${id}`, { params: { versao } }),
   opcoesAtivas: () => api.get<OpcaoCatalogo[]>("/catalogo/opcoes").then(r => r.data),
+  cadastrarOpcao: (dados: NovaOpcaoRequisicao) => api.post<OpcaoCatalogo>("/catalogo/opcoes", dados).then(r => r.data),
   produtos: () => api.get<Produto[]>("/produtos").then((r) => r.data),
   criarProduto: (dados: ProdutoRequisicao) => api.post<Produto>("/produtos", dados).then((r) => r.data),
   opcoes: () => api.get<OpcoesOrcamento>("/produtos/opcoes").then((r) => r.data),
@@ -149,6 +155,8 @@ export const configuracoesService = {
   opcoes: () => api.get<OpcaoCatalogo[]>("/configuracoes/opcoes").then(r => r.data),
   criarOpcao: (dados: OpcaoCatalogoRequisicao) => api.post<OpcaoCatalogo>("/configuracoes/opcoes", dados).then(r => r.data),
   atualizarOpcao: (id: string, dados: OpcaoCatalogoRequisicao) => api.put<OpcaoCatalogo>(`/configuracoes/opcoes/${id}`, dados).then(r => r.data),
+  dadosEmpresa: () => api.get<DadosEmpresa>("/configuracoes/empresa").then(r => r.data),
+  salvarDadosEmpresa: (dados: DadosEmpresaRequisicao) => api.put<DadosEmpresa>("/configuracoes/empresa", dados).then(r => r.data),
 };
 
 export const estoqueService = {
@@ -157,8 +165,8 @@ export const estoqueService = {
   movimentos: (materiaPrimaId: string) => api.get<MovimentoMateriaPrima[]>(`/estoque/materias-primas/${materiaPrimaId}/movimentos`).then((r) => r.data),
   listarMovimentos: (p: { pagina?: number; materiaPrimaId?: string }) =>
     api.get<Pagina<MovimentoMateriaPrima>>("/estoque/movimentos", { params: limpar({ ...p, tamanhoPagina: 20 }) }).then((r) => r.data),
-  criarMateria: (dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
-  atualizarMateria: (id: string, dados: { nome: string; quantidadeDisponivel: number; estoqueMinimo: number }) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
+  criarMateria: (dados: MateriaPrimaRequisicao) => api.post<MateriaPrima>("/estoque/materias-primas", dados).then((r) => r.data),
+  atualizarMateria: (id: string, dados: MateriaPrimaRequisicao) => api.put<MateriaPrima>(`/estoque/materias-primas/${id}`, dados).then((r) => r.data),
   definirMateriaAtiva: (id: string, ativo: boolean) => api.patch<MateriaPrima>(`/estoque/materias-primas/${id}/status`, { ativo }).then((r) => r.data),
   fichas: () => api.get<ProdutoFichaTecnica[]>("/estoque/fichas-tecnicas").then((r) => r.data),
   salvarFicha: (produtoId: string, materiais: { materiaPrimaId: string; quantidadePorUnidade: number }[]) => api.put<FichaTecnica>(`/estoque/fichas-tecnicas/${produtoId}`, { produtoId, materiais }).then((r) => r.data),

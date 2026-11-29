@@ -24,6 +24,16 @@ internal static class Busca
         b.HasIndex(coluna).HasMethod("gin").HasOperators("gin_trgm_ops");
 }
 
+/// <summary>Referências dos itens às listas gerenciáveis (item 9): FK opcional, ON DELETE RESTRICT (opção usada só é inativada).</summary>
+internal static class Opcoes
+{
+    public static void Referenciar<T>(EntityTypeBuilder<T> b, params System.Linq.Expressions.Expression<Func<T, object?>>[] colunas) where T : class
+    {
+        foreach (var coluna in colunas)
+            b.HasOne<OpcaoCatalogo>().WithMany().HasForeignKey(coluna).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class UsuarioMap : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> b)
@@ -51,7 +61,9 @@ internal sealed class ProdutoMap : IEntityTypeConfiguration<Produto>
         b.Property(x => x.Custo).HasPrecision(12, 2);
         b.Property(x => x.Versao).IsConcurrencyToken().HasDefaultValue(1);
         b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.Referencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo).IsRequired();
         b.HasIndex(x => x.Nome).IsUnique();
+        b.HasIndex(x => x.Referencia).IsUnique();
         Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
@@ -75,7 +87,11 @@ internal sealed class MateriaPrimaMap : IEntityTypeConfiguration<MateriaPrima>
         b.Property(x => x.EstoqueMinimo).HasPrecision(12, 3);
         b.Property(x => x.Versao).IsConcurrencyToken();
         b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.Referencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo).IsRequired();
+        b.Property(x => x.Categoria).HasMaxLength(50);
+        b.HasOne<OpcaoCatalogo>().WithMany().HasForeignKey(x => x.CategoriaOpcaoId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.Nome).IsUnique();
+        b.HasIndex(x => x.Referencia).IsUnique();
         Busca.Indexar(b, x => x.BuscaNormalizada);
     }
 }
@@ -192,7 +208,8 @@ internal sealed class ClienteMap : IEntityTypeConfiguration<Cliente>
         b.Property(x => x.EnderecoBairro).HasMaxLength(100);
         b.Property(x => x.EnderecoCidade).HasMaxLength(100);
         b.Property(x => x.EnderecoUf).HasMaxLength(2);
-        b.Property(x => x.BuscaNormalizada).HasMaxLength(1000).IsRequired();
+        // Texto livre: inclui todos os endereços e contatos (item 1).
+        b.Property(x => x.BuscaNormalizada).IsRequired();
         b.Property(x => x.Versao).IsConcurrencyToken();
         b.Property(x => x.CriadoEm).HasColumnName("data_cadastro");
 
@@ -202,6 +219,13 @@ internal sealed class ClienteMap : IEntityTypeConfiguration<Cliente>
         b.HasIndex(x => x.TipoPessoa);
         Busca.Indexar(b, x => x.BuscaNormalizada);
         b.ToTable(t => t.HasCheckConstraint("ck_clientes_cpf_cnpj_tamanho", "length(cpf_cnpj) IN (11, 14)"));
+        b.HasMany(x => x.Enderecos).WithOne().HasForeignKey(e => e.ClienteId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.Contatos).WithOne().HasForeignKey(c => c.ClienteId).OnDelete(DeleteBehavior.Cascade);
+        // Agregado sempre completo: sem as listas, editar o cliente criaria um segundo principal.
+        b.Navigation(x => x.Enderecos).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        b.Navigation(x => x.Contatos).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        b.Ignore(x => x.EnderecoPrincipal);
+        b.Ignore(x => x.ContatoPrincipal);
     }
 }
 
@@ -244,6 +268,9 @@ internal sealed class OrcamentoMap : IEntityTypeConfiguration<Orcamento>
         b.HasOne(x => x.Responsavel).WithMany().HasForeignKey(x => x.ResponsavelId).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(x => x.Itens).WithOne().HasForeignKey(i => i.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Contatos).WithOne().HasForeignKey(c => c.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
+        // Endereço/contato do cliente escolhidos no orçamento; removidos do cadastro, o orçamento volta ao principal.
+        b.HasOne<EnderecoCliente>().WithMany().HasForeignKey(x => x.EnderecoEntregaId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne<ContatoCliente>().WithMany().HasForeignKey(x => x.ContatoClienteId).OnDelete(DeleteBehavior.SetNull);
         b.HasOne(x => x.Decisao).WithOne().HasForeignKey<DecisaoOrcamento>(d => d.OrcamentoId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Itens).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.Navigation(x => x.Contatos).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -264,6 +291,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.HasKey(x => x.Id);
         b.Property(x => x.ProdutoNome).HasMaxLength(100).IsRequired();
         b.Property(x => x.ProdutoNomeNormalizado).IsRequired().HasDefaultValue(string.Empty);
+        b.Property(x => x.ProdutoReferencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo);
         b.Property(x => x.Descricao).HasMaxLength(500);
         b.Property(x => x.ValorUnitario).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.CustoUnitarioInterno).HasPrecision(12, 2);
@@ -280,6 +308,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.Property(x => x.ObservacoesTecnicas).HasMaxLength(2000);
 
         b.HasOne<Produto>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
+        Opcoes.Referenciar(b, x => x.CorPecaOpcaoId, x => x.CorArteOpcaoId, x => x.LocalAplicacaoOpcaoId);
         // Item removido na edição: anexos voltam a ser "pendentes" (FK nula) e são limpos pela rotina de limpeza.
         b.HasMany(x => x.Anexos).WithOne().HasForeignKey(a => a.ItemOrcamentoId).OnDelete(DeleteBehavior.SetNull);
         b.Navigation(x => x.Anexos).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -349,6 +378,7 @@ internal sealed class PedidoMap : IEntityTypeConfiguration<Pedido>
         b.Property(x => x.ObservacoesComerciais).HasMaxLength(2000);
         b.Property(x => x.ObservacaoDecisao).HasMaxLength(2000);
         b.Property(x => x.MotivoCancelamento).HasMaxLength(500);
+        b.Property(x => x.NumeroNotaFiscal).HasMaxLength(Pedido.TamanhoMaximoNumeroNotaFiscal);
         b.Property(x => x.SubtotalProdutos).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.ValorPersonalizacao).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.Desconto).HasPrecision(Tipos.Precisao, Tipos.Escala);
@@ -380,6 +410,7 @@ internal sealed class ItemPedidoMap : IEntityTypeConfiguration<ItemPedido>
         b.ToTable("itens_pedido", t => t.HasCheckConstraint("ck_itens_pedido_quantidade", "quantidade > 0"));
         b.HasKey(x => x.Id);
         b.Property(x => x.ProdutoNome).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ProdutoReferencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo);
         b.Property(x => x.Descricao).HasMaxLength(500);
         b.Property(x => x.ValorUnitario).HasPrecision(Tipos.Precisao, Tipos.Escala);
         b.Property(x => x.ValorPersonalizacaoUnitario).HasColumnName("valor_personalizacao_unit").HasPrecision(Tipos.Precisao, Tipos.Escala);
@@ -396,6 +427,7 @@ internal sealed class ItemPedidoMap : IEntityTypeConfiguration<ItemPedido>
 
         b.HasOne<Produto>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ItemOrcamento>().WithMany().HasForeignKey(x => x.ItemOrcamentoOrigemId).OnDelete(DeleteBehavior.Restrict);
+        Opcoes.Referenciar(b, x => x.CorPecaOpcaoId, x => x.CorArteOpcaoId, x => x.LocalAplicacaoOpcaoId);
         b.HasMany(x => x.Anexos).WithOne().HasForeignKey(a => a.ItemPedidoId).OnDelete(DeleteBehavior.Restrict);
         b.Navigation(x => x.Anexos).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.HasIndex(x => x.PedidoId);
@@ -427,5 +459,74 @@ internal sealed class HistoricoEventoMap : IEntityTypeConfiguration<HistoricoEve
         b.HasIndex(x => new { x.OrcamentoId, x.OcorridoEm });
         b.HasIndex(x => new { x.PedidoId, x.OcorridoEm });
         b.HasIndex(x => x.UsuarioId);
+    }
+}
+
+internal sealed class DadosEmpresaMap : IEntityTypeConfiguration<DadosEmpresa>
+{
+    public void Configure(EntityTypeBuilder<DadosEmpresa> b)
+    {
+        // Linha única: o id é fixo e a restrição impede uma segunda linha.
+        b.ToTable("dados_empresa", t => t.HasCheckConstraint("ck_dados_empresa_linha_unica", $"id = '{DadosEmpresa.IdUnico}'"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.NomeFantasia).HasMaxLength(100);
+        b.Property(x => x.RazaoSocial).HasMaxLength(150);
+        b.Property(x => x.Cnpj).HasMaxLength(14);
+        b.Property(x => x.InscricaoEstadual).HasMaxLength(20);
+        b.Property(x => x.Cep).HasMaxLength(8);
+        b.Property(x => x.Logradouro).HasMaxLength(150);
+        b.Property(x => x.Numero).HasMaxLength(20);
+        b.Property(x => x.Complemento).HasMaxLength(100);
+        b.Property(x => x.Bairro).HasMaxLength(100);
+        b.Property(x => x.Cidade).HasMaxLength(100);
+        b.Property(x => x.Uf).HasMaxLength(2);
+        b.Property(x => x.Telefone).HasMaxLength(11);
+        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(11);
+        b.Property(x => x.Email).HasMaxLength(150);
+        b.Property(x => x.Site).HasMaxLength(150);
+        b.Property(x => x.Versao).IsConcurrencyToken();
+        b.Property(x => x.AtualizadoPorId).HasColumnName("atualizado_por");
+        b.Ignore(x => x.Configurado);
+        b.HasOne<ArquivoAnexo>().WithMany().HasForeignKey(x => x.LogoAnexoId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AtualizadoPorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class EnderecoClienteMap : IEntityTypeConfiguration<EnderecoCliente>
+{
+    public void Configure(EntityTypeBuilder<EnderecoCliente> b)
+    {
+        b.ToTable("clientes_enderecos");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(Tipos.Enum).IsRequired();
+        b.Property(x => x.Apelido).HasMaxLength(60);
+        b.Property(x => x.Cep).HasMaxLength(8);
+        b.Property(x => x.Logradouro).HasMaxLength(150);
+        b.Property(x => x.Numero).HasMaxLength(20);
+        b.Property(x => x.Complemento).HasMaxLength(100);
+        b.Property(x => x.Bairro).HasMaxLength(100);
+        b.Property(x => x.Cidade).HasMaxLength(100);
+        b.Property(x => x.Uf).HasMaxLength(2);
+        b.Property(x => x.Principal).ValueGeneratedNever();
+        b.HasIndex(x => x.ClienteId).IsUnique().HasFilter("principal");
+        b.HasIndex(x => new { x.ClienteId, x.Ordem });
+    }
+}
+
+internal sealed class ContatoClienteMap : IEntityTypeConfiguration<ContatoCliente>
+{
+    public void Configure(EntityTypeBuilder<ContatoCliente> b)
+    {
+        b.ToTable("clientes_contatos");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Nome).HasMaxLength(100);
+        b.Property(x => x.Cargo).HasMaxLength(60);
+        // 15 como em clientes.telefone/whatsapp (origem da cópia na migration); o domínio grava 10–11 dígitos.
+        b.Property(x => x.Telefone).HasMaxLength(15);
+        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(15);
+        b.Property(x => x.Email).HasMaxLength(150);
+        b.Property(x => x.Principal).ValueGeneratedNever();
+        b.HasIndex(x => x.ClienteId).IsUnique().HasFilter("principal");
+        b.HasIndex(x => new { x.ClienteId, x.Ordem });
     }
 }

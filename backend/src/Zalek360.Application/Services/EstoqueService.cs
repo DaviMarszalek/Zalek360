@@ -42,7 +42,10 @@ public sealed class EstoqueService
     {
         ValidarMateria(r);
         if (await _repo.NomeMateriaExisteAsync(r.Nome!, null, ct)) throw new ConflitoException(CodigosErro.RegistroDuplicado, "Já existe uma matéria-prima com esse nome.");
-        var item = MateriaPrima.Criar(r.Nome!, "un", r.QuantidadeDisponivel, r.EstoqueMinimo);
+        var referencia = Referencias.Normalizar(r.Referencia);
+        if (referencia is not null && await _repo.ReferenciaMateriaExisteAsync(referencia, null, ct)) throw ProdutoService.ReferenciaDuplicada("matéria-prima");
+        var item = MateriaPrima.Criar(r.Nome!, "un", r.QuantidadeDisponivel, r.EstoqueMinimo, referencia ?? await _repo.ProximaReferenciaMateriaAsync(ct));
+        await AplicarCategoriaAsync(item, r, ct);
         _repo.Adicionar(item);
         RegistrarMovimento(item, null, r.QuantidadeDisponivel, TipoMovimentoMateriaPrima.Ajuste, "Saldo inicial do cadastro");
         await _uow.SaveChangesAsync(ct);
@@ -55,9 +58,13 @@ public sealed class EstoqueService
         var item = (await _repo.BloquearMateriasAsync(new[] { id }, ct)).SingleOrDefault() ?? throw new NaoEncontradoException("Matéria-prima");
         ValidarMateria(r);
         if (await _repo.NomeMateriaExisteAsync(r.Nome!, id, ct)) throw new ConflitoException(CodigosErro.RegistroDuplicado, "Já existe uma matéria-prima com esse nome.");
+        var referencia = Referencias.Normalizar(r.Referencia);
+        if (referencia is not null && referencia != item.Referencia && await _repo.ReferenciaMateriaExisteAsync(referencia, id, ct))
+            throw ProdutoService.ReferenciaDuplicada("matéria-prima");
         var diferenca = r.QuantidadeDisponivel - item.QuantidadeDisponivel;
         if (diferenca != 0 && !item.Ativo) throw new ConflitoException(CodigosErro.RegistroRelacionado, "Reative o material antes de movimentar o saldo.");
-        item.Atualizar(r.Nome!, "un", r.QuantidadeDisponivel, r.EstoqueMinimo);
+        item.Atualizar(r.Nome!, "un", r.QuantidadeDisponivel, r.EstoqueMinimo, r.Referencia);
+        if (r.Categoria is not null || r.CategoriaOpcaoId is not null) await AplicarCategoriaAsync(item, r, ct);
         RegistrarMovimento(item, null, diferenca, TipoMovimentoMateriaPrima.Ajuste, "Ajuste manual do saldo");
         await _uow.SaveChangesAsync(ct);
         await transacao.ConfirmarAsync(ct);
@@ -121,7 +128,18 @@ public sealed class EstoqueService
     private static MateriaPrimaDto MapearMateria(MateriaPrima x, decimal aReceber = 0, decimal pendente = 0) =>
         new(x.Id, x.Nome, x.Unidade, x.QuantidadeDisponivel, x.EstoqueMinimo, aReceber, x.SaldoReservado, x.Ativo,
             x.SaldoDisponivel, pendente, x.SaldoDisponivel <= x.EstoqueMinimo, Math.Max(0, x.EstoqueMinimo + pendente - x.SaldoDisponivel - aReceber),
-            x.SaldoDisponivel < x.EstoqueMinimo, Math.Max(0, x.EstoqueMinimo - x.SaldoDisponivel + pendente));
+            x.SaldoDisponivel < x.EstoqueMinimo, Math.Max(0, x.EstoqueMinimo - x.SaldoDisponivel + pendente), x.Referencia,
+            x.Categoria, x.CategoriaOpcaoId);
+    /// <summary>Item 9: categoria da matéria-prima pela lista gerenciável CategoriaMateriaPrima (mesma regra dos itens).</summary>
+    private async Task AplicarCategoriaAsync(MateriaPrima item, MateriaPrimaRequest r, CancellationToken ct)
+    {
+        var opcoes = await _produtos.OpcoesAsync([TipoOpcaoCatalogo.CategoriaMateriaPrima], ct);
+        var resolvido = OpcoesGerenciaveis.Resolver(TipoOpcaoCatalogo.CategoriaMateriaPrima, r.CategoriaOpcaoId, r.Categoria, item.CategoriaOpcaoId, opcoes);
+        if (resolvido.Erro is not null)
+            throw new ValidacaoException(CodigosErro.Validacao, "Revise a categoria.", new Dictionary<string, string[]> { ["categoriaOpcaoId"] = [resolvido.Erro] });
+        item.DefinirCategoria(resolvido.Texto, resolvido.OpcaoId);
+    }
+
     private static void ValidarMateria(MateriaPrimaRequest r)
     {
         ValidarPrecisao(r.QuantidadeDisponivel, "quantidadeDisponivel");
@@ -129,6 +147,8 @@ public sealed class EstoqueService
         var e = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(r.Nome)) e["nome"] = ["Informe o nome da matéria-prima."];
         else if (r.Nome.Trim().Length > 120) e["nome"] = ["Use até 120 caracteres."];
+        var referencia = Referencias.Normalizar(r.Referencia);
+        if (referencia is not null && !Referencias.Valida(referencia)) e["referencia"] = [Referencias.MensagemFormato];
         if (!string.IsNullOrWhiteSpace(r.Unidade) && !string.Equals(r.Unidade.Trim(), "un", StringComparison.OrdinalIgnoreCase))
             e["unidade"] = ["A unidade de matéria-prima é fixa: un."];
         if (r.QuantidadeDisponivel < 0) e["quantidadeDisponivel"] = ["O saldo não pode ser negativo."];

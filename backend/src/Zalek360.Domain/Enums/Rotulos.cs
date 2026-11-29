@@ -19,6 +19,7 @@ public static class Rotulos
         SituacaoPedido.Aberto => "Aberto",
         SituacaoPedido.EmProducao => "Em produção",
         SituacaoPedido.Pronto => "Pronto",
+        SituacaoPedido.NotaFiscalEmitida => "Nota fiscal emitida",
         SituacaoPedido.Entregue => "Entregue",
         SituacaoPedido.Cancelado => "Cancelado",
         _ => s.ToString()

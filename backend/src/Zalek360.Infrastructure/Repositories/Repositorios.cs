@@ -38,6 +38,11 @@ internal sealed class EstoqueRepository : IEstoqueRepository
         return await _db.ComprasMateriasPrimas.Include(x => x.MateriaPrima).FirstOrDefaultAsync(x => x.Id == id, ct);
     }
     public Task<bool> NomeMateriaExisteAsync(string nome, Guid? excetoId, CancellationToken ct) => _db.MateriasPrimas.AnyAsync(x => x.Nome.ToLower() == nome.Trim().ToLower() && (!excetoId.HasValue || x.Id != excetoId.Value), ct);
+    public Task<bool> ReferenciaMateriaExisteAsync(string referencia, Guid? excetoId, CancellationToken ct) =>
+        _db.MateriasPrimas.AnyAsync(x => x.Referencia == referencia && (!excetoId.HasValue || x.Id != excetoId.Value), ct);
+    public Task<string> ProximaReferenciaMateriaAsync(CancellationToken ct) =>
+        GeradorReferencias.ProximaAsync(_db, Sequencias.ReferenciaMateriaPrima, Domain.Common.Referencias.PrefixoMateriaPrima,
+            _db.MateriasPrimas.Select(x => x.Referencia), ct);
     public async Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasAsync(CancellationToken ct) => await _db.FichasTecnicasMateriasPrimas.AsNoTracking().ToListAsync(ct);
     public async Task<IReadOnlyList<FichaTecnicaMaterial>> ListarFichasPorProdutosAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         ids.Count == 0 ? Array.Empty<FichaTecnicaMaterial>() : await _db.FichasTecnicasMateriasPrimas.AsNoTracking().Where(x => ids.Contains(x.ProdutoId)).ToListAsync(ct);
@@ -95,7 +100,11 @@ internal sealed class ClienteRepository : IClienteRepository
     public ClienteRepository(ZalekDbContext db) => _db = db;
 
     public Task<Cliente?> ObterParaAlteracaoAsync(Guid id, CancellationToken ct) =>
-        _db.Clientes.FirstOrDefaultAsync(c => c.Id == id, ct);
+        _db.Clientes.Include(c => c.Enderecos).Include(c => c.Contatos).AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, ct);
+
+    public async Task<(bool EnderecoValido, bool ContatoValido)> PertencemAoClienteAsync(Guid clienteId, Guid? enderecoId, Guid? contatoId, CancellationToken ct) =>
+        (enderecoId is not { } e || await _db.EnderecosCliente.AnyAsync(x => x.Id == e && x.ClienteId == clienteId, ct),
+         contatoId is not { } c || await _db.ContatosCliente.AnyAsync(x => x.Id == c && x.ClienteId == clienteId, ct));
 
     public Task<bool> ExisteAsync(Guid id, CancellationToken ct) => _db.Clientes.AnyAsync(c => c.Id == id, ct);
 
@@ -111,6 +120,9 @@ internal sealed class ProdutoRepository : IProdutoRepository
 
     public async Task<IReadOnlyList<Produto>> ObterPorIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         ids.Count == 0 ? Array.Empty<Produto>() : await _db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(IReadOnlyCollection<TipoOpcaoCatalogo> tipos, CancellationToken ct) =>
+        await _db.OpcoesCatalogo.AsNoTracking().Where(o => tipos.Contains(o.Tipo)).OrderBy(o => o.Ordem).ThenBy(o => o.Nome).ToListAsync(ct);
 
     public Task<bool> NomeProdutoExisteAsync(string nome, CancellationToken ct) =>
         _db.Produtos.AnyAsync(p => p.Nome.ToLower() == nome.Trim().ToLower(), ct);
@@ -168,6 +180,8 @@ internal sealed class AnexoRepository : IAnexoRepository
     public async Task<IReadOnlyList<ArquivoAnexo>> ListarPendentesCriadosAntesDeAsync(DateTime limiteUtc, CancellationToken ct) =>
         await _db.ArquivosAnexos
             .Where(a => a.ItemOrcamentoId == null && a.ItemPedidoId == null && a.CriadoEm < limiteUtc)
+            // O logo da empresa também não tem item, mas não é órfão.
+            .Where(a => !_db.DadosEmpresa.Any(d => d.LogoAnexoId == a.Id))
             .Take(500)
             .ToListAsync(ct);
 
@@ -177,4 +191,11 @@ internal sealed class AnexoRepository : IAnexoRepository
     public void Adicionar(ArquivoAnexo anexo) => _db.ArquivosAnexos.Add(anexo);
 
     public void Remover(ArquivoAnexo anexo) => _db.ArquivosAnexos.Remove(anexo);
+}
+
+internal sealed class DadosEmpresaRepository(ZalekDbContext db) : IDadosEmpresaRepository
+{
+    public Task<DadosEmpresa?> ObterAsync(CancellationToken ct) => db.DadosEmpresa.FirstOrDefaultAsync(x => x.Id == DadosEmpresa.IdUnico, ct);
+    public void Adicionar(DadosEmpresa dados) => db.DadosEmpresa.Add(dados);
+    public Task<bool> AnexoEhLogoAsync(Guid anexoId, CancellationToken ct) => db.DadosEmpresa.AnyAsync(x => x.LogoAnexoId == anexoId, ct);
 }

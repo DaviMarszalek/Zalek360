@@ -8,26 +8,31 @@ import { Aviso, AreaTexto, Botao, CabecalhoPagina, Campo, Cartao, Entrada, ErroC
 import { ReferenciaAnexo } from "@/components/ui/ReferenciaAnexo";
 import { FormularioProduto } from "@/features/produtos/FormularioProduto";
 import { DisponibilidadeItem, ResumoAnaliseInterna } from "./AnaliseInterna";
+import { SeletoresEntregaContato } from "./EntregaEContato";
 import { useToast } from "@/components/ui/toast";
 import { CartaoCliente, Voltar } from "@/features/comum";
-import { anexosService, clientesService, orcamentosService } from "@/services";
+import { anexosService, catalogoService, clientesService, orcamentosService } from "@/services";
 import { useDebounce, useOpcoesOrcamento, useProdutos, useUsuarioAtual } from "@/hooks";
 import { erroCampo, erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { data, documento, hojeIso, moeda, numeroDocumento, paraNumero, paraTextoDecimal, somarDias, tamanhoArquivo } from "@/utils/formatos";
-import type { Anexo, ClienteCard, ErroApi, OrcamentoDetalhe, OrcamentoRequisicao, Produto } from "@/types/api";
+import { comReferencia, data, documento, hojeIso, moeda, numeroDocumento, paraNumero, paraTextoDecimal, somarDias, tamanhoArquivo } from "@/utils/formatos";
+import type { Anexo, ClienteCard, ErroApi, OrcamentoDetalhe, OrcamentoRequisicao, Produto, TipoOpcaoOrcamento } from "@/types/api";
+import { SelecaoOpcao } from "./SelecaoOpcao";
 
 interface AnexoForm { chave: string; anexo?: Anexo; nome: string; tamanho: number; progresso: number; erro?: string }
 interface ItemForm {
   chave: string; id?: string; produtoId: string; descricao: string; quantidade: string; valorUnitario: string; valorPersonalizacao: string;
   tipoPersonalizacao: string; corPeca: string; coresArte: string; medidas: string; localAplicacao: string; referenciaArte: string;
   observacoesTecnicas: string; anexos: AnexoForm[];
+  /** Item 9: opção da lista gerenciável ("" = sem opção; o texto do item antigo é mantido). */
+  corPecaOpcaoId: string; corArteOpcaoId: string; localAplicacaoOpcaoId: string;
 }
 
 let seq = 0;
 const novaChave = () => `k${++seq}`;
 const itemVazio = (): ItemForm => ({ chave: novaChave(), produtoId: "", descricao: "", quantidade: "", valorUnitario: "", valorPersonalizacao: "",
-  tipoPersonalizacao: "", corPeca: "", coresArte: "", medidas: "", localAplicacao: "", referenciaArte: "", observacoesTecnicas: "", anexos: [] });
+  tipoPersonalizacao: "", corPeca: "", coresArte: "", medidas: "", localAplicacao: "", referenciaArte: "", observacoesTecnicas: "", anexos: [],
+  corPecaOpcaoId: "", corArteOpcaoId: "", localAplicacaoOpcaoId: "" });
 
 function SeletorCliente({ cliente, aoSelecionar, erro }: { cliente: ClienteCard | null; aoSelecionar: (c: ClienteCard | null) => void; erro?: string }) {
   const [termo, setTermo] = useState("");
@@ -36,8 +41,8 @@ function SeletorCliente({ cliente, aoSelecionar, erro }: { cliente: ClienteCard 
   const q = useQuery({ queryKey: ["clientes", "seletor", busca], queryFn: () => clientesService.listar({ busca }), enabled: aberto });
   if (cliente) return (
     <div className="flex items-start justify-between gap-4 rounded-lg border border-borda bg-slate-50/50 p-4">
-      <CartaoCliente cliente={cliente} />
-      <Botao variante="fantasma" tamanho="sm" onClick={() => aoSelecionar(null)}>Trocar</Botao>
+      <div className="min-w-0 flex-1"><CartaoCliente cliente={cliente} /></div>
+      <Botao variante="fantasma" tamanho="sm" className="shrink-0" onClick={() => aoSelecionar(null)}>Trocar</Botao>
     </div>
   );
   return (
@@ -100,6 +105,9 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
   const { data: usuario } = useUsuarioAtual();
   const produtos = useProdutos();
   const opcoes = useOpcoesOrcamento();
+  // Item 9: cor da peça, cores da arte e local de aplicação vêm das listas gerenciáveis (opções ativas).
+  const listas = useQuery({ queryKey: ["catalogo", "opcoes-ativas"], queryFn: catalogoService.opcoesAtivas });
+  const ativasDo = (tipo: TipoOpcaoOrcamento) => (listas.data ?? []).filter((o) => o.tipo === tipo);
   const [produtosCriados, setProdutosCriados] = useState<Produto[]>([]);
   const [produtoNovoEm, setProdutoNovoEm] = useState<string | null>(null);
   const catalogoDisponivel = useMemo(() => [...new Map([...(produtos.data ?? []), ...produtosCriados].map(p => [p.id, p])).values()], [produtos.data, produtosCriados]);
@@ -107,6 +115,10 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
   const clienteInicial = useQuery({ queryKey: ["cliente", clienteParam], queryFn: () => clientesService.obter(clienteParam!), enabled: !edicao && !!clienteParam });
 
   const [cliente, setCliente] = useState<ClienteCard | null>(orcamento?.cliente ?? null);
+  // Item 1 — "" = principal do cliente (enviado como null).
+  const [enderecoEntregaId, setEnderecoEntregaId] = useState(orcamento?.enderecoEntregaId ?? "");
+  const [contatoClienteId, setContatoClienteId] = useState(orcamento?.contatoClienteId ?? "");
+  const escolherCliente = (c: ClienteCard | null) => { setCliente(c); setEnderecoEntregaId(""); setContatoClienteId(""); };
   const [validade, setValidade] = useState(orcamento?.validade ?? somarDias(hoje, 15));
   const [prazo, setPrazo] = useState(String(orcamento?.prazoEstimadoDiasUteis ?? 15));
   const [condicao, setCondicao] = useState(orcamento?.condicaoPagamento ?? "");
@@ -118,6 +130,7 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
     tipoPersonalizacao: i.personalizacao.tipoPersonalizacao, corPeca: i.personalizacao.corPeca, coresArte: i.personalizacao.coresArte ?? "",
     medidas: i.personalizacao.medidas ?? "", localAplicacao: i.personalizacao.localAplicacao ?? "", referenciaArte: i.personalizacao.referenciaArte ?? "",
     observacoesTecnicas: i.personalizacao.observacoesTecnicas ?? "",
+    corPecaOpcaoId: i.personalizacao.corPecaOpcaoId ?? "", corArteOpcaoId: i.personalizacao.corArteOpcaoId ?? "", localAplicacaoOpcaoId: i.personalizacao.localAplicacaoOpcaoId ?? "",
     anexos: i.anexos.map((a) => ({ chave: novaChave(), anexo: a, nome: a.nome, tamanho: a.tamanhoBytes, progresso: 100 })),
   })) ?? []);
   const [erro, setErro] = useState<ErroApi | null>(null);
@@ -176,10 +189,12 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
       const corpo: OrcamentoRequisicao = {
         clienteId: cliente?.id ?? null, responsavelId: edicao ? orcamento!.responsavelId : usuario?.id ?? null, validade: validade || null, prazoEstimadoDiasUteis: paraNumero(prazo),
         condicaoPagamento: condicao || null, observacoesComerciais: observacoes, desconto: paraNumero(desconto) ?? 0, versao: orcamento?.versao,
+        enderecoEntregaId: enderecoEntregaId || null, contatoClienteId: contatoClienteId || null,
         itens: itens.map((i) => ({ id: i.id ?? null, produtoId: i.produtoId || null, descricao: i.descricao, quantidade: paraNumero(i.quantidade),
           valorUnitario: paraNumero(i.valorUnitario), valorPersonalizacaoUnitario: paraNumero(i.valorPersonalizacao) ?? 0,
           tipoPersonalizacao: i.tipoPersonalizacao, corPeca: i.corPeca, coresArte: i.coresArte, medidas: i.medidas, localAplicacao: i.localAplicacao,
-          referenciaArte: i.referenciaArte, observacoesTecnicas: i.observacoesTecnicas, anexoIds: i.anexos.filter((a) => a.anexo).map((a) => a.anexo!.id) })),
+          referenciaArte: i.referenciaArte, observacoesTecnicas: i.observacoesTecnicas,
+          corPecaOpcaoId: i.corPecaOpcaoId || null, corArteOpcaoId: i.corArteOpcaoId || null, localAplicacaoOpcaoId: i.localAplicacaoOpcaoId || null, anexoIds: i.anexos.filter((a) => a.anexo).map((a) => a.anexo!.id) })),
       };
       return edicao ? orcamentosService.atualizar(orcamento!.id, corpo) : orcamentosService.criar(corpo);
     },
@@ -213,7 +228,9 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
         {(produtos.isPending || opcoes.isPending) && <p role="status" className="text-sm text-texto-fraco">Carregando produtos e opções…</p>}
         {clienteInicial.isError && <ErroCarregamento mensagem="Não foi possível carregar o cliente indicado." aoTentar={() => clienteInicial.refetch()} />}
         <Cartao titulo="Cliente">
-          {edicao ? <CartaoCliente cliente={orcamento!.cliente} /> : <SeletorCliente cliente={cliente} aoSelecionar={setCliente} erro={e("clienteId")} />}
+          {edicao ? <CartaoCliente cliente={orcamento!.cliente} /> : <SeletorCliente cliente={cliente} aoSelecionar={escolherCliente} erro={e("clienteId")} />}
+          {cliente && <SeletoresEntregaContato clienteId={cliente.id} enderecoId={enderecoEntregaId} contatoId={contatoClienteId}
+            aoMudarEndereco={setEnderecoEntregaId} aoMudarContato={setContatoClienteId} erroEndereco={e("enderecoEntregaId")} erroContato={e("contatoClienteId")} />}
           {!edicao && !cliente && <p className="mt-2 text-xs text-texto-fraco">O orçamento só pode ser criado para um cliente já cadastrado.</p>}
         </Cartao>
 
@@ -251,6 +268,7 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
               const p = `itens[${idx}].`;
               const totalItem = c?.itens[idx]?.valorTotal;
               const produtoCatalogo = catalogoDisponivel.find(x => x.id === item.produtoId);
+              const registrado = orcamento?.itens.find(x => x.id === item.id);
               const precoSugerido = produtoCatalogo?.precoVenda;
               const precoAlterado = precoSugerido != null && paraNumero(item.valorUnitario) !== precoSugerido;
               return (
@@ -266,8 +284,8 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                         selecionarProduto(item.chave, catalogoDisponivel.find(x => x.id === ev.target.value));
                       }}>
                         <option value="">Selecione o produto</option>
-                        {item.produtoId && !produtoCatalogo && <option value={item.produtoId}>{orcamento?.itens.find(x => x.id === item.id)?.produtoNome ?? "Produto registrado"} (fora do catálogo ativo)</option>}
-                        {catalogoDisponivel.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                        {item.produtoId && !produtoCatalogo && <option value={item.produtoId}>{registrado ? comReferencia(registrado.produtoReferencia, registrado.produtoNome) : "Produto registrado"} (fora do catálogo ativo)</option>}
+                        {catalogoDisponivel.map((x) => <option key={x.id} value={x.id}>{comReferencia(x.referencia, x.nome)}</option>)}
                       </Selecao>
                     </Campo>
                     <div className="md:col-span-2"><Botao variante="secundaria" tamanho="sm" onClick={() => setProdutoNovoEm(item.chave)}>Novo produto neste item</Botao></div>
@@ -300,10 +318,16 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                           {[...new Set([...(opcoes.data?.tiposPersonalizacao ?? []), ...(item.tipoPersonalizacao ? [item.tipoPersonalizacao] : [])])].map((t) => <option key={t}>{t}</option>)}
                         </Selecao>
                       </Campo>
-                      <Campo rotulo="Cor da peça" obrigatorio erro={e(p + "corPeca")}><Entrada value={item.corPeca} maxLength={50} invalido={!!e(p + "corPeca")} onChange={(ev) => atualizarItem(item.chave, { corPeca: ev.target.value })} /></Campo>
-                      <Campo rotulo="Cores da arte" erro={e(p + "coresArte")}><Entrada value={item.coresArte} maxLength={100} placeholder="Ex.: 2 cores (branco e laranja)" onChange={(ev) => atualizarItem(item.chave, { coresArte: ev.target.value })} /></Campo>
+                      <SelecaoOpcao id={`${item.chave}-cor-peca`} tipo="CorPeca" rotulo="Cor da peça" obrigatorio limite={50} ativas={ativasDo("CorPeca")} carregada={!!listas.data}
+                        valor={{ opcaoId: item.corPecaOpcaoId, texto: item.corPeca }} erro={e(p + "corPeca") ?? e(p + "corPecaOpcaoId")}
+                        aoMudar={(v) => atualizarItem(item.chave, { corPecaOpcaoId: v.opcaoId, corPeca: v.texto })} />
+                      <SelecaoOpcao id={`${item.chave}-cores-arte`} tipo="CorArte" rotulo="Cores da arte" limite={100} ativas={ativasDo("CorArte")} carregada={!!listas.data}
+                        valor={{ opcaoId: item.corArteOpcaoId, texto: item.coresArte }} erro={e(p + "coresArte") ?? e(p + "corArteOpcaoId")}
+                        aoMudar={(v) => atualizarItem(item.chave, { corArteOpcaoId: v.opcaoId, coresArte: v.texto })} />
                       <Campo rotulo="Medidas" erro={e(p + "medidas")}><Entrada value={item.medidas} maxLength={100} placeholder="Ex.: 9 × 5 cm" onChange={(ev) => atualizarItem(item.chave, { medidas: ev.target.value })} /></Campo>
-                      <Campo rotulo="Local de aplicação" erro={e(p + "localAplicacao")}><Entrada value={item.localAplicacao} maxLength={100} placeholder="Ex.: peito esquerdo" onChange={(ev) => atualizarItem(item.chave, { localAplicacao: ev.target.value })} /></Campo>
+                      <SelecaoOpcao id={`${item.chave}-local-aplicacao`} tipo="LocalAplicacao" rotulo="Local de aplicação" limite={100} ativas={ativasDo("LocalAplicacao")} carregada={!!listas.data}
+                        valor={{ opcaoId: item.localAplicacaoOpcaoId, texto: item.localAplicacao }} erro={e(p + "localAplicacao") ?? e(p + "localAplicacaoOpcaoId")}
+                        aoMudar={(v) => atualizarItem(item.chave, { localAplicacaoOpcaoId: v.opcaoId, localAplicacao: v.texto })} />
                       <Campo rotulo="Referência da arte" erro={e(p + "referenciaArte")}><Entrada value={item.referenciaArte} maxLength={500} onChange={(ev) => atualizarItem(item.chave, { referenciaArte: ev.target.value })} /></Campo>
                       <Campo rotulo="Observações técnicas" erro={e(p + "observacoesTecnicas")} className="md:col-span-3">
                         <AreaTexto value={item.observacoesTecnicas} maxLength={2000} className="min-h-[60px]" placeholder="Grade de tamanhos, acabamento, cuidados de produção..." onChange={(ev) => atualizarItem(item.chave, { observacoesTecnicas: ev.target.value })} />
