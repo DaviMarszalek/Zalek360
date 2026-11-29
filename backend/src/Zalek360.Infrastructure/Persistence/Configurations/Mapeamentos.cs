@@ -24,6 +24,16 @@ internal static class Busca
         b.HasIndex(coluna).HasMethod("gin").HasOperators("gin_trgm_ops");
 }
 
+/// <summary>Referências dos itens às listas gerenciáveis (item 9): FK opcional, ON DELETE RESTRICT (opção usada só é inativada).</summary>
+internal static class Opcoes
+{
+    public static void Referenciar<T>(EntityTypeBuilder<T> b, params System.Linq.Expressions.Expression<Func<T, object?>>[] colunas) where T : class
+    {
+        foreach (var coluna in colunas)
+            b.HasOne<OpcaoCatalogo>().WithMany().HasForeignKey(coluna).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class UsuarioMap : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> b)
@@ -78,6 +88,8 @@ internal sealed class MateriaPrimaMap : IEntityTypeConfiguration<MateriaPrima>
         b.Property(x => x.Versao).IsConcurrencyToken();
         b.Property(x => x.BuscaNormalizada).IsRequired().HasDefaultValue(string.Empty);
         b.Property(x => x.Referencia).HasMaxLength(Domain.Common.Referencias.TamanhoMaximo).IsRequired();
+        b.Property(x => x.Categoria).HasMaxLength(50);
+        b.HasOne<OpcaoCatalogo>().WithMany().HasForeignKey(x => x.CategoriaOpcaoId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.Nome).IsUnique();
         b.HasIndex(x => x.Referencia).IsUnique();
         Busca.Indexar(b, x => x.BuscaNormalizada);
@@ -296,6 +308,7 @@ internal sealed class ItemOrcamentoMap : IEntityTypeConfiguration<ItemOrcamento>
         b.Property(x => x.ObservacoesTecnicas).HasMaxLength(2000);
 
         b.HasOne<Produto>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
+        Opcoes.Referenciar(b, x => x.CorPecaOpcaoId, x => x.CorArteOpcaoId, x => x.LocalAplicacaoOpcaoId);
         // Item removido na edição: anexos voltam a ser "pendentes" (FK nula) e são limpos pela rotina de limpeza.
         b.HasMany(x => x.Anexos).WithOne().HasForeignKey(a => a.ItemOrcamentoId).OnDelete(DeleteBehavior.SetNull);
         b.Navigation(x => x.Anexos).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -414,6 +427,7 @@ internal sealed class ItemPedidoMap : IEntityTypeConfiguration<ItemPedido>
 
         b.HasOne<Produto>().WithMany().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<ItemOrcamento>().WithMany().HasForeignKey(x => x.ItemOrcamentoOrigemId).OnDelete(DeleteBehavior.Restrict);
+        Opcoes.Referenciar(b, x => x.CorPecaOpcaoId, x => x.CorArteOpcaoId, x => x.LocalAplicacaoOpcaoId);
         b.HasMany(x => x.Anexos).WithOne().HasForeignKey(a => a.ItemPedidoId).OnDelete(DeleteBehavior.Restrict);
         b.Navigation(x => x.Anexos).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.HasIndex(x => x.PedidoId);

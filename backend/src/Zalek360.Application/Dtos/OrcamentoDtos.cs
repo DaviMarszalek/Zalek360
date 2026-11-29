@@ -16,7 +16,11 @@ public sealed record ItemOrcamentoRequest(
     string? LocalAplicacao,
     string? ReferenciaArte,
     string? ObservacoesTecnicas,
-    IReadOnlyList<Guid>? AnexoIds);
+    IReadOnlyList<Guid>? AnexoIds,
+    /// <summary>Item 9. Com id: o texto passa a ser o nome da opção ativa do tipo (senão 400). Sem id: o texto é aceito e associado à opção ativa de mesma chave, se existir.</summary>
+    Guid? CorPecaOpcaoId = null,
+    Guid? CorArteOpcaoId = null,
+    Guid? LocalAplicacaoOpcaoId = null);
 
 /// <summary>Os totais NÃO fazem parte do contrato de entrada: o backend sempre recalcula (evita overposting).</summary>
 public sealed record OrcamentoRequest(

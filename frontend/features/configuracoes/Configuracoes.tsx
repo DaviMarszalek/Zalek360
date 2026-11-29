@@ -9,7 +9,7 @@ import { configuracoesService } from "@/services";
 import { erroDaApi } from "@/lib/api";
 import type { OpcaoCatalogo, OpcaoCatalogoRequisicao, TipoOpcaoCatalogo } from "@/types/api";
 
-const tipos: Record<TipoOpcaoCatalogo, string> = { CategoriaProduto: "Categorias de produtos", TipoPersonalizacao: "Tipos de personalização", CondicaoPagamento: "Condições de pagamento", MotivoDecisao: "Motivos de decisão" };
+const tipos: Record<TipoOpcaoCatalogo, string> = { CategoriaProduto: "Categorias de produtos", TipoPersonalizacao: "Tipos de personalização", CondicaoPagamento: "Condições de pagamento", MotivoDecisao: "Motivos de decisão", CorPeca: "Cores da peça", CorArte: "Cores da arte", LocalAplicacao: "Locais de aplicação", CategoriaMateriaPrima: "Categorias de matérias-primas" };
 
 function FormularioOpcao({ opcao, tipo, aoSalvar }: { opcao?: OpcaoCatalogo; tipo: TipoOpcaoCatalogo; aoSalvar: () => Promise<void> }) {
   const [nome, setNome] = useState(opcao?.nome ?? "");

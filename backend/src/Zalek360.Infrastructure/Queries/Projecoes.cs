@@ -23,7 +23,8 @@ internal static class Projecoes
     public static ContatoClienteDto Contato(ContatoCliente c) => new(c.Id, c.Nome, c.Cargo, c.Telefone, c.WhatsApp, c.Email, c.Principal, c.Ordem);
 
     public static PersonalizacaoDto Personalizacao(ItemOrcamento i) => new(
-        i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas);
+        i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas,
+        i.CorPecaOpcaoId, i.CorArteOpcaoId, i.LocalAplicacaoOpcaoId);
 
     public static ItemDetalheDto Item(ItemOrcamento i) => new(
         i.Id, i.Ordem, i.ProdutoId, i.ProdutoNome, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorPersonalizacaoUnitario,
@@ -33,7 +34,8 @@ internal static class Projecoes
     public static ItemDetalheDto Item(ItemPedido i) => new(
         i.Id, i.Ordem, i.ProdutoId, i.ProdutoNome, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorPersonalizacaoUnitario,
         i.SubtotalProduto, i.TotalPersonalizacao, i.ValorTotal,
-        new PersonalizacaoDto(i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas),
+        new PersonalizacaoDto(i.TipoPersonalizacao, i.CorPeca, i.CoresArte, i.Medidas, i.LocalAplicacao, i.ReferenciaArte, i.ObservacoesTecnicas,
+            i.CorPecaOpcaoId, i.CorArteOpcaoId, i.LocalAplicacaoOpcaoId),
         i.Anexos.OrderBy(a => a.CriadoEm).Select(AnexoService.Mapear).ToList(), i.ProdutoReferencia);
 
     /// <summary>Materializa eventos de histórico e resolve números de orçamento/pedido em uma segunda consulta.</summary>

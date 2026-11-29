@@ -121,6 +121,9 @@ internal sealed class ProdutoRepository : IProdutoRepository
     public async Task<IReadOnlyList<Produto>> ObterPorIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         ids.Count == 0 ? Array.Empty<Produto>() : await _db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(IReadOnlyCollection<TipoOpcaoCatalogo> tipos, CancellationToken ct) =>
+        await _db.OpcoesCatalogo.AsNoTracking().Where(o => tipos.Contains(o.Tipo)).OrderBy(o => o.Ordem).ThenBy(o => o.Nome).ToListAsync(ct);
+
     public Task<bool> NomeProdutoExisteAsync(string nome, CancellationToken ct) =>
         _db.Produtos.AnyAsync(p => p.Nome.ToLower() == nome.Trim().ToLower(), ct);
 

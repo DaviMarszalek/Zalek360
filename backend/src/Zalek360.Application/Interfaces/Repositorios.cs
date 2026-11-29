@@ -28,6 +28,8 @@ public interface IProdutoRepository
     Task<IReadOnlyList<Produto>> ObterPorIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<bool> NomeProdutoExisteAsync(string nome, CancellationToken ct);
     void Adicionar(Produto produto);
+    /// <summary>Opções (ativas e inativas) das listas gerenciáveis dos tipos informados.</summary>
+    Task<IReadOnlyList<OpcaoCatalogo>> OpcoesAsync(IReadOnlyCollection<TipoOpcaoCatalogo> tipos, CancellationToken ct);
 }
 
 public interface IOrcamentoRepository

@@ -20,7 +20,8 @@ public sealed class ConfiguracaoCatalogoService(IGestaoCatalogoRepository repo, 
         if (atual is not null) Concorrencia.VerificarVersao(atual.Versao, r.Versao);
         var e = new Dictionary<string, string[]>();
         if (!Enum.IsDefined(r.Tipo) || atual is not null && atual.Tipo != r.Tipo) e["tipo"] = ["Selecione um tipo válido; o tipo de uma opção existente não pode ser alterado."];
-        var limite = r.Tipo == TipoOpcaoCatalogo.CategoriaProduto ? 50 : 100;
+        // Limites dos campos que guardam o texto da opção: categoria de produto/matéria-prima e cor da peça têm 50 caracteres.
+        var limite = r.Tipo is TipoOpcaoCatalogo.CategoriaProduto or TipoOpcaoCatalogo.CategoriaMateriaPrima or TipoOpcaoCatalogo.CorPeca ? 50 : 100;
         if (string.IsNullOrWhiteSpace(r.Nome) || r.Nome.Trim().Length > limite) e["nome"] = [$"Informe um nome com até {limite} caracteres."];
         if (r.Ordem < 0 || r.Ordem > 9999) e["ordem"] = ["Informe uma ordem entre 0 e 9999."];
         if (e.Count > 0) throw new ValidacaoException(CodigosErro.Validacao, "Revise a opção.", e);

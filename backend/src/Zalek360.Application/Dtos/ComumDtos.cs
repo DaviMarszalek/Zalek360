@@ -43,7 +43,8 @@ public sealed record ClienteCardDto(
 
 public sealed record PersonalizacaoDto(
     string TipoPersonalizacao, string CorPeca, string? CoresArte, string? Medidas,
-    string? LocalAplicacao, string? ReferenciaArte, string? ObservacoesTecnicas);
+    string? LocalAplicacao, string? ReferenciaArte, string? ObservacoesTecnicas,
+    Guid? CorPecaOpcaoId = null, Guid? CorArteOpcaoId = null, Guid? LocalAplicacaoOpcaoId = null);
 
 public sealed record ItemDetalheDto(
     Guid Id, int Ordem, Guid ProdutoId, string ProdutoNome, string? Descricao, int Quantidade,
