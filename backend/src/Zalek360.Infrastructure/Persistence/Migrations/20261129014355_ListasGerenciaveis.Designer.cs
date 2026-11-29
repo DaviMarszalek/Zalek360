@@ -331,13 +331,13 @@ namespace Zalek360.Infrastructure.Persistence.Migrations
                         .HasColumnName("principal");
 
                     b.Property<string>("Telefone")
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
                         .HasColumnName("telefone");
 
                     b.Property<string>("WhatsApp")
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
                         .HasColumnName("whatsapp");
 
                     b.HasKey("Id")

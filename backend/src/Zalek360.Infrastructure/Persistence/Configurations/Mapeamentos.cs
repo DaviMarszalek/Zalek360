@@ -521,8 +521,9 @@ internal sealed class ContatoClienteMap : IEntityTypeConfiguration<ContatoClient
         b.HasKey(x => x.Id);
         b.Property(x => x.Nome).HasMaxLength(100);
         b.Property(x => x.Cargo).HasMaxLength(60);
-        b.Property(x => x.Telefone).HasMaxLength(11);
-        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(11);
+        // 15 como em clientes.telefone/whatsapp (origem da cópia na migration); o domínio grava 10–11 dígitos.
+        b.Property(x => x.Telefone).HasMaxLength(15);
+        b.Property(x => x.WhatsApp).HasColumnName("whatsapp").HasMaxLength(15);
         b.Property(x => x.Email).HasMaxLength(150);
         b.Property(x => x.Principal).ValueGeneratedNever();
         b.HasIndex(x => x.ClienteId).IsUnique().HasFilter("principal");
