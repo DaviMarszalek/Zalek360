@@ -27,6 +27,14 @@ public sealed class OpcoesCatalogoController(ConfiguracaoCatalogoService service
 {
     [HttpGet]
     public Task<IReadOnlyList<OpcaoCatalogoDto>> Ativas(CancellationToken ct) => service.ListarAsync(true, ct);
+
+    /// <summary>"Cadastrar nova opção" no orçamento (CorPeca, CorArte, LocalAplicacao): 201 criada; 200 se já existia ativa (mesma chave).</summary>
+    [HttpPost]
+    public async Task<ActionResult<OpcaoCatalogoDto>> Cadastrar(NovaOpcaoRequest r, CancellationToken ct)
+    {
+        var (opcao, criada) = await service.CadastrarNoOrcamentoAsync(r, ct);
+        return criada ? StatusCode(201, opcao) : Ok(opcao);
+    }
 }
 
 [ApiController]

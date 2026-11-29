@@ -12,7 +12,10 @@ import { configuracoesService } from "@/services";
 import { erroDaApi } from "@/lib/api";
 import type { OpcaoCatalogo, OpcaoCatalogoRequisicao, TipoOpcaoCatalogo } from "@/types/api";
 
-const tipos: Record<TipoOpcaoCatalogo, string> = { CategoriaProduto: "Categorias de produtos", TipoPersonalizacao: "Tipos de personalização", CondicaoPagamento: "Condições de pagamento", MotivoDecisao: "Motivos de decisão", CorPeca: "Cores da peça", CorArte: "Cores da arte", LocalAplicacao: "Locais de aplicação", CategoriaMateriaPrima: "Categorias de matérias-primas" };
+const tipos: Record<TipoOpcaoCatalogo, string> = { CategoriaProduto: "Categorias de produtos", TipoPersonalizacao: "Tipos de personalização", CondicaoPagamento: "Condições de pagamento", MotivoDecisao: "Motivos de decisão", CorPeca: "Cores da peça", CorArte: "Cores da arte", LocalAplicacao: "Locais de aplicação", CategoriaMateriaPrima: "Categorias de matéria-prima" };
+
+/** Mesmo limite do backend: categorias e cor da peça guardam até 50 caracteres; os demais, 100. */
+const limiteNome = (tipo: TipoOpcaoCatalogo) => ["CategoriaProduto", "CategoriaMateriaPrima", "CorPeca"].includes(tipo) ? 50 : 100;
 
 function FormularioOpcao({ opcao, tipo, aoSalvar }: { opcao?: OpcaoCatalogo; tipo: TipoOpcaoCatalogo; aoSalvar: () => Promise<void> }) {
   const [nome, setNome] = useState(opcao?.nome ?? "");
@@ -25,7 +28,7 @@ function FormularioOpcao({ opcao, tipo, aoSalvar }: { opcao?: OpcaoCatalogo; tip
   const erro = salvar.isError ? erroDaApi(salvar.error) : null;
   return <form className="space-y-4" onSubmit={ev => { ev.preventDefault(); salvar.mutate(); }}>
     {erro && <Aviso tipo="erro">{erro.message}</Aviso>}
-    <Campo rotulo="Nome da opção" htmlFor="opcao-nome" erro={erro?.errors.nome?.[0]}><Entrada id="opcao-nome" value={nome} maxLength={tipo === "CategoriaProduto" ? 50 : 100} onChange={ev => setNome(ev.target.value)} /></Campo>
+    <Campo rotulo="Nome da opção" htmlFor="opcao-nome" erro={erro?.errors.nome?.[0]}><Entrada id="opcao-nome" value={nome} maxLength={limiteNome(tipo)} onChange={ev => setNome(ev.target.value)} /></Campo>
     <Campo rotulo="Ordem de exibição" htmlFor="opcao-ordem" erro={erro?.errors.ordem?.[0]}><Entrada id="opcao-ordem" type="number" min={0} max={9999} step={1} value={ordem} onChange={ev => setOrdem(Number(ev.target.value))} /></Campo>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ativo} onChange={ev => setAtivo(ev.target.checked)} />Opção ativa</label>
     <p className="text-sm text-texto-fraco">Desativar retira a opção das novas seleções. Os valores já registrados em produtos, orçamentos e pedidos são preservados.</p>
@@ -43,7 +46,9 @@ export function Configuracoes() {
   const { data: usuario, isPending } = useUsuarioAtual();
   const admin = usuario?.perfil === "Administrador";
   const q = useQuery({ queryKey: ["configuracoes", "opcoes"], queryFn: configuracoesService.opcoes, enabled: admin && aba === "opcoes" });
-  const [tipo, setTipo] = useState<TipoOpcaoCatalogo>("CategoriaProduto");
+  // `?grupo=` abre direto um grupo (ex.: "Gerenciar categorias" no Estoque).
+  const grupoUrl = params.get("grupo");
+  const [tipo, setTipo] = useState<TipoOpcaoCatalogo>(grupoUrl && grupoUrl in tipos ? grupoUrl as TipoOpcaoCatalogo : "CategoriaProduto");
   const [edicao, setEdicao] = useState<OpcaoCatalogo | "nova" | null>(null);
   if (isPending) return <Carregando />;
   if (!admin) return <Aviso tipo="erro" titulo="Acesso restrito">Somente o Administrador pode acessar as configurações.</Aviso>;

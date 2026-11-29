@@ -30,6 +30,10 @@ export interface ProdutoRequisicao { nome: string; categoria: string; descricaoB
 export type TipoOpcaoCatalogo = "TipoPersonalizacao" | "CondicaoPagamento" | "MotivoDecisao" | "CategoriaProduto" | "CorPeca" | "CorArte" | "LocalAplicacao" | "CategoriaMateriaPrima";
 export interface OpcaoCatalogo { id: string; tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao: number }
 export interface OpcaoCatalogoRequisicao { tipo: TipoOpcaoCatalogo; nome: string; ativo: boolean; ordem: number; versao?: number }
+/** Item 9: tipos que podem ser cadastrados direto no orçamento (POST /api/catalogo/opcoes). */
+export type TipoOpcaoOrcamento = "CorPeca" | "CorArte" | "LocalAplicacao";
+/** 201 = criada; 200 = já existia ativa com a mesma chave (devolve a existente); 409 = existe inativa. */
+export interface NovaOpcaoRequisicao { tipo: TipoOpcaoOrcamento; nome: string }
 export interface MateriaPrima { id: string; nome: string; unidade: string; quantidadeDisponivel: number; estoqueMinimo: number; quantidadeAReceber: number; quantidadeReservada: number; ativo: boolean; saldoDisponivel: number; quantidadePendente: number; noMinimo: boolean; faltaComprar: number; abaixoDoMinimo: boolean; quantidadeSugerida: number; referencia?: string | null; categoria?: string | null; categoriaOpcaoId?: string | null }
 /** Vazia na criação = gerar (MP-0001); vazia na edição = manter. */
 export interface MateriaPrimaRequisicao { nome: string; unidade?: string; quantidadeDisponivel: number; estoqueMinimo: number; referencia?: string | null;

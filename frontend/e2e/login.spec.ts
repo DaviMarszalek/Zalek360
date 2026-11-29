@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { garantirOpcao } from "./apoio";
 
 const usuarios = [
   { perfil: "Administrador", email: "admin@zalekpersonalizados.com.br" },
@@ -33,6 +34,7 @@ test("Gestor cadastra cliente, cria e edita orçamento completo e recebe 403 em 
   await page.getByRole("textbox", { name: "Senha" }).fill("Zalek@2026");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  const preta = await garantirOpcao(page, "CorPeca", "Preta");
 
   const menu = page.getByRole("navigation", { name: "Menu principal" });
   for (const modulo of ["Configurações", "Usuários"])
@@ -74,7 +76,7 @@ test("Gestor cadastra cliente, cria e edita orçamento completo e recebe 403 em 
   await campo("Quantidade").getByRole("textbox").fill("2");
   await campo("Valor unitário (R$)").getByRole("textbox").fill("25,00");
   await campo("Tipo de personalização").getByRole("combobox").selectOption({ index: 1 });
-  await campo("Cor da peça").getByRole("textbox").fill("Preta");
+  await campo("Cor da peça").getByRole("combobox").selectOption(preta.id);
   await campo("Condição de pagamento").getByRole("combobox").selectOption("");
   const orcamentoSalvo = page.waitForResponse(r => r.url().endsWith("/api/orcamentos") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Salvar orçamento", exact: true }).click();

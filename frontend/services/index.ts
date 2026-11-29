@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import axios from "axios";
 import type {
-  CanalProposta, EnvioProposta, ModeloProposta, PreparacaoProposta, EnviarPropostaRequest, AnaliseOrcamento, AnaliseOrcamentoRequest, OpcaoCatalogo, OpcaoCatalogoRequisicao, Anexo, Calculo, ClienteDetalhe, ClienteListaItem, ClienteRequisicao, ClienteVisaoGeral, Contato, Dashboard, DecisaoResultado,
+  CanalProposta, EnvioProposta, ModeloProposta, PreparacaoProposta, EnviarPropostaRequest, AnaliseOrcamento, AnaliseOrcamentoRequest, OpcaoCatalogo, OpcaoCatalogoRequisicao, NovaOpcaoRequisicao, Anexo, Calculo, ClienteDetalhe, ClienteListaItem, ClienteRequisicao, ClienteVisaoGeral, Contato, Dashboard, DecisaoResultado,
   HistoricoEvento, ItemDetalhe, ListaComContagem, ListaFiltrada, LoginResposta, MeioContato, ObservacaoCliente, OpcoesOrcamento,
   OrcamentoDetalhe, OrcamentoListaItem, OrcamentoRequisicao, OrcamentoResumo, Pagina, PedidoDetalhe, PedidoListaItem, PedidoResumo,
   CompraMateriaPrima, FichaTecnica, MateriaPrima, MateriaPrimaRequisicao, MateriaisPedido, PendenciaEstoquePedido, MovimentoMateriaPrima, Produto, ProdutoFichaTecnica, ProdutoRequisicao, ResultadoDecisao, SituacaoCompraMateriaPrima, SituacaoOrcamento, SituacaoPedido, TipoPessoa, Usuario, VerificacaoDocumento,
@@ -144,6 +144,7 @@ export const catalogoService = {
   situacaoProduto: (id: string, ativo: boolean, versao?: number) => api.patch<Produto>(`/produtos/${id}/status`, { ativo, versao }).then(r => r.data),
   excluirProduto: (id: string, versao?: number) => api.delete(`/produtos/${id}`, { params: { versao } }),
   opcoesAtivas: () => api.get<OpcaoCatalogo[]>("/catalogo/opcoes").then(r => r.data),
+  cadastrarOpcao: (dados: NovaOpcaoRequisicao) => api.post<OpcaoCatalogo>("/catalogo/opcoes", dados).then(r => r.data),
   produtos: () => api.get<Produto[]>("/produtos").then((r) => r.data),
   criarProduto: (dados: ProdutoRequisicao) => api.post<Produto>("/produtos", dados).then((r) => r.data),
   opcoes: () => api.get<OpcoesOrcamento>("/produtos/opcoes").then((r) => r.data),
