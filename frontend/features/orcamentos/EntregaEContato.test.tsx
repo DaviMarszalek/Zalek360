@@ -19,6 +19,7 @@ vi.mock("@/hooks", () => ({
 vi.mock("@/services", () => ({
   anexosService: { enviar: vi.fn(), remover: vi.fn(), url: vi.fn() },
   clientesService: { obter: mocks.obter },
+  catalogoService: { opcoesAtivas: vi.fn(async () => []), cadastrarOpcao: vi.fn() },
   orcamentosService: {
     calcular: vi.fn(async () => ({ itens: [], quantidadeItens: 0, totalUnidades: 0, subtotalProdutos: 0, valorPersonalizacao: 0, desconto: 0, valorTotal: 0, descontoExcedeValor: false })),
     analisar: vi.fn(async () => ({ receita: 0, custoTotal: null, margemValor: null, margemPercentual: null, completa: false, itens: [] })),
