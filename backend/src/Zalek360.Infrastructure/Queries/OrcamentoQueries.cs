@@ -133,13 +133,22 @@ internal sealed class OrcamentoQueries : IOrcamentoQueries
             ? new DecisaoDto(d.Resultado, d.MeioContato, d.DataHora, d.Motivo, d.Observacao,
                 d.Automatica ? "Sistema" : d.RegistradoPor?.Nome ?? "—", d.Automatica)
             : null;
+        // Selecionados no orçamento ou, sem seleção, os principais do cliente.
+        var endereco = await _db.EnderecosCliente.AsNoTracking()
+            .Where(e => e.ClienteId == o.ClienteId && (o.EnderecoEntregaId == null ? e.Principal : e.Id == o.EnderecoEntregaId))
+            .FirstOrDefaultAsync(ct);
+        var contato = await _db.ContatosCliente.AsNoTracking()
+            .Where(c => c.ClienteId == o.ClienteId && (o.ContatoClienteId == null ? c.Principal : c.Id == o.ContatoClienteId))
+            .FirstOrDefaultAsync(ct);
 
         return new OrcamentoDetalheDto(
             o.Id, o.Numero, o.Situacao, Projecoes.Card(o.Cliente!), o.DataOrcamento, o.CriadoEm, o.Validade,
             o.PrazoEstimadoDiasUteis, previsao, o.CondicaoPagamento, o.ObservacoesComerciais, o.ResponsavelId,
             o.Responsavel?.Nome ?? "—", itens,
             new ResumoFinanceiroDto(itens.Count, itens.Sum(i => i.Quantidade), o.SubtotalProdutos, o.ValorPersonalizacao, o.Desconto, o.ValorTotal),
-            decisao, pedido, o.AguardandoRetornoDesde, o.DataUltimaEdicao, o.PodeSerEditado, o.Versao);
+            decisao, pedido, o.AguardandoRetornoDesde, o.DataUltimaEdicao, o.PodeSerEditado, o.Versao,
+            endereco is null ? null : Projecoes.Endereco(endereco), contato is null ? null : Projecoes.Contato(contato),
+            o.EnderecoEntregaId, o.ContatoClienteId);
     }
 
     public async Task<IReadOnlyList<ItemDetalheDto>> ListarItensAsync(Guid id, CancellationToken ct)

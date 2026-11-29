@@ -61,6 +61,7 @@ public sealed class OrcamentoService
     {
         var erros = new ColetorErros();
         await ValidarClienteEUsuarioAtualAsync(request, erros, ct);
+        if (request.ClienteId is { } clienteNovo) await ValidarEnderecoEContatoAsync(clienteNovo, request, erros, ct);
         var itens = await MontarItensAsync(request.Itens ?? Array.Empty<ItemOrcamentoRequest>(), null, erros, ct);
         var dados = MapearDadosComerciais(request);
         var hoje = _clock.HojeLocal;
@@ -71,6 +72,7 @@ public sealed class OrcamentoService
         var numero = await _numerador.ProximoNumeroOrcamentoAsync(ct);
         var orcamento = Orcamento.Criar(numero, request.ClienteId!.Value, _usuario.Id, hoje, dados, itens,
             _clock.AgoraUtc, _usuario.Id);
+        orcamento.DefinirEnderecoEContato(request.EnderecoEntregaId, request.ContatoClienteId);
         _orcamentos.Adicionar(orcamento);
         await _uow.SaveChangesAsync(ct);
         return await _consultas.ObterDetalheAsync(orcamento.Id, ct);
@@ -86,12 +88,14 @@ public sealed class OrcamentoService
         var erros = new ColetorErros();
         if (request.ClienteId is { } clienteId && clienteId != orcamento.ClienteId)
             erros.Adicionar("clienteId", "O cliente de um orçamento não pode ser trocado. Crie um novo orçamento para outro cliente.");
+        await ValidarEnderecoEContatoAsync(orcamento.ClienteId, request, erros, ct);
         var itens = await MontarItensAsync(request.Itens ?? Array.Empty<ItemOrcamentoRequest>(), orcamento, erros, ct);
         var dados = MapearDadosComerciais(request);
         erros.Mesclar(Orcamento.Validar(orcamento.DataOrcamento, dados, itens));
         LancarSeInvalido(erros, itens.Count);
 
         orcamento.Atualizar(orcamento.ResponsavelId, dados, itens, _clock.AgoraUtc, _usuario.Id);
+        orcamento.DefinirEnderecoEContato(request.EnderecoEntregaId, request.ContatoClienteId);
         await _uow.SaveChangesAsync(ct);
         return await _consultas.ObterDetalheAsync(id, ct);
     }
@@ -179,6 +183,15 @@ public sealed class OrcamentoService
         var usuarioAtual = await _usuarios.ObterPorIdAsync(_usuario.Id, ct);
         if (usuarioAtual is null || !usuarioAtual.Ativo)
             erros.Adicionar("responsavelId", "O usuário autenticado não está disponível como responsável.");
+    }
+
+    /// <summary>Endereço de entrega e contato escolhidos precisam ser do cliente do orçamento (item 1).</summary>
+    private async Task ValidarEnderecoEContatoAsync(Guid clienteId, OrcamentoRequest request, ColetorErros erros, CancellationToken ct)
+    {
+        if (request.EnderecoEntregaId is null && request.ContatoClienteId is null) return;
+        var (endereco, contato) = await _clientes.PertencemAoClienteAsync(clienteId, request.EnderecoEntregaId, request.ContatoClienteId, ct);
+        if (!endereco) erros.Adicionar("enderecoEntregaId", "Escolha um endereço cadastrado para este cliente.");
+        if (!contato) erros.Adicionar("contatoClienteId", "Escolha um contato cadastrado para este cliente.");
     }
 
     private async Task<List<DadosItemOrcamento>> MontarItensAsync(

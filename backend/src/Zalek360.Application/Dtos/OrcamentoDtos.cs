@@ -28,7 +28,10 @@ public sealed record OrcamentoRequest(
     string? ObservacoesComerciais,
     decimal? Desconto,
     IReadOnlyList<ItemOrcamentoRequest>? Itens,
-    int? Versao);
+    int? Versao,
+    /// <summary>Endereço/contato do cliente (devem pertencer a ele → senão 400); null = principal.</summary>
+    Guid? EnderecoEntregaId = null,
+    Guid? ContatoClienteId = null);
 
 public sealed record CalculoItemRequest(int? Quantidade, decimal? ValorUnitario, decimal? ValorPersonalizacaoUnitario);
 
@@ -75,7 +78,12 @@ public sealed record OrcamentoDetalheDto(
     DateTime? AguardandoRetornoDesde,
     DateTime? DataUltimaEdicao,
     bool PodeSerEditado,
-    int Versao);
+    int Versao,
+    /// <summary>Selecionados no orçamento ou, sem seleção, os principais do cliente (null se o cliente não tiver).</summary>
+    EnderecoClienteDto? EnderecoEntrega = null,
+    ContatoClienteDto? ContatoCliente = null,
+    Guid? EnderecoEntregaId = null,
+    Guid? ContatoClienteId = null);
 
 public sealed record AguardandoRetornoRequest(MeioContato? MeioApresentacao, int? Versao);
 

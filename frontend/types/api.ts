@@ -66,12 +66,23 @@ export interface ClienteDetalhe {
   id: string; tipoPessoa: TipoPessoa; documento: string; nomeRazaoSocial: string; nomeFantasia: string | null; inscricaoEstadual: string | null; nomeExibicao: string;
   contatoNome: string | null; contatoCargo: string | null; telefone: string | null; whatsApp: string | null; email: string | null;
   endereco: Endereco; criadoEm: string; totalOrcamentos: number; totalPedidos: number; versao: number;
+  /** Item 1: todos os endereços e contatos, por ordem; os campos planos acima espelham os principais. */
+  enderecos?: EnderecoCliente[]; contatos?: ContatoCliente[];
 }
+
+export type TipoEnderecoCliente = "Principal" | "Entrega" | "Cobranca" | "Outro";
+export interface EnderecoCliente { id: string; tipo: TipoEnderecoCliente; apelido: string | null; cep: string | null; logradouro: string | null; numero: string | null; complemento: string | null; bairro: string | null; cidade: string | null; uf: string | null; principal: boolean; ordem: number }
+export interface ContatoCliente { id: string; nome: string | null; cargo: string | null; telefone: string | null; whatsApp: string | null; email: string | null; principal: boolean; ordem: number }
+/** id nulo = novo item; itens ausentes da lista são removidos; sem principal marcado, o primeiro vira principal. */
+export interface EnderecoClienteRequisicao { id?: string | null; tipo?: TipoEnderecoCliente | null; apelido?: string | null; cep?: string | null; logradouro?: string | null; numero?: string | null; complemento?: string | null; bairro?: string | null; cidade?: string | null; uf?: string | null; principal: boolean }
+export interface ContatoClienteRequisicao { id?: string | null; nome?: string | null; cargo?: string | null; telefone?: string | null; whatsApp?: string | null; email?: string | null; principal: boolean }
 
 export interface ClienteRequisicao {
   tipoPessoa: TipoPessoa | null; documento: string; nomeRazaoSocial: string; nomeFantasia: string; inscricaoEstadual: string; contatoNome: string; contatoCargo: string;
   telefone: string; whatsApp: string; email: string; cep: string; logradouro: string; numero: string; complemento: string; bairro: string;
   cidade: string; uf: string; observacaoInicial?: string; versao?: number;
+  /** Item 1. Omitidas/null: os campos planos montam o principal. Informadas: campos planos de endereço/contato ignorados; erros em enderecos[i].campo / contatos[i].campo. */
+  enderecos?: EnderecoClienteRequisicao[] | null; contatos?: ContatoClienteRequisicao[] | null;
 }
 
 export interface ClienteExistente { id: string; nome: string; tipoPessoa: TipoPessoa; documento: string; cidade: string | null; ultimoOrcamentoNumero: number | null }
@@ -115,6 +126,8 @@ export interface OrcamentoDetalhe {
   prazoEstimadoDiasUteis: number; previsaoEntrega: string; condicaoPagamento: string | null; observacoesComerciais: string | null;
   responsavelId: string; responsavel: string; itens: ItemDetalhe[]; resumo: ResumoFinanceiro; decisao: Decisao | null;
   pedido: PedidoVinculado | null; aguardandoRetornoDesde: string | null; dataUltimaEdicao: string | null; podeSerEditado: boolean; versao: number;
+  /** Selecionados no orçamento ou, sem seleção (ids nulos), os principais do cliente. */
+  enderecoEntrega?: EnderecoCliente | null; contatoCliente?: ContatoCliente | null; enderecoEntregaId?: string | null; contatoClienteId?: string | null;
 }
 
 export interface ItemOrcamentoRequisicao {
@@ -126,6 +139,8 @@ export interface ItemOrcamentoRequisicao {
 export interface OrcamentoRequisicao {
   clienteId: string | null; responsavelId: string | null; validade: string | null; prazoEstimadoDiasUteis: number | null;
   condicaoPagamento: string | null; observacoesComerciais: string; desconto: number | null; itens: ItemOrcamentoRequisicao[]; versao?: number;
+  /** Devem pertencer ao cliente (senão 400); null = principal. */
+  enderecoEntregaId?: string | null; contatoClienteId?: string | null;
 }
 
 export interface Calculo {

@@ -100,7 +100,11 @@ internal sealed class ClienteRepository : IClienteRepository
     public ClienteRepository(ZalekDbContext db) => _db = db;
 
     public Task<Cliente?> ObterParaAlteracaoAsync(Guid id, CancellationToken ct) =>
-        _db.Clientes.FirstOrDefaultAsync(c => c.Id == id, ct);
+        _db.Clientes.Include(c => c.Enderecos).Include(c => c.Contatos).AsSplitQuery().FirstOrDefaultAsync(c => c.Id == id, ct);
+
+    public async Task<(bool EnderecoValido, bool ContatoValido)> PertencemAoClienteAsync(Guid clienteId, Guid? enderecoId, Guid? contatoId, CancellationToken ct) =>
+        (enderecoId is not { } e || await _db.EnderecosCliente.AnyAsync(x => x.Id == e && x.ClienteId == clienteId, ct),
+         contatoId is not { } c || await _db.ContatosCliente.AnyAsync(x => x.Id == c && x.ClienteId == clienteId, ct));
 
     public Task<bool> ExisteAsync(Guid id, CancellationToken ct) => _db.Clientes.AnyAsync(c => c.Id == id, ct);
 
