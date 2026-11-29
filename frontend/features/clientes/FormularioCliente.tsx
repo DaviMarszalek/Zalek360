@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Building2, CheckCircle2, Loader2, User } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Loader2, Search, User } from "lucide-react";
 import { Aviso, Botao, CabecalhoPagina, Campo, Cartao, Entrada, AreaTexto, Selecao } from "@/components/ui";
 import { Voltar } from "@/features/comum";
 import { useToast } from "@/components/ui/toast";
@@ -13,8 +13,9 @@ import { erroCampo, erroDaApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { documento as fmtDocumento, mascaraCep, mascaraDocumento, mascaraTelefone, numeroDocumento, somenteDigitos, telefone } from "@/utils/formatos";
 import type { ClienteDetalhe, ClienteExistente, ClienteRequisicao, ErroApi, TipoPessoa, VerificacaoDocumento } from "@/types/api";
+import { aplicarConsulta, cnpjValido, UFS } from "./consultaCnpj";
+import { PainelConsultaCnpj } from "./PainelConsultaCnpj";
 
-const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 type AbaFormulario = "identificacao" | "contato" | "endereco" | "observacoes";
 const abaPorCampo: Record<string, AbaFormulario> = {
   tipoPessoa: "identificacao", documento: "identificacao", nomeRazaoSocial: "identificacao", nomeFantasia: "identificacao", inscricaoEstadual: "identificacao",
@@ -23,6 +24,7 @@ const abaPorCampo: Record<string, AbaFormulario> = {
   observacaoInicial: "observacoes",
 };
 const ordemAbas: AbaFormulario[] = ["identificacao", "contato", "endereco", "observacoes"];
+const rotuloAba: Record<AbaFormulario, string> = { identificacao: "Identificação", contato: "Contato", endereco: "Endereço", observacoes: "Observações" };
 const abaDoCampo = (campo: string) => abaPorCampo[campo];
 function primeiraAbaComErro(erros: Record<string, string[]>): AbaFormulario | undefined {
   return ordemAbas.find((aba) => Object.entries(erros).some(([campo, mensagens]) => abaDoCampo(campo) === aba && mensagens.length > 0));
@@ -73,8 +75,36 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   const [erroVerificacao, setErroVerificacao] = useState(false);
   const [criarOrcamento, setCriarOrcamento] = useState(false);
   const [aba, setAba] = useState<"identificacao" | "contato" | "endereco" | "observacoes">("identificacao");
-  const [cepAlterado, setCepAlterado] = useState(false);
+  // CEP digitado pelo usuário: só ele dispara o ViaCEP. Valor vindo da consulta de CNPJ nunca aciona o preenchimento automático.
+  const [cepDigitado, setCepDigitado] = useState("");
   const pj = f.tipoPessoa === "PessoaJuridica";
+  const fAtual = useRef(f);
+  fAtual.current = f;
+
+  // Item 2 — consulta de CNPJ em bases públicas. Uma consulta por CNPJ (a chave da query deduplica blur + clique e
+  // guarda o resultado); o resultado só vale para o CNPJ atualmente digitado.
+  const digitosDocumento = somenteDigitos(f.documento);
+  const cnpjOk = pj && cnpjValido(digitosDocumento);
+  const [alvoCnpj, setAlvoCnpj] = useState<string | null>(null);
+  const [cnpjDispensado, setCnpjDispensado] = useState<string | null>(null);
+  const [pedidoFocoPainel, setPedidoFocoPainel] = useState({ cnpj: "", n: 0 });
+  const [preenchidosPorAba, setPreenchidosPorAba] = useState<Partial<Record<AbaFormulario, number>>>({});
+  const [anuncio, setAnuncio] = useState("");
+  const [focarAnuncio, setFocarAnuncio] = useState(0);
+  const regiaoAnuncio = useRef<HTMLDivElement>(null);
+  const verificacaoPendente = useRef<{ digitos: string; promessa: Promise<VerificacaoDocumento | null> } | null>(null);
+  const verificacaoFeita = useRef<{ digitos: string; resultado: VerificacaoDocumento } | null>(null);
+  const consultaCnpj = useQuery({
+    queryKey: ["consulta-cnpj", alvoCnpj],
+    queryFn: () => clientesService.consultarCnpj(alvoCnpj!),
+    enabled: !!alvoCnpj,
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const consultaValeAgora = pj && alvoCnpj !== null && alvoCnpj === digitosDocumento;
+  const buscandoCnpj = consultaValeAgora && consultaCnpj.isFetching;
 
   const set = <K extends keyof ClienteRequisicao>(campo: K, valor: ClienteRequisicao[K]) => {
     setF((v) => ({ ...v, [campo]: valor }));
@@ -89,9 +119,9 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   // então uma resposta de um CEP antigo nunca sobrescreve o CEP atualmente digitado.
   const cepDigitos = somenteDigitos(f.cep);
   const consultaCep = useQuery({
-    queryKey: ["cep", cepDigitos],
-    queryFn: ({ signal }) => cepService.consultar(cepDigitos, signal),
-    enabled: cepAlterado && cepDigitos.length === 8,
+    queryKey: ["cep", cepDigitado],
+    queryFn: ({ signal }) => cepService.consultar(cepDigitado, signal),
+    enabled: cepDigitado.length === 8,
     staleTime: 30 * 60_000,
     retry: false,
   });
@@ -99,7 +129,7 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   useEffect(() => {
     const endereco = consultaCep.data;
     if (!endereco) return;
-    setF((v) => ({
+    setF((v) => somenteDigitos(v.cep) !== cepDigitado ? v : ({
       ...v,
       logradouro: endereco.logradouro || v.logradouro,
       bairro: endereco.bairro || v.bairro,
@@ -107,14 +137,72 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
       uf: endereco.uf || v.uf,
       complemento: endereco.complemento || v.complemento,
     }));
-  }, [consultaCep.data]);
+  }, [consultaCep.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cepDoUsuario = cepDigitado.length === 8 && cepDigitado === cepDigitos;
+
+  /** Verifica duplicidade uma vez por documento (blur e clique no botão compartilham a mesma chamada). */
+  function garantirVerificacao(d: string, tipo: TipoPessoa): Promise<VerificacaoDocumento | null> {
+    if (verificacaoFeita.current?.digitos === d) return Promise.resolve(verificacaoFeita.current.resultado);
+    if (verificacaoPendente.current?.digitos === d) return verificacaoPendente.current.promessa;
+    const promessa = (async () => {
+      setVerificando(true); setErroVerificacao(false);
+      try {
+        const v = await clientesService.verificarDocumento(d, tipo, cliente?.id);
+        if (somenteDigitos(fAtual.current.documento) === d) { setVerificacao(v); verificacaoFeita.current = { digitos: d, resultado: v }; }
+        return v;
+      } catch { setVerificacao(null); setErroVerificacao(true); return null; }
+      finally { setVerificando(false); if (verificacaoPendente.current?.digitos === d) verificacaoPendente.current = null; }
+    })();
+    verificacaoPendente.current = { digitos: d, promessa };
+    return promessa;
+  }
 
   async function verificarDocumento() {
     const d = somenteDigitos(f.documento);
-    if (!d || !f.tipoPessoa) { setVerificacao(null); return; }
-    setVerificando(true); setErroVerificacao(false);
-    try { setVerificacao(await clientesService.verificarDocumento(d, f.tipoPessoa, cliente?.id)); } catch { setVerificacao(null); setErroVerificacao(true); } finally { setVerificando(false); }
+    if (!d || !f.tipoPessoa) { setVerificacao(null); return null; }
+    return garantirVerificacao(d, f.tipoPessoa);
   }
+
+  /**
+   * Consulta o CNPJ: só PJ com DV válido; a duplicidade vem antes (CNPJ já cadastrado não é consultado).
+   * Ao sair do campo nunca repete um CNPJ já consultado; o botão reaproveita o resultado e só tenta de novo
+   * quando a consulta anterior não encontrou dados.
+   */
+  async function consultarCnpj(origem: "auto" | "botao") {
+    const d = somenteDigitos(f.documento);
+    if (!pj || !cnpjValido(d)) return;
+    const v = await garantirVerificacao(d, "PessoaJuridica");
+    if (somenteDigitos(fAtual.current.documento) !== d || fAtual.current.tipoPessoa !== "PessoaJuridica" || v?.clienteExistente) return;
+    if (origem === "auto") { setAlvoCnpj(d); return; }
+    setCnpjDispensado(null);
+    setAnuncio("");
+    if (alvoCnpj === d && consultaCnpj.data && !consultaCnpj.data.encontrado) void consultaCnpj.refetch();
+    setAlvoCnpj(d);
+    setPedidoFocoPainel((atual) => ({ cnpj: d, n: atual.n + 1 }));
+  }
+
+  function aoSairDoDocumento() {
+    const d = somenteDigitos(f.documento);
+    const cnpjSalvoSemMudanca = edicao && d === somenteDigitos(cliente?.documento);
+    if (cnpjOk && !cnpjSalvoSemMudanca) void consultarCnpj("auto");
+    else void verificarDocumento();
+  }
+
+  function aplicarDadosCnpj(resultado: ReturnType<typeof aplicarConsulta>) {
+    const campos = new Set<string>(resultado.campos);
+    setF(resultado.formulario);
+    if (erro) setErro({ ...erro, errors: Object.fromEntries(Object.entries(erro.errors).filter(([k]) =>
+      !campos.has(k) && !(k === "contato" && (campos.has("telefone") || campos.has("email"))))) });
+    setPreenchidosPorAba(resultado.porAba);
+    setCnpjDispensado(alvoCnpj);
+    const resumo = ordemAbas.filter((a) => resultado.porAba[a]).map((a) => `${rotuloAba[a]} (${resultado.porAba[a]})`);
+    setAnuncio(resumo.length > 0
+      ? `Dados do CNPJ aplicados em: ${resumo.join(", ")}. Confira antes de salvar.`
+      : "Nenhum campo alterado: os campos já preenchidos foram mantidos.");
+    setFocarAnuncio((n) => n + 1);
+  }
+
+  useEffect(() => { if (focarAnuncio > 0) regiaoAnuncio.current?.focus(); }, [focarAnuncio]);
 
   const salvar = useMutation({
     mutationFn: () => {
@@ -146,7 +234,15 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
   const mensagemPrimeiroErro = abaPrimeiroErro
     ? Object.entries(erro?.errors ?? {}).find(([campo, mensagens]) => abaDoCampo(campo) === abaPrimeiroErro && mensagens.length > 0)?.[1][0]
     : undefined;
-  const rotuloAba: Record<AbaFormulario, string> = { identificacao: "Identificação", contato: "Contato", endereco: "Endereço", observacoes: "Observações" };
+  const painelVisivel = consultaValeAgora && !!consultaCnpj.data?.encontrado && !consultaCnpj.isFetching
+    && !verificacao?.clienteExistente && cnpjDispensado !== alvoCnpj;
+  const mensagemCnpj = buscandoCnpj ? "Buscando dados do CNPJ..."
+    : !consultaValeAgora || verificacao?.clienteExistente ? ""
+    : consultaCnpj.isError ? "Não foi possível consultar o CNPJ agora. Preencha os dados manualmente."
+    : consultaCnpj.data && !consultaCnpj.data.encontrado ? consultaCnpj.data.mensagem ?? "Dados do CNPJ não encontrados. Preencha os dados manualmente."
+    : anuncio ? anuncio
+    : painelVisivel ? "Dados do CNPJ encontrados. Confira o painel antes de aplicar."
+    : "";
   const contarErrosNaAba = (abaAlvo: AbaFormulario) => Object.entries(erro?.errors ?? {})
     .filter(([campo]) => abaDoCampo(campo) === abaAlvo)
     .reduce((total, [, mensagens]) => total + mensagens.length, 0);
@@ -184,16 +280,23 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
             className={cn("rounded-md px-4 py-2.5 text-sm font-medium transition-colors", aba === id ? "bg-primaria text-white" : "text-texto-suave hover:bg-slate-50")}>
             {rotulo}{errosDaAba > 0 && <span aria-label={`${errosDaAba} erros na aba ${rotulo}`} title={`${errosDaAba} erros`}
               className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">{errosDaAba}</span>}
+            {!!preenchidosPorAba[id] && <span aria-label={`${preenchidosPorAba[id]} preenchidos pela consulta de CNPJ`} title="Preenchidos pela consulta de CNPJ"
+              className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-emerald-300 bg-emerald-50 px-1 text-[11px] font-semibold text-emerald-800">+{preenchidosPorAba[id]}</span>}
           </button>
         );})}
       </div>
+
+      <div ref={regiaoAnuncio} tabIndex={-1} role="status" aria-live="polite" data-testid="status-consulta-cnpj"
+        className={cn("text-[13px] text-texto-suave outline-none", !mensagemCnpj && "sr-only")}>{mensagemCnpj}</div>
+      {painelVisivel && consultaCnpj.data && <PainelConsultaCnpj key={alvoCnpj} consulta={consultaCnpj.data} formulario={f}
+        pedidoFoco={pedidoFocoPainel.cnpj === alvoCnpj ? pedidoFocoPainel.n : 0} aoAplicar={aplicarDadosCnpj} aoDescartar={() => { setCnpjDispensado(alvoCnpj); setAnuncio(""); }} />}
 
       {aba === "identificacao" && <Cartao titulo="Identificação">
         {!edicao && (
           <div className="mb-5 grid max-w-md grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de pessoa">
             {(["PessoaJuridica", "PessoaFisica"] as TipoPessoa[]).map((t) => (
               <button key={t} type="button" role="radio" aria-checked={f.tipoPessoa === t}
-                onClick={() => { set("tipoPessoa", t); set("documento", mascaraDocumento(f.documento, t)); setVerificacao(null); }}
+                onClick={() => { set("tipoPessoa", t); set("documento", mascaraDocumento(f.documento, t)); setVerificacao(null); verificacaoFeita.current = null; setPreenchidosPorAba({}); setAnuncio(""); }}
                 className={cn("flex items-center gap-2.5 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
                   f.tipoPessoa === t ? "border-primaria bg-primaria-clara text-primaria" : "border-borda hover:bg-slate-50")}>
                 {t === "PessoaJuridica" ? <Building2 className="h-4 w-4" /> : <User className="h-4 w-4" />}
@@ -206,10 +309,17 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
               : verificacao?.valido && verificacao.disponivel ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{verificacao.mensagem}</span> : "A validação é feita ao sair do campo."}>
             <Entrada id="documento" className="numero" inputMode="numeric" placeholder={pj ? "00.000.000/0000-00" : "000.000.000-00"} value={f.documento}
               invalido={!!erroDoc || (verificacao ? !verificacao.disponivel : false)}
-              onChange={(ev) => { set("documento", mascaraDocumento(ev.target.value, f.tipoPessoa ?? "PessoaJuridica")); setVerificacao(null); }} onBlur={verificarDocumento} />
+              onChange={(ev) => { set("documento", mascaraDocumento(ev.target.value, f.tipoPessoa ?? "PessoaJuridica")); setVerificacao(null); verificacaoFeita.current = null; setPreenchidosPorAba({}); setAnuncio(""); }}
+              onBlur={aoSairDoDocumento} />
             {verificacao?.clienteExistente && <CartaoDuplicado existente={verificacao.clienteExistente} />}
           </Campo>
-          <div className="hidden md:block" />
+          {pj ? (
+            <div className="md:pt-6">
+              <Botao variante="secundaria" icone={<Search className="h-4 w-4" aria-hidden />} carregando={buscandoCnpj}
+                disabled={!cnpjOk || !!verificacao?.clienteExistente} onClick={() => void consultarCnpj("botao")}>Buscar dados do CNPJ</Botao>
+              <p className="mt-1 text-xs text-texto-fraco">{!cnpjOk ? "Digite um CNPJ válido para buscar os dados públicos." : "Você confere os dados antes de aplicar."}</p>
+            </div>
+          ) : <div className="hidden md:block" />}
           <Campo rotulo={pj ? "Razão social" : "Nome completo"} obrigatorio htmlFor="nome" erro={e("nomeRazaoSocial")}>
             <Entrada id="nome" value={f.nomeRazaoSocial} onChange={(ev) => set("nomeRazaoSocial", ev.target.value)} invalido={!!e("nomeRazaoSocial")} maxLength={150} />
           </Campo>
@@ -240,14 +350,14 @@ export function FormularioCliente({ cliente }: { cliente?: ClienteDetalhe }) {
         <div className="grid gap-4 md:grid-cols-6">
           <Campo rotulo="CEP" htmlFor="cep" erro={e("cep")}
             ajuda={e("cep") ? undefined
-              : consultaCep.isFetching ? <span className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Buscando endereço...</span>
-              : consultaCep.isError ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />Não foi possível consultar o CEP agora. Preencha o endereço manualmente.</span>
-              : consultaCep.data === null ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />CEP não encontrado. Preencha o endereço manualmente.</span>
-              : consultaCep.data ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Endereço preenchido automaticamente.</span>
+              : cepDoUsuario && consultaCep.isFetching ? <span className="inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Buscando endereço...</span>
+              : cepDoUsuario && consultaCep.isError ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />Não foi possível consultar o CEP agora. Preencha o endereço manualmente.</span>
+              : cepDoUsuario && consultaCep.data === null ? <span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" />CEP não encontrado. Preencha o endereço manualmente.</span>
+              : cepDoUsuario && consultaCep.data ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Endereço preenchido automaticamente.</span>
               : undefined}
             className="md:col-span-2">
             <Entrada id="cep" className="numero" inputMode="numeric" placeholder="00000-000" value={f.cep}
-              onChange={(ev) => { set("cep", mascaraCep(ev.target.value)); setCepAlterado(true); }} invalido={!!e("cep")} />
+              onChange={(ev) => { const valor = mascaraCep(ev.target.value); set("cep", valor); setCepDigitado(somenteDigitos(valor)); }} invalido={!!e("cep")} />
           </Campo>
           <Campo rotulo="Logradouro" htmlFor="logradouro" erro={e("logradouro")} className="md:col-span-4"><Entrada id="logradouro" value={f.logradouro} onChange={(ev) => set("logradouro", ev.target.value)} maxLength={150} /></Campo>
           <Campo rotulo="Número" htmlFor="numero" erro={e("numero")} className="md:col-span-1"><Entrada id="numero" value={f.numero} onChange={(ev) => set("numero", ev.target.value)} maxLength={20} /></Campo>
