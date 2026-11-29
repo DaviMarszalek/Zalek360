@@ -71,7 +71,7 @@ for (const perfil of perfis) {
     const ies = painel.getByRole("radio");
     await expect(ies).toHaveCount(4);
     await expect(ies.nth(1)).toBeChecked();
-    await expect(painel.locator("label").filter({ has: ies.nth(1) })).toContainText("333333333");
+    await expect(painel.getByRole("radio", { name: /^333333333 · SP · Ativa$/ })).toBeChecked();
 
     await page.setViewportSize({ width: 360, height: 900 });
     await semRolagemHorizontal(page);
