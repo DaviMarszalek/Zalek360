@@ -116,7 +116,7 @@ test("Administrador edita modelos; Gestor recebe 403 e campos internos são reje
   const original = (await resposta.json()).modelos.find((m: { canal: string }) => m.canal === "Email");
   // O modelo de e-mail é global: restaura o texto original mesmo se uma asserção falhar no meio.
   try {
-    await page.goto("/configuracoes");
+    await page.goto("/configuracoes?aba=modelos");
     await page.getByRole("button", { name: "Editar modelo de e-mail" }).click();
     const modal = page.getByRole("dialog", { name: "Editar modelo de mensagem" });
     await modal.getByLabel("Texto do modelo").fill("Valor interno {custo}");
