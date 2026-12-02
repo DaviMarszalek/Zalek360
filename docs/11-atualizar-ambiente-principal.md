@@ -157,6 +157,18 @@ powershell -ExecutionPolicy Bypass -File backend/tools/redefinir-senha/redefinir
 
 Depois, entre no sistema com cada conta e a senha nova.
 
+### 6.1 Criar a conta Gestor (se o banco não tiver uma)
+
+Bancos antigos podem ter só o Administrador e contas Atendente legadas, que não entram mais. Para o dia a dia, crie uma conta Gestor (enquanto a tela de Usuários não existe):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra/implantacao/criar-gestor.ps1 -Nome "Nome da pessoa" -Email gestao@empresa.com.br
+```
+
+- O script pede a senha **atual do Administrador** e a senha nova do Gestor (duas vezes), **sem eco**. Nenhuma senha passa por argumento, arquivo ou log.
+- Ele entra como Administrador pela API deste computador (`http://127.0.0.1:5000`) e chama `POST /api/usuarios`. A senha segue a política da API (mínimo de 12 caracteres).
+- Mensagens de erro vêm da API (por exemplo, e-mail já cadastrado ou senha curta); nesse caso nada é criado.
+
 ## 7. Conferência final
 
 - [ ] `http://localhost:3000` abre o login e o login funciona com a senha nova.
