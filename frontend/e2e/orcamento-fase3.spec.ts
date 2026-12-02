@@ -61,7 +61,7 @@ for (const perfil of ["Gestor", "Administrador"]) {
     const segundo = item(2);
     await campo(segundo, "Quantidade").getByRole("textbox").fill("2");
     await campo(segundo, "Descrição").getByRole("textbox").fill("Descrição mantida do orçamento");
-    await campo(segundo, "Personalização por unidade (R$)").getByRole("textbox").fill("5,00");
+    await campo(segundo, "Personalização/un. (R$)").getByRole("textbox").fill("5,00");
     await campo(segundo, "Tipo de personalização").getByRole("combobox").selectOption({ index: 1 });
     await campo(segundo, "Cor da peça").getByRole("combobox").selectOption(preta.id);
     await segundo.locator('input[type="file"]').setInputFiles({ name: "referencia.png", mimeType: "image/png", buffer: png });
