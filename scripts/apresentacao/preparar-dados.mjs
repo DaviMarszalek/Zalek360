@@ -67,6 +67,14 @@ async function principal() {
   await entrar();
   log("login do Administrador ok");
 
+  // 0) Nome da empresa no PDF e na mensagem da proposta (sem isso aparece "Sua Empresa").
+  const empresa = await chamar("GET", "/api/configuracoes/empresa");
+  const generico = (v) => !v || /^Sua Empresa/i.test(v);
+  if (generico(empresa.nomeFantasia) || generico(empresa.razaoSocial)) {
+    await chamar("PUT", "/api/configuracoes/empresa", { ...empresa, nomeFantasia: "Zalek Personalizados", razaoSocial: "Zalek Personalizados", logoAnexoId: null, versao: empresa.versao });
+    log("dados da empresa: Zalek Personalizados (nome fantasia e razão social)");
+  }
+
   const preta = await chamar("POST", "/api/catalogo/opcoes", { tipo: "CorPeca", nome: "Preta" });
   const branca = await chamar("POST", "/api/catalogo/opcoes", { tipo: "CorPeca", nome: "Branca" });
 
@@ -152,6 +160,16 @@ async function principal() {
     });
     log(`plano B: pedido #${String(dec.pedidoGerado.numero).padStart(6, "0")} (${CLIENTE_PLANO_B_PEDIDO}) aberto com pendência de 5 canecas`);
   } else log(`plano B: ${CLIENTE_PLANO_B_PEDIDO} já tem pedido aberto`);
+
+  // Aquecimento do gerador de PDF: o primeiro PDF depois de subir o container é bem mais lento.
+  // Usa a prévia (GET exportar-pdf), que não registra nada no histórico do orçamento.
+  const primeiroOrc = ((await chamar("GET", `/api/orcamentos?clienteId=${rota.id}&tamanhoPagina=50`)).itens ?? [])[0];
+  if (primeiroOrc) {
+    const inicio = Date.now();
+    const r = await fetch(`${API}/api/orcamentos/${primeiroOrc.id}/exportar-pdf`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/pdf" } });
+    await r.arrayBuffer();
+    log(`gerador de PDF aquecido (HTTP ${r.status}, ${((Date.now() - inicio) / 1000).toFixed(1)} s)`);
+  }
 
   // Conferência final
   materias = await chamar("GET", "/api/estoque/materias-primas");

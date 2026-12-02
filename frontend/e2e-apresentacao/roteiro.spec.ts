@@ -17,6 +17,7 @@ const campo = (raiz: Page | Locator, rotulo: string) =>
 let n = 0;
 async function foto(page: Page, nome: string, inteira = false) {
   n += 1;
+  await expect(page.getByRole("status", { name: "Carregando dados" })).toHaveCount(0); // espera os dados carregarem
   await page.waitForTimeout(400); // deixa animações e toasts assentarem
   await page.screenshot({ path: path.join(PASTA, `${String(n).padStart(2, "0")}-${nome}.png`), fullPage: inteira, animations: "disabled" });
 }
@@ -32,6 +33,9 @@ async function estoque(page: Page, nome: string): Promise<Materia> {
 test("Roteiro da apresentação: cliente → orçamento → pedido com falta → entrada → produção → entrega", async ({ page }) => {
   await mkdir(PASTA, { recursive: true });
   const erros: string[] = []; page.on("pageerror", (e) => erros.push(e.message));
+  // Diagnóstico: registra no log qualquer resposta de API com erro ou requisição que falhou (ex.: PDF intermitente).
+  page.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 400) console.log(`[api] ${r.status()} ${r.request().method()} ${r.url()}`); });
+  page.on("requestfailed", (r) => console.log(`[falha] ${r.method()} ${r.url()} ${r.failure()?.errorText ?? ""}`));
 
   // ---------------------------------------------------------------- 1. Login (Gestor) e dashboard
   await page.goto("/login");
@@ -139,7 +143,9 @@ test("Roteiro da apresentação: cliente → orçamento → pedido com falta →
   await modal.getByRole("button", { name: "Aprovar e gerar pedido" }).click();
   const respDec = await aprovando; expect(respDec.status(), await respDec.text()).toBe(200);
   const pedido = (await respDec.json()).pedidoGerado;
-  await page.goto(`/pedidos/${pedido.id}`);
+  const numeroPedido = `#${String(pedido.numero).padStart(6, "0")}`;
+  await page.getByRole("dialog", { name: "Pedido gerado com sucesso" }).getByRole("button", { name: `Ver pedido ${numeroPedido}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/pedidos/${pedido.id}$`));
   await expect(page.getByText("Há pendências de materiais ou ficha técnica.", { exact: false })).toBeVisible();
   expect(await estoque(page, "Camiseta preta GG")).toMatchObject({ quantidadeDisponivel: 10, quantidadeReservada: 5 });
   expect(await estoque(page, "Estampa Homem-Aranha")).toMatchObject({ quantidadeDisponivel: 4, quantidadeReservada: 4 });
@@ -152,7 +158,8 @@ test("Roteiro da apresentação: cliente → orçamento → pedido com falta →
   await page.keyboard.press("Escape");
 
   // ---------------------------------------------------------------- 6. Entrada de estampas → pendência resolvida → produção → entrega
-  await page.goto("/estoque?aba=repor");
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Estoque", exact: true }).click();
+  await page.getByRole("tab", { name: /^Repor estoque/ }).click();
   await page.getByRole("button", { name: "Planejar compra de Estampa Homem-Aranha", exact: true }).click();
   modal = page.getByRole("dialog", { name: "Planejar compra de matéria-prima" });
   const qtd = modal.locator("label").filter({ hasText: "Quantidade" }).locator("..").getByRole("spinbutton");
@@ -170,7 +177,9 @@ test("Roteiro da apresentação: cliente → orçamento → pedido com falta →
   await expect(linhaCompra).toHaveCount(0);
   expect(await estoque(page, "Estampa Homem-Aranha")).toMatchObject({ quantidadeDisponivel: 14 });
 
-  await page.goto(`/pedidos/${pedido.id}`);
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Pedidos", exact: true }).click();
+  await page.getByText(numeroPedido, { exact: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/pedidos/${pedido.id}$`));
   await page.getByRole("button", { name: "Carregar ficha técnica" }).click();
   await expect(page.getByText("Há pendências de materiais ou ficha técnica.", { exact: false })).toHaveCount(0);
   expect(await estoque(page, "Estampa Homem-Aranha")).toMatchObject({ quantidadeDisponivel: 14, quantidadeReservada: 5 });
