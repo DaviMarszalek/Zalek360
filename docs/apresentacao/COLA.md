@@ -26,7 +26,7 @@
 | 7:45 | 7. Final | **Estoque**: camiseta **5** (= mínimo) · estampa **9** · alerta (canecas) → **Clientes** → Academia | "Histórico completo do cliente." |
 | 8:30 | Arquitetura | — | ".NET 8 Clean Architecture · PostgreSQL 16 · Next.js/React · Docker Compose · JWT · 2 perfis · testes com PostgreSQL real." |
 
-**Testes (02/12/2026):** backend TESTES_BACKEND · Vitest TESTES_VITEST · Playwright TESTES_E2E · ensaio do roteiro 1/1.
+**Testes (02/12/2026):** backend 337 aprovados (0 falhas, 0 ignorados) · Vitest 159/159 · Playwright suíte completa não concluída hoje · ensaio do roteiro 1/1.
 
 **Não clicar:** "Buscar dados do CNPJ" (internet) · "Abrir WhatsApp" (abre o app).
 **Erro?** F5 e continue. **Falhou antes de aprovar** → orçamento **#000124** → aprovar → siga do passo 5. **Sem sistema** → `docs\apresentacao\capturas` (01–22).
