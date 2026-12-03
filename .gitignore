@@ -30,3 +30,4 @@ revisao-mvp/*
 .env.*
 !.env.example
 !.env.revisao.example
+!.env.apresentacao.example

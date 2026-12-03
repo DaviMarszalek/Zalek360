@@ -92,6 +92,24 @@ Nunca use o nome do projeto `zalek360` para testes ou limpeza: ele identifica o 
 - Contas de demonstração em banco novo: `admin@zalekpersonalizados.com.br` e `gestao@zalekpersonalizados.com.br`, senha `Zalek@2026`. Bancos já populados mantêm a conta legada `gestor@zalekpersonalizados.com.br`; o seed não renomeia nem substitui usuários existentes.
 - O responsável de um orçamento é sempre o usuário autenticado. A condição de pagamento é opcional; quando não informada, é apresentada como **A combinar**.
 
+### Apresentação
+
+Ambiente isolado para a apresentação final (projeto Docker `zalek360-apresentacao`, portas **3300** site, **5300** API e **55433** banco). Não toca no ambiente principal nem no de revisão.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\apresentacao\subir.ps1      # sobe, prepara os dados e mostra os logins
+powershell -ExecutionPolicy Bypass -File scripts\apresentacao\resetar.ps1    # apaga SÓ este projeto (down -v) e recomeça do zero
+powershell -ExecutionPolicy Bypass -File scripts\apresentacao\parar.ps1      # para e mantém os dados
+```
+
+- Na primeira execução, `subir.ps1` cria `.env.apresentacao` a partir de `.env.apresentacao.example`, com segredos aleatórios. O arquivo é ignorado pelo Git.
+- Os dados de demonstração vêm de `scripts/apresentacao/preparar-dados.mjs` (idempotente, pela API, como Administrador):
+  - matérias-primas Camiseta preta GG (10/mín. 5), Estampa Homem-Aranha (4/mín. 3) e Caneca branca 325 ml (20/mín. 5);
+  - produto "Camiseta preta GG Homem-Aranha" (1 camiseta + 1 estampa);
+  - plano B: orçamento #000124 em Aguardando Retorno e pedido #000057 com pendência de material.
+- Roteiro de 10 minutos: [docs/apresentacao/ROTEIRO.md](docs/apresentacao/ROTEIRO.md). Cola de uma página: [docs/apresentacao/COLA.md](docs/apresentacao/COLA.md). Capturas do plano B: `docs/apresentacao/capturas/`.
+- Ensaio automático do roteiro (Edge): `cd frontend` e depois `npx playwright test -c playwright.apresentacao.config.ts`. Depois rode `resetar.ps1`. O vídeo fica em `data/apresentacao/`, fora do Git.
+
 ## 2. Executar localmente (sem Docker)
 
 Pré-requisitos: .NET SDK 8, Node.js 22 e PostgreSQL 16.

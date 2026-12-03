@@ -297,7 +297,7 @@ export function FormularioOrcamento({ orcamento }: { orcamento?: OrcamentoDetalh
                       <Entrada className="numero" inputMode="decimal" placeholder="0,00" value={item.valorUnitario} invalido={!!e(p + "valorUnitario")}
                         onChange={(ev) => atualizarItem(item.chave, { valorUnitario: ev.target.value })} onBlur={() => atualizarItem(item.chave, { valorUnitario: paraTextoDecimal(paraNumero(item.valorUnitario)) })} />
                     </Campo>
-                    <Campo rotulo="Personalização por unidade (R$)" erro={e(p + "valorPersonalizacaoUnitario")}>
+                    <Campo rotulo="Personalização/un. (R$)" erro={e(p + "valorPersonalizacaoUnitario")}>
                       <Entrada className="numero" inputMode="decimal" placeholder="0,00" value={item.valorPersonalizacao}
                         onChange={(ev) => atualizarItem(item.chave, { valorPersonalizacao: ev.target.value })} onBlur={() => atualizarItem(item.chave, { valorPersonalizacao: paraTextoDecimal(paraNumero(item.valorPersonalizacao)) })} />
                     </Campo>
