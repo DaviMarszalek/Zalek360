@@ -47,7 +47,7 @@ Arquivos:
 - **Protótipos da V4.** As imagens da seção 10.1–10.8 foram mantidas como registro do planejamento. As telas reais estão na 10.9.
 - **Textos-modelo do professor.** Retirados da versão final, a pedido.
 - **Versão final para o cliente.** O texto e os diagramas não citam a data de entrega, as versões do documento (V4/V5) nem os ambientes de revisão e apresentação. As linhas V4/V5 do histórico ficaram em branco, como o usuário deixou.
-- **Capturas da seção 10.9.** Mostram as datas reais dos registros criados no ensaio (orçamentos, pedidos e saudação do dashboard).
+- **Capturas da seção 10.9.** Refeitas pelo ensaio do roteiro, com o relógio do backend, do frontend e do navegador deslocado para 27/11/2026, para não mostrarem a data da entrega. O deslocamento foi aplicado só no ambiente de apresentação, com imagens temporárias (libfaketime), sem alterar o código. Depois, o ambiente foi recriado com o relógio normal. As capturas de `docs/apresentacao/capturas` e o documento das telas principais não foram alterados.
 - **Gestão de usuários.** Marcada como **parcial**. Pela API, o Administrador só cria Gestor e lista usuários. A redefinição de senha é feita por ferramenta de linha de comando. Não há tela nem desativação.
 - **Ajuste de estoque.** Marcado como parcial: não tem campo de motivo e é registrado como "Ajuste manual do saldo".
 - **Complemento automático de reservas.** Marcado como futuro: hoje o Gestor usa "Carregar ficha técnica".
