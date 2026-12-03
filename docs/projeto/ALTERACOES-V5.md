@@ -4,8 +4,8 @@ A V5 alinha o documento ao sistema entregue em 02/12/2026. Cada correção foi c
 
 Arquivos:
 
-- `Zalek360_Documento_Projeto_V5.docx`: gerado a partir da V4, mantendo estilos, cabeçalho, rodapé e imagens.
-- `Zalek360_Documento_Projeto_V5.pdf`: exportado pelo Microsoft Word (105 páginas). O LibreOffice não está instalado nesta máquina.
+- `Zalek360_Documento_Projeto.docx`: versão final entregue ao cliente (antes `Zalek360_Documento_Projeto_V5.docx`), gerada a partir da V4, mantendo estilos, cabeçalho, rodapé e imagens.
+- `Zalek360_Documento_Projeto.pdf`: exportado pelo Microsoft Word (109 páginas). O LibreOffice não está instalado nesta máquina.
 
 ## Resumo por seção
 
@@ -21,7 +21,7 @@ Arquivos:
 | 6. Prioridades | Título "Definição das Prioridades e Escopo Entregue". Itens de OS como "Futuro" na tabela do MVP 2. Removida a tabela de fases antiga. Decisões **D1–D9** reescritas. Novas subseções: **Escopo entregue**, **Testes em 02/12/2026**, **Fora do escopo / trabalhos futuros** e a tabela **Situação dos requisitos em 02/12/2026**. |
 | 7. Processos | RN 11–28 reescritas pelas regras reais. Processo 4 passou a "Produção e entrega do pedido (sem OS)". Novos diagramas: processos 1–2, processos 3–5 e máquinas de estado (orçamento, pedido, reserva e compra). |
 | 8. Casos de uso | Nota sobre o ator (Atendente/Vendedor → Gestor). UC03, UC04, UC06, UC07 e UC08 ajustados. UC09/UC10 (OS) substituídos por **Avançar status do pedido** e **Cancelar pedido e liberar reservas**. Novo diagrama de casos de uso. |
-| 9. Sequência | Nota de que o ator dos desenhos corresponde ao Gestor. |
+| 9. Sequência | Os 5 diagramas (UC01–UC05) foram redesenhados com o ator Gestor e com as telas, os endpoints e as mensagens reais. O texto de leitura de cada diagrama foi reescrito. |
 | 10. Protótipos | Nova **10.9 Telas do sistema implementado**, com 14 capturas do ensaio da apresentação e legendas com RF e UC. Os requisitos citados em 10.1–10.8 agora usam o mesmo texto das seções 4 e 5. Referências "RF 4.1.2.8/4.1.2.9 (novo)" trocadas por RF 4.4.5/4.4.4. Telas da 10.6 e da 10.8 descritas como no sistema real. |
 | 11. Testes | Plano executado com os números reais. Cenários BDD-1 a BDD-8 com as mensagens e os botões reais da interface ("Salvar cliente", "Adicione pelo menos um item ao orçamento antes de salvar.", "Pedido gerado com sucesso", "Ver pedido" etc.) e numeração real dos orçamentos (#000123…). BDD-1 com CNPJ válido (…/0001-95). BDD-10 e BDD-11 sem OS. **BDD-12 = baixa no início da produção**. |
 | Modelo do professor | Retiradas as instruções do modelo ("Apresente…", "Descreva…", "Primeiramente informe…") nas seções 7, 10, 11, 12, 13, 14 e 15, a imagem de exemplo do plano de testes (BDD do app de água) e a tabela de exemplo do dicionário (cod_matricula). Retiradas também as anotações de revisão "(reescrito)". |
@@ -46,7 +46,8 @@ Arquivos:
 - **PDF.** Exportado pelo Word, porque o LibreOffice não está instalado.
 - **Protótipos da V4.** As imagens da seção 10.1–10.8 foram mantidas como registro do planejamento. As telas reais estão na 10.9.
 - **Textos-modelo do professor.** Retirados da versão final, a pedido.
-- **Diagramas de sequência (seção 9).** As imagens da V4 foram mantidas e ainda mostram o ator "Atendente/Vendedor". O texto da seção explica que esse papel é o perfil Gestor.
+- **Versão final para o cliente.** O texto e os diagramas não citam a data de entrega, as versões do documento (V4/V5) nem os ambientes de revisão e apresentação. As linhas V4/V5 do histórico ficaram em branco, como o usuário deixou.
+- **Capturas da seção 10.9.** Mostram as datas reais dos registros criados no ensaio (orçamentos, pedidos e saudação do dashboard).
 - **Gestão de usuários.** Marcada como **parcial**. Pela API, o Administrador só cria Gestor e lista usuários. A redefinição de senha é feita por ferramenta de linha de comando. Não há tela nem desativação.
 - **Ajuste de estoque.** Marcado como parcial: não tem campo de motivo e é registrado como "Ajuste manual do saldo".
 - **Complemento automático de reservas.** Marcado como futuro: hoje o Gestor usa "Carregar ficha técnica".
