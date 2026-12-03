@@ -54,7 +54,7 @@ try {
 $existeVolume = docker volume ls --filter "name=^$volumeAnexos$" --format '{{.Name}}'
 if ($existeVolume -ne $volumeAnexos) { throw "Volume $volumeAnexos não encontrado." }
 $nomeAnexos = Split-Path $arqAnexos -Leaf
-docker run --rm -v "${volumeAnexos}:/dados:ro" -v "${destinoCompleto}:/saida" $ImagemFerramentas sh -c "tar czf /saida/$nomeAnexos -C /dados . && tar tzf /saida/$nomeAnexos | grep -vc '/$'" | Tee-Object -Variable quantidadeArquivos | Out-Null
+docker run --rm -v "${volumeAnexos}:/dados:ro" -v "${destinoCompleto}:/saida" $ImagemFerramentas sh -c "tar czf /saida/$nomeAnexos -C /dados . && tar tzf /saida/$nomeAnexos > /tmp/lista && { grep -vc '/$' /tmp/lista || true; }" | Tee-Object -Variable quantidadeArquivos | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao empacotar os anexos.' }
 
 # 3. Manifesto.

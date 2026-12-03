@@ -151,7 +151,7 @@ A Fase 6 usa branch própria criada do `main` atualizado. Plano apresentado e ex
 
 - Matérias-primas: recebimento parcial/custos e motivo de ajuste obrigatório/detalhado. (Código único `MP-0001` e categoria foram entregues em 29/11/2026.)
 - Complementação automática de reservas por prioridade. Hoje o recebimento exige reaplicar explicitamente a ficha do pedido; o cenário completo verifica esse fluxo.
-- Tela de Usuários, desativação e redefinição de senha. GET/POST `/api/usuarios` existentes continuam exclusivos do Administrador.
+- Tela de Usuários, desativação e redefinição de senha. GET/POST `/api/usuarios` existentes continuam exclusivos do Administrador. Enquanto a tela não existe: conta Gestor por `infra/implantacao/criar-gestor.ps1` e troca de senha por `backend/tools/redefinir-senha` (docs/11, passos 6 e 6.1).
 - Configuração de e-mail (SMTP) permanece no servidor. Segredos SMTP não devem ser expostos pela UI. (Dados da empresa em Configurações foram entregues em 29/11/2026.)
 - Produtos acabados/pronta-entrega, Financeiro e OS por etapas continuam fora do escopo vigente. Não remover código legado de OS sem perguntar.
 - Cenário completo, reposição, vendas e acabamento R8 estão concluídos. Não há Fase 7 definida; novas funcionalidades exigem plano e decisões próprios.
